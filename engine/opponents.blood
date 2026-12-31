@@ -48,9 +48,9 @@ priv fn execute(s: Swing, who: Player, error: ErrorSample, d: f64, pressure: boo
 
 priv fn value_after(h: Hole, r: Outcome, who: Player, trailing: bool) -> f64 {
     if r.holed { return 0.0 }
-    let wet = r.lie == WATER
-    let x = if wet { r.drop.x } else { r.end.x }
-    let z = if wet { r.drop.z } else { r.end.z }
+    let needs_drop = relief(r.lie)
+    let x = if needs_drop { r.drop.x } else { r.end.x }
+    let z = if needs_drop { r.drop.z } else { r.end.z }
     let d = norm2(x, h.length - z)
     let long = (if who.skill == 1 { 192.0 } else if who.skill == 2 { 212.0 } else { 232.0 })
     let penalty = match r.lie {
@@ -58,6 +58,7 @@ priv fn value_after(h: Hole, r: Outcome, who: Player, trailing: bool) -> f64 {
         LAVENDER => 0.53,
         ROUGH => 0.26,
         WATER => 1.37,
+        PORT => 0.51,
         STONE => 0.31,
         _ => 0.0,
     }

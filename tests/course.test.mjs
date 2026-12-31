@@ -45,7 +45,7 @@ test('all 18 holes can be finished using only real suggestions and physics', () 
       assert.equal(r.frames.length, 0)
       shots = e.strokes(n, shots, r.water)
       if (r.holed) { holed = true; break }
-      point = r.water ? r.drop : r.end
+      point = r.relief ? r.drop : r.end
     }
     assert.ok(holed, 'Hole ' + n)
   }
@@ -69,4 +69,21 @@ test('each rival submits a legal shot to the human simulation', { timeout: 30000
     values.push(s.power)
   }
   assert.equal(new Set(values).size, 3)
+})
+test('The harbour gives a free drop on safe ground, separate from a water penalty',()=>{
+  for(const n of [1,18]){
+    const h=e.original(n),p={x:0,z:h.length-2}
+    const s=e.shoot(n,p,{...straight(8),power:.296,aim:90})
+    assert.equal(s.lie,Lie.port)
+    assert.equal(s.relief,true)
+    assert.equal(s.water,false)
+    assert.equal(s.contact,3)
+    assert.equal(e.strokes(n,2,s.water),3)
+    assert.ok(s.drop.x<22 && e.land(n,s.drop.x,s.drop.z).inland>=7)
+    const next=e.shoot(n,s.drop,e.suggest(n,s.drop))
+    assert.ok(!next.relief)
+  }
+  const sea=e.shoot(3,tee,{...straight(9),power:.73})
+  assert.equal(sea.relief,true)
+  assert.equal(e.strokes(3,0,sea.water),2)
 })

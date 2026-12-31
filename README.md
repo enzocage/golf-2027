@@ -58,6 +58,16 @@ Wähle unter **Runde wählen** eine Strecke und ein Gegenüber. Tomeu riskiert l
 
 Die Spielzüge entstehen im Hintergrund. Tippe auf das Porträt oder drücke **T**, um jeden Schlag dieser Bahn mit allen sieben Replay-Kameras anzusehen. Die Offline-Datei enthält den Planer und braucht keinen Server.
 
+### Heimkehr
+
+![Die Uferpromenade von Bahn 18, dahinter die Terrassen und das Meer](docs/screenshots/hafen.png)
+
+Auf Bahn 1 liegt der Hafen im Morgenlicht. Auf Bahn 18 leuchten an der Promenade die Laternen. Nach dem letzten Schlag bringt dich **Zum Hafen** an den Kai zu Tomeu, Inés und Alma. **Scorekarte** oder **Esc** überspringt die Kamerafahrt. Mit ruhiger Kamera siehst du die drei direkt von vorn.
+
+![Tomeu, Inés und Alma auf der Kaimauer](docs/screenshots/heimkehr.png)
+
+Die Hafenhäuser, der Kai und vier Stege liegen außerhalb des bespielbaren Rasens. Triffst du eines dieser Hindernisse, legt Marea den Ball kostenlos auf den letzten freien Rasen zurück. Für Wasser gilt weiterhin ein Strafschlag.
+
 ### Auf dem Handy
 
 - Wische seitlich über die Bahn, um zu zielen. Kleine Bewegungen ändern die Richtung besonders fein.
@@ -185,6 +195,7 @@ npm run test:file
 npm run test:play
 npm run test:menu
 npm run test:duel
+npm run test:day
 npm run test:players
 npm run test:fullscreen
 npm run test:touch

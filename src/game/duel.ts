@@ -61,7 +61,7 @@ export function* playRival(e:Engine,p:Plan):Generator<void,RivalHole>{
       swings.push(swing)
       hits=e.strokes(n,hits,outcome.water)
       if(outcome.holed)break
-      point=outcome.water?outcome.drop:outcome.end
+      point=outcome.relief?outcome.drop:outcome.end
     }finally{
       e.climate(n,original)
     }
@@ -85,7 +85,7 @@ export function rivalClips(e:Engine,p:Plan,live:RivalHole){
       clips.push({player:opponentId(p.skill),shot,swing,wind,n,at,number:hits+1})
       hits=e.strokes(n,hits,shot.water)
       if(shot.holed||hits>=cap)break
-      point=shot.water?shot.drop:shot.end
+      point=shot.relief?shot.drop:shot.end
       at+=shot.time+2.35
     }
   }finally{e.climate(n,original)}

@@ -64,13 +64,13 @@ priv fn dial(h: Hole, objects: [Fixture], x: f64, z: f64, d: f64, base: Swing) -
         let s = Swing { power, ..base }
         let r = simulate(h, objects, x, z, s, mut none.items.slice_mut(0, 0))
         let actual = (r.end.x - x) * sin + (r.end.z - z) * cos
-        let miss = std.f64.abs(actual - d) + (if r.lie == WATER { 30.0 } else { 0.0 })
+        let miss = std.f64.abs(actual - d) + (if relief(r.lie) { 30.0 } else { 0.0 })
         if miss < cost {
             cost = miss
             best = s
         }
         if miss < 0.08 { break }
-        if i == 0 && actual <= d && r.lie != WATER && r.contact == 0 { break }
+        if i == 0 && actual <= d && !relief(r.lie) && r.contact == 0 { break }
         if actual < d && i > 0 { lo = power } else { hi = power }
     }
     best

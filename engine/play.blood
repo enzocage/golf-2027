@@ -10,6 +10,44 @@ priv const EVENT_LIP: i32 = 4
 priv const EVENT_WATER: i32 = 5
 priv const EVENT_CUP: i32 = 6
 
+// A small local rule. The village is an immovable obstruction. Give the
+// player free relief on the last clear grass before an approach hit the
+// quay or a roof. Only the actual water incurs a penalty stroke.
+priv const PORT: i32 = 8
+
+priv fn relief(lie: i32) -> bool { lie == WATER || lie == PORT }
+
+@export("mare_harbour")
+pub fn harbour(n: i32, x: f64, z: f64) -> f64 {
+    if n != 1 && n != 18 { return -1.0 }
+    harbour_height(hole(n), x, z)
+}
+
+// Match the two stepped terraces, café fronts and pontoons in homePort.
+priv fn harbour_height(h: Hole, x: f64, z: f64) -> f64 {
+    let dz = z - h.length
+    if x < 29.8 || x > 79.0 || dz < -79.0 || dz > 19.0 { return -1.0 }
+    if x > 59.6 {
+        if (std.f64.abs(dz + 70.0) < 1.1 && x < 75.6)
+            || (std.f64.abs(dz + 47.0) < 1.1 && x < 71.6)
+            || (std.f64.abs(dz + 22.0) < 1.1 && x < 78.6)
+            || (std.f64.abs(dz - 11.3) < 1.1 && x < 73.6) { return 1.5 }
+        return -1.0
+    }
+    if x > 51.1 { return 2.26 }
+    if x > 43.8 {
+        if std.f64.abs(dz + 39.0) < 4.5 { return 2.2 + 0.56 * (55.0 - x) }
+        return 10.1
+    }
+    let y = if dz < -63.0 { 7.75 } else if dz < -44.0 { 9.65 } else if dz < -21.0 { 8.9 }
+        else if dz < -6.0 { 11.86 } else if dz < 8.0 { 9.48 } else { 10.5 }
+    if x < 34.8 || x > 42.0 { return y }
+    let building = std.f64.abs(dz + 70.0) < 4.4 || std.f64.abs(dz + 55.0) < 4.4
+        || std.f64.abs(dz + 28.0) < 4.4 || std.f64.abs(dz + 14.0) < 4.4
+        || std.f64.abs(dz - 2.0) < 4.4 || std.f64.abs(dz - 13.0) < 4.4
+    if building { y + 8.1 } else { y }
+}
+
 priv struct Outcome {
     end: math.DVec3
     drop: math.DVec3
@@ -174,6 +212,7 @@ priv fn simulate(h: Hole, objects: [Fixture], x: f64, z: f64, s: Swing, mut trac
     let effect = lie_effect(g.lie)
     let b = launch(start, s, effect.0, effect.1)
     let res = Outcome { end: start, drop: start, lie: g.lie }
+    let port = h.n == 1 || h.n == 18
     let rolling = s.id == PUTTER
     let first = !rolling
     record(mut trace, 0, b, 0, g.lie)
@@ -190,7 +229,18 @@ priv fn simulate(h: Hole, objects: [Fixture], x: f64, z: f64, s: Swing, mut trac
         g = sample(h, b.p.x, b.p.z)
         let floor = std.f64.max(0.0, g.y)
         res.peak = std.f64.max(res.peak, b.p.y - start.y)
-        if rolling || b.p.y <= floor {
+        let deck = if port { harbour_height(h, b.p.x, b.p.z) } else { -1.0 }
+        if deck > 0.0 && b.p.y <= std.f64.max(deck, floor) {
+            b.p.y = std.f64.max(deck, floor)
+            if first {
+                res.air = i.to_f64() * DT
+                res.carry = norm2(b.p.x - x, b.p.z - z)
+            }
+            event = EVENT_WALL
+            res.contact = event
+            g.lie = PORT
+            stopped = true
+        } else if rolling || b.p.y <= floor {
             if first {
                 first = false
                 res.air = i.to_f64() * DT
@@ -215,7 +265,8 @@ priv fn simulate(h: Hole, objects: [Fixture], x: f64, z: f64, s: Swing, mut trac
             }
         }
         // Take relief on the last safe turf before the ball crossed water.
-        if g.inland > 7.0 && g.lie != STONE && g.lie != SAND {
+        let clear = !port || b.p.x < 22.0 || b.p.z < h.length - 87.0 || b.p.z > h.length + 27.0
+        if clear && g.inland > 7.0 && g.lie != STONE && g.lie != SAND {
             res.drop = math.DVec3.new(b.p.x, g.y, b.p.z)
         }
         record(mut trace, i, b, event, g.lie)

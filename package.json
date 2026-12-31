@@ -18,6 +18,7 @@
     "test:fullscreen": "node scripts/fullscreen-test.mjs",
     "test:touch": "node scripts/touch-test.mjs",
     "test:duel": "node --experimental-strip-types scripts/duel-test.mjs",
+    "test:day": "node --experimental-strip-types scripts/day-test.mjs",
     "test:menu": "node scripts/menu-test.mjs",
     "test:play": "node scripts/play-test.mjs",
     "test:studio": "node scripts/studio-test.mjs",

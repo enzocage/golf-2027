@@ -11,6 +11,7 @@ import { clubs, lies, names, holes, total } from './course'
 import { follow, approach } from './camera'
 import { ShotArt } from './effects'
 import { Gestures } from './gestures'
+import { arrive, postcard } from './homecoming'
 import { Flightmate } from './flightmate'
 import { duelResult,standing } from '../ui/duel'
 import { Replay } from './replay'
@@ -124,6 +125,7 @@ export class Round {
   keyStart=0
   panel!:HTMLDialogElement
   pausedAt=0
+  private portAt?:number
   alive=true
   controller=new AbortController()
   constructor(renderer:T.WebGLRenderer,e:Engine,catalog:Specimen[],progress:Progress,home:()=>void,existing?:Island){
@@ -287,6 +289,7 @@ export class Round {
   }
   change(progress:Progress,newGame=false){
     this.panel.close()
+    this.portAt=undefined
     this.aimHold=0
     const n=progress.n
     this.e.climate(n,forecast(this.e.original(n),this.weather))
@@ -424,8 +427,12 @@ export class Round {
         if(this.phase==='power')this.setup()
       }
     },options)
+    this.panel.addEventListener('keydown',ev=>{
+      if(this.portAt!==undefined&&ev.code==='KeyK')el('quay-next').click()
+    })
     this.panel.addEventListener('cancel',ev=>{
       ev.preventDefault()
+      if(this.portAt!==undefined){el('quay-next').click();return}
       if(this.phase!=='result'||!this.record.done)this.close()
       else this.advance()
     })
@@ -486,7 +493,7 @@ export class Round {
     el('ui').dataset.shot='true'
     el('meter').hidden=true
     this.record.hits=this.e.strokes(this.h.n,this.record.hits,r.water)
-    const p=r.water?r.drop:r.end
+    const p=r.relief?r.drop:r.end
     const {n,number,at,wind}=this.lastShot
     this.record.last={n,number,at,wind,player:this.player,point:{...this.point},swing:{...swing}}
     this.record.done=r.holed||this.record.hits>=this.h.par+6
@@ -500,11 +507,11 @@ export class Round {
     sound.landed(done)
     const drift=Math.abs(r.lateral)
     const miss=s.timing<0?'Zu früh':'Zu spät'
-    const quality=r.holed?(r.lip?'Vom Rand ins Loch':'Eingelocht'):r.lip?'Am Rand vorbei':r.contact===2?'Baum getroffen':r.contact===3?'Abpraller':Math.abs(s.timing)>(s.power>1?.03:.06)?miss:Math.abs(s.path)>1?'Schräger Schwung':'Sauber getroffen'
+    const quality=r.holed?(r.lip?'Vom Rand ins Loch':'Eingelocht'):r.lip?'Am Rand vorbei':r.relief&&!r.water?'Zurück auf den Rasen':r.contact===2?'Baum getroffen':r.contact===3?'Abpraller':Math.abs(s.timing)>(s.power>1?.03:.06)?miss:Math.abs(s.path)>1?'Schräger Schwung':'Sauber getroffen'
     const dir=drift>.7?' · '+distance(drift)+(r.lateral<0?' links':' rechts'):''
     el('notice').hidden=false
-    el('notice').innerHTML='<strong>'+(done?(r.holed?total(this.record.hits,h.par):'Aufgenommen'):r.water?'Wasser · +1 Strafschlag':lies[r.lie]+' · '+distance(Math.hypot(r.end.x,r.end.z-h.length))+' zum Loch')+'</strong>'+quality+dir
-    const p=r.water?r.drop:r.end
+    el('notice').innerHTML='<strong>'+(done?(r.holed?total(this.record.hits,h.par):'Aufgenommen'):r.water?'Wasser · +1 Strafschlag':r.relief?'Hafen · Freier Drop':lies[r.lie]+' · '+distance(Math.hypot(r.end.x,r.end.z-h.length))+' zum Loch')+'</strong>'+quality+dir
+    const p=r.relief?r.drop:r.end
     this.record.point={x:p.x,z:p.z}
     el('replay').hidden=false
     this.phase='result'
@@ -525,12 +532,22 @@ export class Round {
          ${p.route==='practice'||p.route==='open'?'<button class="pill" id="again">Erneut</button>':''}
          ${this.lastShot?'<button class="pill" id="score-film">'+icon(Repeat2,17)+' Replay</button>':''}
          ${!end?'<button class="pill" id="scores">'+icon(NotebookText,17)+' Karte</button>':''}
-         <button class="pill primary" id="next">${end?'Ergebnis':'Weiter · '+names[next-1]}</button>
+         <button class="pill primary" id="next">${n===18?'Zum Hafen':end?'Ergebnis':'Weiter · '+names[next-1]}</button>
        </footer>`,false)
     if(el('score-film'))el('score-film').onclick=()=>this.watch()
     if(el('opponent-shot'))el('opponent-shot').onclick=()=>this.rival.clips()
     if(el('scores'))el('scores').onclick=()=>this.card()
-    el('next').onclick=()=>end?this.finish():this.change(advance(this.e,p))
+    const proceed=()=>end?this.finish():this.change(advance(this.e,p))
+    el('next').onclick=()=>{
+      if(n!==18){proceed();return}
+      this.portAt=clock()
+      this.art.clear()
+      this.panel.innerHTML=postcard(this.e,p,next)
+      el('quay-next').onclick=()=>{this.portAt=undefined;proceed()}
+      el('quay-next').focus({preventScroll:true})
+      arrive(this.s,0)
+      this.s.draw(this.renderer,this.portAt)
+    }
     if(el('again'))el('again').onclick=()=>this.retry()
     el('next').focus()
   }
@@ -673,6 +690,11 @@ export class Round {
     this.last=now
     this.pad.update(this,now,dt)
     if(!this.alive||this.dressing||this.replay)return
+    if(this.portAt!==undefined){
+      arrive(this.s,now-this.portAt)
+      this.s.draw(this.renderer,now)
+      return
+    }
     const position=this.s.shelter
     if(!this.panel.open && this.phase==='flight'){
       this.s.weatherAt(clamp(now-this.startTime-(Math.abs(this.swing.timing)<.03?.24:.19),0,this.shot!.time))

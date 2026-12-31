@@ -99,7 +99,7 @@ export function orbit(e:Engine,h:Hole,subject:Vector3,frame:Rig,adjust:Adjust){
   const steps=clamp(Math.ceil(d/4),5,43)
   for(let i=1;i<=steps;i++){
     const u=i/steps,x=lerp(subject.x,from.x,u),z=lerp(subject.z,from.z,u)
-    const ground=Math.max(.07,e.land(h.n,x,z).y)
+    const ground=Math.max(.07,e.clearance(h.n,x,z))
     from.y=Math.max(from.y,subject.y+(ground-subject.y)/u+.26)
   }
   return {from,to,fov:frame.fov}

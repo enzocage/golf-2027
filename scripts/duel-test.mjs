@@ -82,7 +82,7 @@ try{
       strokes=e.strokes(n,strokes,r.water)
       assert.equal(state.hits,strokes)
       assert.equal(state.n,n)
-      point=r.water?r.drop:r.end
+      point=r.relief?r.drop:r.end
       assert.ok(Math.hypot(point.x-state.point.x,point.z-state.point.z)<.00001)
       if(r.holed)break
       if(n===8&&strokes===1){

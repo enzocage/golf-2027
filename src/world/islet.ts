@@ -17,6 +17,7 @@ export function shoals(n:number,length:number){
   const site=villageSite(n,length)
   const c=Math.cos(site.angle),s=Math.sin(site.angle)
   return (x:number,z:number)=>{
+    if(n===1||n===18)return Math.min(59.6-x,x-27,19+length-z,z-length+79)
     if(!site.present||Math.abs(site.x-x)>73||Math.abs(site.z-z)>64)return -80
     const px=(x-site.x)*c-(z-site.z)*s
     const pz=(x-site.x)*s+(z-site.z)*c
@@ -97,7 +98,7 @@ function bed(b:Batch,rng:Random,seed:number){
   }
 }
 
-function vine(b:Batch,rng:Random,x:number,y:number,z:number,r:number,flowers=true){
+export function vine(b:Batch,rng:Random,x:number,y:number,z:number,r:number,flowers=true){
   const deep=rng()<.5?0x456b51:0x527949
   const bloom=rng()<.5?0xc33877:0xdf5c82
   const length=rng(1.5,3.4)
@@ -111,7 +112,7 @@ function vine(b:Batch,rng:Random,x:number,y:number,z:number,r:number,flowers=tru
   }
 }
 
-function cypress(b:Batch,rng:Random,x:number,y:number,z:number,h:number){
+export function cypress(b:Batch,rng:Random,x:number,y:number,z:number,h:number){
   const col=rng()<.47?0x3c725f:0x326055
   b.post(x,y-.51,z,h*.57,h*.045,h*.022,oak,6)
   const lean=rng(-.13,.13)
@@ -122,7 +123,7 @@ function cypress(b:Batch,rng:Random,x:number,y:number,z:number,h:number){
   strata(b,rings,8,.123,.16,Math.floor(rng(3,3548)))
 }
 
-function oliveTree(b:Batch,rng:Random,x:number,y:number,z:number,r:number){
+export function oliveTree(b:Batch,rng:Random,x:number,y:number,z:number,r:number){
   const split=v(x+.46*r,y+1.89*r,z-.28*r)
   b.rod(v(x,y-.38,z),split,.49*r,.32*r,0x695048,7)
   for(let i=0;i<6;i++){
@@ -134,7 +135,7 @@ function oliveTree(b:Batch,rng:Random,x:number,y:number,z:number,r:number){
   }
 }
 // Sloped edges and varied joints leave a readable opening through the wall.
-function arch(b:Batch,rng:Random,x:number,y:number,z:number,r:number,rise:number,depth:number,block:number,broken=0){
+export function arch(b:Batch,rng:Random,x:number,y:number,z:number,r:number,rise:number,depth:number,block:number,broken=0){
   const count=13
   for(const s of [-1,1]){
     const center=x+s*(r+block*.5)
@@ -186,7 +187,7 @@ function ruinWall(b:Batch,rng:Random,x:number,y:number,z:number,width:number,pea
   b.add(local,v(x,y,z),angle)
 }
 
-function farmhouse(rng:Random,roofed:boolean,w:number,h:number,d:number,col:Paint,shutter:number){
+export function farmhouse(rng:Random,roofed:boolean,w:number,h:number,d:number,col:Paint,shutter:number){
   const b=new Batch()
   const edge=-d*.5
   const roofY=h+1.54

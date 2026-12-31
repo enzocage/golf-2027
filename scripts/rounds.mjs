@@ -24,7 +24,7 @@ for (const skill of level ? [level] : [1,2,3]) {
         strokes=e.strokes(n,strokes,result.water)
         if(process.env.TRACE)console.log(JSON.stringify({n,strokes,p,plan,result}))
         if(result.holed)break
-        p=result.water ? result.drop : result.end
+        p=result.relief ? result.drop : result.end
       }
       score.push(strokes)
     }

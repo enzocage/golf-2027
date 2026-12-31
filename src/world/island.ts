@@ -76,7 +76,7 @@ export class Island {
     this.woods=new Woodland(sun,catalog,sites)
     this.animals=new Wildlife(sun,catalog,sites)
     this.world.add(this.woods.root,this.animals.root)
-    this.updates.push(...landmarks(this.world,engine,h,sun,objects))
+    this.updates.push(...landmarks(this.world,engine,h,sun,objects,this.camera))
     this.golfer=new Golfer(sun,player)
     this.goat=new Caddie(sun)
     this.golf=ball(sun)

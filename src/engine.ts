@@ -16,7 +16,7 @@ export type Swing = {
 export const straight = (club = 0): Swing =>
   ({ club, power: 1, aim: 0, timing: 0, path: 0, curve: 0, loft: 0, range: 24 })
 
-export const Lie = { water: 0, tee: 1, fairway: 2, green: 3, rough: 4, sand: 5, lavender: 6, stone: 7 }
+export const Lie = { water: 0, tee: 1, fairway: 2, green: 3, rough: 4, sand: 5, lavender: 6, stone: 7, port: 8 }
 export const FixtureKind = { cypress: 1, olive: 2, pine: 3, wall: 4, arcade: 5, arch: 6, mill: 7, light: 8 }
 export const Hit = { bounce: 1, tree: 2, wall: 3, lip: 4, water: 5, cup: 6 }
 export const PUTTER = 10
@@ -26,7 +26,7 @@ export const HEADER = 16
 const SIZE = HEADER + FRAME * (24 * HZ + 1)
 
 export type Shot = {
-  end: Position; lie: number; holed: boolean; water: boolean; carry: number
+  end: Position; lie: number; holed: boolean; water: boolean; relief: boolean; carry: number
   peak: number; air: number; lateral: number; lip: boolean; contact: number
   flaw: number; time: number; drop: Point; frames: Float64Array
 }
@@ -90,6 +90,10 @@ export class Engine {
     const d = this.data()
     return { y: d[0], lie: d[1], inland: d[2], lateral: d[3] }
   }
+  clearance(n:number,x:number,z:number){
+    const floor=this.land(n,x,z).y
+    return n===1||n===18?Math.max(floor,this.api.mare_harbour(n,x,z)):floor
+  }
   route(n: number, z: number) { return this.api.mare_route(n, z) }
   ruin(x: number, upper: boolean) { return this.api.mare_ruin(x, +upper) }
   width(n: number, z: number) { return this.api.mare_width(n, z) }
@@ -133,7 +137,7 @@ export class Engine {
       s.loft, s.range, w.wx, w.wz, w.gust, w.phase, this.ptr, trace ? SIZE : HEADER)
     const d = this.data()
     return {
-      end: { x: d[0], y: d[1], z: d[2] }, lie: d[3], holed: !!d[4], water: !!d[5],
+      end: { x: d[0], y: d[1], z: d[2] }, lie: d[3], holed: !!d[4], water: !!d[5], relief: !!d[5]||d[3]===Lie.port,
       carry: d[6], peak: d[7], air: d[8], lateral: d[9], lip: !!d[10], contact: d[11],
       flaw: d[12], time: d[13], drop: { x: d[14], z: d[15] },
       frames: d.slice(HEADER, trace ? HEADER + count * FRAME : HEADER),

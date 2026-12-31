@@ -67,3 +67,17 @@ test "the ruined spans are open, the intact vault and piers still deflect" {
     assert ruin_strike(-7.0, 25.0) == 0
     assert ruin_strike(17.0, 13.0) == EVENT_WALL
 }
+test "the same two storeys and four jetties grant dry relief on both harbour holes" {
+    for number in [1i32, 18] {
+        let h = hole(number)
+        assert harbour_height(h, 38.0, h.length + 2.0) > 16.0
+        assert harbour_height(h, 49.0, h.length) == 10.1
+        assert harbour_height(h, 59.6, h.length + 6.0) == 2.26
+        assert harbour_height(h, 72.0, h.length - 22.0) == 1.5
+        assert harbour_height(h, 74.0, h.length - 21.0) == 1.5
+        assert harbour_height(h, 74.0, h.length - 19.0) < 0.0
+        let shot = play(h, 0.0, h.length - 2.0, Swing { id: 8, aim: 90.0, power: 0.296 })
+        assert shot.lie == PORT && relief(shot.lie)
+        assert shot.drop.x < 22.0 && sample(h, shot.drop.x, shot.drop.z).lie != WATER
+    }
+}

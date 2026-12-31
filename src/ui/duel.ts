@@ -89,7 +89,7 @@ export function rivalReel(p:Progress,clips:ReplayData[]){
     <p>Loch ${pad(p.n)} · ${names[p.n-1]} · ${levels[d.skill]}</p>
     <div class="rival-takes">
       ${clips.map(({number,shot,swing},i)=>{
-        const how=shot.holed?'Im Loch':shot.water?'Wasser · +1':distance(Math.hypot(shot.end.x-shot.frames[0],shot.end.z-shot.frames[2]))
+        const how=shot.holed?'Im Loch':shot.water?'Wasser · +1':shot.relief?'Hafen · Freier Drop':distance(Math.hypot(shot.end.x-shot.frames[0],shot.end.z-shot.frames[2]))
         return `<button data-rival-film="${i}"><strong>${number}</strong><span>${clubs[swing.club]}<small>${fmt(swing.power*100)} %${swing.curve?' · '+(swing.curve>0?'Fade':'Draw'):''}</small></span>
           <b>${how}</b> ${icon(Play,17)}</button>`
       }).join('')}

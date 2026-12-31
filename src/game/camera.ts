@@ -26,7 +26,7 @@ export function stance(e:Engine,h:Hole,p:Point,aim:number,putting:boolean,aspect
   to.addScaledVector(v(f.z,0,-f.x),(putting?-.22:.50)*narrow)
   for(let i=1;i<=5;i++){
     const q=base.clone().lerp(from,i*.2)
-    const need=(e.land(h.n,q.x,q.z).y-base.y+.22)/(i*.2)
+    const need=(e.clearance(h.n,q.x,q.z)-base.y+.22)/(i*.2)
     from.y=Math.max(from.y,base.y+need)
   }
   return {from,to,base,fov:44*(1-.03*zoom)}
@@ -103,7 +103,7 @@ export function chase(e:Engine,h:Hole,shot:Shot,swing:Swing,time:number,aspect:n
   for(let i=1;i<=6;i++){
     const u=i/6
     const x=lerp(ball.x,from.x,u),z=lerp(ball.z,from.z,u)
-    const y=Math.max(.08,e.land(h.n,x,z).y)
+    const y=Math.max(.08,e.clearance(h.n,x,z))
     from.y=Math.max(from.y,ball.y+(y-ball.y)/u+.78)
   }
 
@@ -138,7 +138,7 @@ export function follow(s:Island,shot:Shot,swing:Swing,time:number,calm=false){
   s.golf.peg.visible=false
   s.shelter.copy(ball)
   s.placeBall(ball,time*32,putt)
-  s.golf.core.visible=!(time>=shot.time && (shot.holed||shot.water))
+  s.golf.core.visible=!(time>=shot.time && (shot.holed||shot.relief))
   s.sun.focus(ball.x,ball.y,ball.z,clamp(from.distanceTo(ball)*1.33,30,82))
   return ball
 }

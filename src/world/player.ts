@@ -28,7 +28,7 @@ function club(sun:Sun) {
 export type Motion = {
   back:number; through:number; look:number; putt:boolean; club:number
   walk?:number; joy?:number; miss?:number; sad?:number; rest?:number
-  wave?:number; breeze?:number; sit?:number; tee?:boolean
+  wave?:number; breeze?:number; sit?:number; perch?:boolean; tee?:boolean
 }
 
 /** Two linked swing arcs, including wrist cock and release. Torso yaw
@@ -88,7 +88,8 @@ export class Golfer {
     const lift=finish*.044+breathing
     const stride=Math.sin(beat*9.5)*walk
     const flourish=Math.sin(beat*1.73)*rest
-    this.body.position.set(miss*.12,Math.abs(stride)*.045+joy*(.2+.013*(type%3))-.49*sit,0)
+    const perch=state.perch?sit:0
+    this.body.position.set(miss*.12,Math.abs(stride)*.045+joy*(.2+.013*(type%3))-.49*sit-.221*perch,0)
     this.body.rotation.z=-miss*.13+sad*.085+.063*sit+.026*flourish
     this.torso.position.set(.007,pivotHeight+lift,weight)
     this.torso.rotation.set(0,-turn,-tilt,'ZYX')
@@ -109,6 +110,10 @@ export class Golfer {
       const step=stride*sign
       const knee=v(.071+heel*.053+step*.086,.469+Math.abs(step)*.034,sign*.204+weight*.61+heel*.084).lerp(v(.382,.8,sign*.154),sit)
       const foot=v(-.023+heel*.02+step*.22,.099+heel*.045+Math.max(0,step)*.099,sign*.244+heel*.1).lerp(v(.409,.471,sign*.191),sit)
+      if(perch){
+        foot.x+=perch*(.067+.083*Math.sin(beat*2.08+sign))
+        foot.y+=perch*(-.051+.021*Math.sin(beat*2.08+sign))
+      }
       const hip=v(-.01,.84,sign*.109*w+weight*.17)
       link(thigh,hip,knee.clone().lerp(hip,[1,3,5,7,8].includes(type)?0:.106))
       link(calf,knee,foot)
@@ -143,11 +148,11 @@ export class Golfer {
       if(i===1){
         end.lerp(v(.084+stride*.21,.647+.052*flourish,.294),rest)
         const salute=v(.111,1.49+.078*Math.sin(t*7.23),.56+.129*Math.cos(t*10))
-        if(type===0||type===3||type===5||type===8)salute.set(type===0?.37:.321,1.47+.024*flourish,.139)
+        if(type===0||type===3||type===5||type===8)salute.set(type===0?.37:.321,(perch?1.69:1.47)+.024*flourish,.139)
         if(type===7)salute.set(.281,1.119,.043)
         end.lerp(salute,wave)
       }
-      end.lerp(v(.354,.928,.117*sign),sit)
+      end.lerp(v(.354,.928,.117*sign),sit*(1-(i===1?wave:0)))
       const elbow=start.clone().lerp(end,.51)
       const bend=clamp(.65-start.distanceTo(end),.02,.37)
       elbow.x-=bend*.39

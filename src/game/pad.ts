@@ -7,6 +7,7 @@ import { sound } from './sound'
  * use the same normalized trajectory as a pointer swing. */
 export class Controller {
   previous:boolean[]=[]
+  private waitForRelease=true
   peak=0
   at=0
   dead=false
@@ -14,6 +15,11 @@ export class Controller {
     const gamepad=navigator.getGamepads?.().find(g=>g?.connected)
     if(!gamepad){this.previous=[];this.peak=0;return}
     const buttons=gamepad.buttons.map(b=>b.pressed)
+    if(this.waitForRelease){
+      this.previous=buttons
+      if(buttons.some(Boolean)||Math.abs(gamepad.axes[1]??0)>.16||Math.abs(gamepad.axes[3]??0)>.16)return
+      this.waitForRelease=false
+    }
     const edge=(id:number)=>buttons[id]&&!this.previous[id]
     if(round.panel.open){
       const available=[...round.panel.querySelectorAll<HTMLButtonElement>('button:not([disabled]):not([hidden])')].filter(o=>o.getClientRects().length)

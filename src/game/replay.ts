@@ -205,7 +205,7 @@ export class Replay {
     const {from,to,fov}=orbit(s.e,s.h,ball,this.current,this.camera.step(dt))
     s.view(from,to,fov)
     s.golf.peg.visible=t<0&&s.golf.peg.visible
-    s.golf.core.visible=t<shot.time||!(shot.holed||shot.water)
+    s.golf.core.visible=t<shot.time||!(shot.holed||shot.relief)
     s.shelter.copy(ball)
     s.placeBall(ball,Math.max(0,t)*32,putt)
     const d=from.distanceTo(ball)

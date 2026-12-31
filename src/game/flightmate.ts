@@ -40,7 +40,7 @@ export class Flightmate{
         // While the ball is moving, the live actor is still at the original lie.
         // Persist the landing point just as the first save did on impact.
         const r=game.phase==='flight'&&game.shot
-        const point=r?(r.water?r.drop:r.end):p.point
+        const point=r?(r.relief?r.drop:r.end):p.point
         game.stored=commit({...p,point:{x:point.x,z:point.z}})
       }
       if(game.controller.signal.aborted)return

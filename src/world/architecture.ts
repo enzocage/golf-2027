@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { simplify } from './woodland'
+import { homePort } from './harbor'
 import { islet, villageSite } from './islet'
 import { theater, cistern } from '../nature/hellas'
 import { aqueduct } from './ruin'
@@ -60,33 +61,6 @@ function sailboat(hull:number, stripe:number) {
   return boat
 }
 
-function cottage(batch:Batch,x:number,y:number,z:number,w:number,h:number,d:number,roof:number,trim:number,lit:boolean) {
-  const color = x%2>1 ? 0xffe6bc : 0xfff5df
-  const top=y+h
-  batch.box(x,y+h/2-1,z,w,h+2,d,color)
-  batch.box(x,top-.24,z,w+.38,.37,d+.36,0xeecf9e)
-  const angle=.34
-  for (const side of [-1,1]) {
-    batch.box(x,top+d*.087,z+d*.25*side,w+.68,.34,d*.575,roof,0,0,angle*side)
-    const dx=x+side*w*.5
-    batch.tri(v(dx,top,z-d*.5),v(dx,top,z+d*.5),v(dx,top+d*.175,z),color)
-    const front=z+side*(d/2+.033)
-    for (let j=0;j<3;j++){
-      const wx=x+(j-1)*w*.3
-      batch.box(wx,top-1.48,front,w*.12,1.64,.17,lit ? 0xffca63 : trim)
-      batch.box(wx,top-2.37,front,w*.16,.18,.46,cream)
-      batch.box(wx,y+1.23,front,w*.13,2.55,.14,trim)
-    }
-    for (const dz of [-.21,.21]) batch.box(dx,top-1.47,z+dz*d,.2,1.47,d*.18,lit?0xffde96:trim)
-  }
-  batch.box(x+w*.29,top+d*.15,z+.37,.73,1.9,.72,color)
-  batch.box(x+w*.29,top+d*.15+.96,z+.37,1.06,.22,1.04,roof)
-  if(trim===jade){
-    batch.blob(x-w*.4,y+h*.54,z-d*.5,1.04,1.94,.72,0xaa5487,1,.16)
-    batch.blob(x-w*.23,y+h*.81,z-d*.5,1.63,.66,.82,0xdb73a4,1,.23)
-  }
-}
-
 function tower(base:Batch,o:Fixture,sun:Sun) {
   const rotor=new Batch()
   const {x,y,z,rx,height}=o, tall=o.kind===Kind.light
@@ -126,7 +100,7 @@ function tower(base:Batch,o:Fixture,sun:Sun) {
 
 export type Animate = (t:number) => void
 
-export function landmarks(world:T.Group,e:Engine,h:Hole,sun:Sun,items:Fixture[]) {
+export function landmarks(world:T.Group,e:Engine,h:Hole,sun:Sun,items:Fixture[],camera:T.Camera) {
   const masonry = new Batch(), harbor = new Batch(), lamps = new Batch()
   const rng = random(h.n*447)
   const updates:Animate[]=[]
@@ -153,27 +127,7 @@ export function landmarks(world:T.Group,e:Engine,h:Hole,sun:Sun,items:Fixture[])
     }
   }
 
-  // A waterfront of warm plaster, blue shutters and pantile roofs. On the
-  // return trip the same facades light up and the mooring lamps are lit.
-  if(n===1 || n===18) {
-    for(let i=0;i<17;i++) {
-      const row=i%2, x=31+row*11, z=h.length-83+i*9.4
-      const y=2.8+row*5.2
-      const w=rng(7.5,10.4), height=rng(6,11.9)
-      harbor.box(x,(y-2)/2,z,12,y+2,21.5,0xe4c89e)
-      cottage(harbor,x,y,z,w,height,rng(8.1,13.7),i%3?terracotta:clay,i%2?jade:blue,n===18)
-      if(n===18) {
-        for(const k of [-1,0,1])lamps.box(x+w*.5+.15,y+height-1.54,z+3.1*k,.1,1.4,1.34,0xffde86)
-      }
-    }
-    harbor.box(56,.59,h.length-10,7,3.3,176,0xd1ae88)
-    for(let i=0;i<22;i++){
-      const z=h.length-94+i*8
-      harbor.post(58,1.7,z,3.63,.125,.11,blue,6)
-      lamps.blob(58,5.52,z,.38,.48,.38,n===18?0xffec9c:cream,1)
-      if(i%5===0)harbor.box(72,.98,z,27,1.25,2.6,wood)
-    }
-  }
+  if(n===1||n===18)updates.push(homePort(world,e,h,sun,camera))
   if(n===7)cistern(masonry,-23,h.length-11,2.37)
   if(n===10)theater(masonry,h.length,h.pin,(x,z)=>e.land(n,x,z).inland>4.5)
   if(n===8) {
@@ -206,6 +160,7 @@ export function landmarks(world:T.Group,e:Engine,h:Hole,sun:Sun,items:Fixture[])
   for(let i=0;i<11;i++) {
     const z=rng(22,h.length+116)
     const x=side*rng(67,196)
+    if((n===1||n===18)&&x<93&&z>h.length-95&&z<h.length+33)continue
     if(e.land(n,x,z).inland>-13||present&&Math.hypot((x-head)/56,(z-h.length-46)/43)<1)continue
     harbor.add(sailboat(i%2?blue:jade,i%3?terracotta:gold),v(x,.04,z),rng(-.63,.63),rng(.6,1.36))
   }
