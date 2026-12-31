@@ -2,18 +2,32 @@
 
 Ein Golftag auf einer Mittelmeerinsel. Das Projekt entsteht mit [Blood](https://github.com/anomalyco/blood) und einem WebAssembly-Build für den Browser.
 
-## Erster Meilenstein · Ballflug
+![Kleine Bucht am Morgen, mit Golferin und Caddie-Ziege am Abschlag](docs/screenshots/bucht.png)
 
-Der physikalische Kern in [engine/flight.blood](engine/flight.blood) integriert Luftwiderstand, Magnus-Auftrieb, Seitendrall und Wind mit 60 festen Zeitschritten pro Sekunde. Die Messstrecke prüft zehn Schläger auf einer ebenen Fläche. Die Flugweite des Drivers beträgt bei Windstille 223 m.
+## Insel ansehen
 
-Für den Quellbau werden Blood 0.0.28, Clang und wasm-ld benötigt.
+Der aktuelle Meilenstein zeigt die animierte 3D-Szene. Node ab 22.12 genügt, das kompilierte Spielmodul ist eingecheckt.
+
+```sh
+npm ci
+npm run dev
+```
+
+[Loch 3](http://localhost:5173/?loch=3) · [Loch 9 im Anflug](http://localhost:5173/?loch=9&blick=flug) · [Loch 18](http://localhost:5173/?loch=18)
+
+![Das Aquädukt zur Mittagszeit auf Loch 9](docs/screenshots/aquaedukt.png)
+
+Die Bilder stammen aus dem WebGL-Renderer des Spiels.
+
+## Technik
+
+Der Kern in [engine/flight.blood](engine/flight.blood) integriert Luftwiderstand, Magnus-Auftrieb, Seitendrall und Wind mit 60 festen Zeitschritten pro Sekunde. Alle 18 Bahnen liegen in [engine/course.blood](engine/course.blood). Zweimal Par 36, zusammen 6.100 Meter. [engine/play.blood](engine/play.blood) berechnet die komplette Spur eines Schlags einschließlich Wind, Boden, Hindernissen, Ausrollen, Wasserkontakt und Lochrand. Der typisierte [Browser-Adapter](src/engine.ts) liest diese Daten aus dem WebAssembly-Modul. Three.js zeichnet die Insel mit prozeduralen Modellen, animiertem Wasser und Schatten.
+
+Für den Quellbau des Kerns werden Blood 0.0.28, Clang und wasm-ld benötigt.
 
 ```sh
 npm run check:engine
 npm run engine
 npm test
+npm run build
 ```
-
-## Zweiter Meilenstein · Der Platz
-
-Alle 18 Bahnen liegen in [engine/course.blood](engine/course.blood). Zweimal Par 36, zusammen 6.100 Meter. [engine/play.blood](engine/play.blood) berechnet die komplette Spur eines Schlags einschließlich Wind, Boden, Hindernissen, Ausrollen, Wasserkontakt und Lochrand. Der typisierte [Browser-Adapter](src/engine.ts) liest diese Daten aus dem mitgelieferten WebAssembly-Modul. Die Tests laufen mit Node ab 22.12 und `npm ci`.

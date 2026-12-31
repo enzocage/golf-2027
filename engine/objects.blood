@@ -34,10 +34,10 @@ priv fn fixtures(h: Hole) -> Vec<Fixture> {
     let tree = match h.n { 4 | 9 | 10 => CYPRESS, 11 | 13 | 15 => PINE, _ => OLIVE }
     // A group of three and a lone umbrella crown frame the first vista.
     let side = match h.n { 2 | 4 | 6 | 7 | 9 | 13 | 15 | 16 | 17 => -1.0, _ => 1.0 }
-    plant(h, mut items, CYPRESS, -side * 11.0, 14.0, 9.0)
-    plant(h, mut items, CYPRESS, -side * 14.2, 15.0, 11.0)
-    plant(h, mut items, CYPRESS, -side * 15.4, 12.0, 7.7)
-    plant(h, mut items, OLIVE, side * 13.0, 12.0, 6.7)
+    plant(h, mut items, CYPRESS, -side * 9.0, 22.0, 8.6)
+    plant(h, mut items, CYPRESS, -side * 12.7, 25.0, 10.1)
+    plant(h, mut items, CYPRESS, -side * 14.8, 20.0, 8.3)
+    plant(h, mut items, OLIVE, side * 11.7, 18.0, 7.1)
     for i in 0..(h.length / 11.0).to_u64() {
         let z = 30.0 + i.to_f64() * 10.6
         if z > h.length + 18.0 { break }

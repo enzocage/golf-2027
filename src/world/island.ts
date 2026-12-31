@@ -1,0 +1,160 @@
+import * as T from 'three'
+import { Engine, Lie, type Hole, type Point } from '../engine'
+import { Sun } from './sun'
+import { fairway, sea, anchor, contact } from './terrain'
+import { sky, coastline, clouds, gull } from './sky'
+import { garden } from './garden'
+import { landmarks, type Animate } from './architecture'
+import { ball, flagstick, cup, teeMarkers, ballRadius } from './equipment'
+import { Golfer, type Motion } from './player'
+import { Caddie } from './goat'
+import { clamp, destroy, rad, v, up } from './geometry'
+
+export const address: Motion = { back:0, through:0, look:0, putt:false, club:0 }
+export const origin = { x:0, z:0 }
+
+export function rendererFor(canvas:HTMLCanvasElement) {
+  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
+  renderer.shadowMap.enabled=true
+  renderer.shadowMap.type=T.PCFShadowMap
+  return renderer
+}
+
+export class Island {
+  scene=new T.Scene()
+  world=new T.Group()
+  camera=new T.PerspectiveCamera(44,1,.04,2250)
+  e:Engine
+  h:Hole
+  sun:Sun
+  golfer:Golfer
+  goat:Caddie
+  stick:ReturnType<typeof flagstick>
+  hole=cup()
+  golf:ReturnType<typeof ball>
+  ballShade=contact(.143,.108,.83)
+  goatShade=contact(.87,.49,.42)
+  playerShade=contact(.45,.63,.36)
+  updates:Animate[]=[]
+  seaBird:T.Group
+
+  constructor(engine:Engine,n:number) {
+    this.e=engine
+    const h=this.h=engine.hole(n)
+    const sun=this.sun=new Sun(this.scene,h)
+    this.world.scale.z=-1
+    this.scene.add(this.world,sky(sun))
+    const cloudbank=clouds(sun)
+    this.world.add(fairway(engine,h,sun),sea(engine,h,sun),coastline(n,h.length,sun),cloudbank)
+    this.updates.push(t=>{
+      cloudbank.position.set(Math.sin(t*.012)*52,0,h.length*.23+Math.cos(t*.012)*13)
+    })
+    const objects=engine.objects(n)
+    garden(this.world,engine,h,sun,objects)
+    this.updates.push(...landmarks(this.world,engine,h,sun,objects))
+    this.golfer=new Golfer(sun)
+    this.goat=new Caddie(sun)
+    this.golf=ball(sun)
+    this.stick=flagstick(sun)
+    this.stick.root.position.set(0,h.pin,h.length)
+    this.hole.position.set(0,h.pin+.012,h.length)
+    const slope=engine.slope(n,0,h.length)
+    this.hole.quaternion.setFromUnitVectors(v(0,0,1),v(-slope.x,1,-slope.z).normalize())
+    const marks=teeMarkers(sun)
+    marks.position.y=h.tee
+    this.golf.peg.position.y=h.tee
+    this.world.add(this.golfer.root,this.goat.root,this.golf.core,this.golf.peg,
+      this.stick.root,this.hole,marks,this.ballShade,this.playerShade,this.goatShade)
+    this.seaBird=gull(sun)
+    this.world.add(this.seaBird)
+    this.seaBird.visible=false
+    for (let i=0;i<5;i++){
+      const bird=gull(sun)
+      this.world.add(bird)
+      this.updates.push(t=>{
+        const angle=t*.126+i*.28+n
+        bird.position.set(9+Math.cos(angle)*49+i*1.1, h.tee+8.5+Math.sin(angle*2.7)*1.6+i*.63,
+          81+Math.sin(angle)*29)
+        bird.rotation.y=-angle
+        bird.rotation.z=.17*Math.cos(angle*.66)
+        bird.scale.setScalar(1.09+i*.07)
+        bird.children[1].rotation.z=-Math.sin(t*5+i)*.25
+        bird.children[2].rotation.z=-bird.children[1].rotation.z
+      })
+    }
+    this.address(origin,0,0,address)
+  }
+
+  resize(w:number,h:number) {
+    this.camera.aspect=w/h
+    this.camera.updateProjectionMatrix()
+  }
+
+  view(from:T.Vector3,to:T.Vector3,fov:number) {
+    this.camera.position.set(from.x,from.y,-from.z)
+    this.camera.lookAt(to.x,to.y,-to.z)
+    this.camera.fov=fov
+    this.camera.updateProjectionMatrix()
+    this.camera.updateMatrixWorld()
+    const away=this.camera.position.distanceTo(v(0,this.h.pin,-this.h.length))
+    this.stick.root.scale.setScalar(clamp(away*.021,1,6))
+    this.stick.root.visible=away>8.3
+  }
+
+  address(point:Point,aim:number,t:number,state:Motion) {
+    const {x,z}=point
+    const h=this.h, a=aim*rad
+    const ground=this.e.land(h.n,x,z)
+    const ball=v(x,ground.y,z)
+    const side=v(Math.cos(a),0,-Math.sin(a)),forward=v(Math.sin(a),0,Math.cos(a))
+    const foot=ball.clone().addScaledVector(side,-1)
+    this.golfer.root.position.copy(foot)
+    this.golfer.root.rotation.y=a
+    this.golfer.update(t,state)
+    anchor(this.playerShade,this.e,h,foot.x,foot.z)
+    this.golf.peg.visible=ground.lie===Lie.tee && x===0 && z===0
+    const goat=ball.clone().addScaledVector(side,1.94).addScaledVector(forward,.88)
+    this.placeGoat(goat,a,t,0,0)
+    const gradient=this.e.slope(h.n,x,z)
+    this.golfer.root.quaternion.setFromUnitVectors(up,v(-gradient.x,1,-gradient.z).normalize())
+      .multiply(new T.Quaternion().setFromAxisAngle(up,a))
+    this.golfer.root.position.y=this.e.land(h.n,foot.x,foot.z).y
+    this.view(ball.clone().addScaledVector(forward,-5.65).addScaledVector(up,2.12),
+      ball.clone().addScaledVector(up,1.48),44)
+    this.placeBall(ball,0,state.putt)
+    this.sun.focus(x+forward.x*12,ground.y,z+forward.z*12,40)
+  }
+
+  placeGoat(p:T.Vector3,a:number,t:number,walk:number,down:number,graze=0,nudge=0) {
+    const ground=this.e.land(this.h.n,p.x,p.z)
+    this.goat.root.position.set(p.x,ground.y,p.z)
+    this.goat.root.rotation.y=a+2.61
+    this.goat.update(t,this.sun.wind,walk,down,graze,nudge)
+    anchor(this.goatShade,this.e,this.h,p.x,p.z)
+    this.goat.root.visible=this.goatShade.visible=ground.inland>2.7
+  }
+
+  placeBall(p:T.Vector3,spin:number,putting=false) {
+    const {x,y,z}=p
+    const r=ballRadius(this.camera.position.distanceTo(v(x,y,-z)),putting)
+    const g=this.e.land(this.h.n,x,z)
+    const height=Math.max(0,y-g.y)
+    this.golf.core.position.set(x,y+r+(this.golf.peg.visible?.059:0),z)
+    this.golf.core.rotation.set(spin,.46,.39)
+    this.golf.core.scale.setScalar(r)
+    anchor(this.ballShade,this.e,this.h,x,z,.012)
+    this.ballShade.scale.setScalar(putting?.77:1+Math.min(3,height*.27))
+    this.ballShade.material.uniforms.strength.value=clamp(.89-height*.109,.12,.89)
+    this.ballShade.visible=g.lie!==Lie.water
+  }
+
+  draw(renderer:T.WebGLRenderer,t:number) {
+    this.sun.clock.value=t
+    this.stick.update(t)
+    for (const update of this.updates) update(t)
+    renderer.render(this.scene,this.camera)
+  }
+  dispose() {
+    destroy(this.scene)
+  }
+}
