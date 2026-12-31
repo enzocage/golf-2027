@@ -23,6 +23,7 @@ try {
   const click=(sel)=>page.locator(sel).evaluate(el=>el.click())
   const visible=(sel)=>page.waitForSelector(sel,{state:'attached',timeout:6000})
   assert.equal(await page.locator('[data-read]').count(),144)
+  assert.equal(await page.locator('#bookmarks').textContent(),'30')
   await click('#like')
   await click('#compare')
   await click('[data-read="003"]')
@@ -45,7 +46,7 @@ try {
   }
   await click('#compare')
   await click('#bookmarks')
-  assert.equal(await page.locator('[data-read]').count(),2)
+  assert.equal(await page.locator('[data-read]').count(),32)
   await click('#selection')
   await page.evaluate(()=>window.step())
   await click('#compare')

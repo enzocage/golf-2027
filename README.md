@@ -6,18 +6,24 @@ Ein Golftag auf einer Mittelmeerinsel. Das Projekt entsteht mit [Blood](https://
 
 ## Spielen
 
-**[index.html herunterladen](https://github.com/enzocage/golf-2027/raw/refs/heads/main/index.html)** und die gespeicherte Datei in einem aktuellen Browser mit WebGL 2 öffnen. Alle 18 Bahnen, die Naturmodelle und der Blood-Kern sind enthalten. Das Spiel benötigt nach dem Download keine Verbindung. Die erste Runde beginnt an der Kleinen Bucht. Ein Klick auf den Lochnamen oben links öffnet die Bahnauswahl.
+**[index.html herunterladen](https://github.com/enzocage/marea-golf/raw/refs/heads/main/index.html)** und die gespeicherte Datei in einem aktuellen Browser mit WebGL 2 öffnen. Alle 18 Bahnen, die Naturmodelle und der Blood-Kern sind enthalten. Das Spiel benötigt nach dem Download keine Verbindung. Die erste Runde beginnt an der Kleinen Bucht. Ein Klick auf den Lochnamen oben links öffnet die Bahnauswahl.
 
 | Aktion | Eingabe |
 | --- | --- |
 | Zielen | A und D oder Pfeiltasten links und rechts |
 | Schläger wechseln | W und S oder Mausrad |
 | Empfohlene Linie | R oder Fadenkreuz |
+| Möwenblick | V, dann Ziel antippen und mit dem Mausrad zoomen |
+| Kurve und Höhe | Q, dann etwa Draw und flache Flugbahn kombinieren |
 | Schwung | Maus oder Finger nach unten ziehen und durch den Startpunkt zurückschwingen |
 | Drei-Klick | 3× Leertaste oder die gelbe Taste für Start, Kraft und Treffmoment |
 | Hilfe und Pause | Menü oder Esc |
 
 Probiere beim ersten Schlag die Drei-Klick-Steuerung aus. Die Zahl beim Schläger zeigt die vorgeschlagene Kraft an. Triff im zweiten und dritten Schritt jeweils die grüne Zone. Wasser kostet einen Strafschlag. Bei sechs Schlägen über Par endet das Loch automatisch.
+
+![Ball und Fahne in der Verfolgerperspektive am Aquädukt](docs/screenshots/flug.png)
+
+Nach dem Schlag bleibt die Kamera hinter dem Ball. Sie steigt langsam über die Bahn, hält die Fahne im Blick und folgt der Landung bis zum Ausrollen. Für weniger Bewegung gibt es im Menü unter **Einstellungen → Hilfen** die ruhige Kamera.
 
 ## Entwicklung
 
@@ -38,7 +44,7 @@ Die Bilder stammen aus dem WebGL-Renderer des Spiels. Auf Bahn 9 teilen sich Bal
 
 Im Menü **Naturatelier** öffnen oder lokal [direkt ins Atelier](http://localhost:5173/#natur) springen. Ziehen dreht, das Mausrad zoomt, die Symbole oben wechseln das Licht. Bei **Vergleich** bleibt das erste Modell links stehen. Rechts erscheint jedes neu gewählte Modell. Alle Modelle sind für den Größenvergleich auf die längste Achse normiert.
 
-Mit dem Herz oder F Favoriten merken. **Meine Auswahl** zeigt bis zu 20 davon gemeinsam. Die vollständige Liste lässt sich kopieren und als Text speichern. Das Dateisymbol neben **Merken** exportiert ein Modell als GLB mit Herkunftshinweis. Die Favoriten ändern die Bepflanzung der Bahnen nicht.
+Mit dem Herz oder F Favoriten merken. **Meine Auswahl** zeigt bis zu 20 davon gemeinsam. Die vollständige Liste lässt sich kopieren und als Text speichern. Das Dateisymbol neben **Merken** exportiert ein Modell als GLB mit Herkunftshinweis. Die [30 Standardfavoriten](src/nature/priorities.ts) haben in ihren Lebensräumen ein höheres Gewicht. Eigene Merkliste und Kursbepflanzung bleiben unabhängig.
 
 ![Silberolive und Zitronenbaum im Vergleich bei Morgenlicht](docs/screenshots/naturatelier.png)
 

@@ -1,0 +1,56 @@
+import { Bird, Check, ChevronDown, Flag, MoveVertical, Music, Navigation2, Volume2, X } from 'lucide'
+import { el, icon } from './elements'
+import { preferences, keep, type Options } from '../game/options'
+
+const assists=[
+  ['guide','Ziellinie'],['grid','Gefällepunkte'],['pin','Fahnenmarker'],
+  ['forecast','Landekreis & Ausrollen'],['recommendation','Kraftempfehlung'],
+  ['tutorials','Steuerungshinweise'],['captions','Klanghinweise'],['reducedMotion','Ruhige Kamera'],
+] as const
+const sound=[['effects','Schläge'],['ambient','Umgebung'],['music','Musik'],['voices','Stimmen & Tiere']] as const
+
+function select(key:keyof Options,tag:string,choices:Record<string,string>) {
+  return `<label class="choice"><span>${tag}</span><div class="select"><select data-set="${key}" aria-label="${tag}">${Object.entries(choices).map(([v,name])=>
+    `<option value="${v}" ${String(preferences[key])===v?'selected':''}>${name}</option>`).join('')}</select>${icon(ChevronDown,16)}</div></label>`
+}
+
+export function settings(panel:HTMLDialogElement,done:()=>void,change:(key:string)=>void,audio=false){
+  function show(tab:string){
+    const game=tab==='spiel'
+    panel.innerHTML=`<header><h2>Einstellungen</h2><button class="round" id="done" aria-label="Schließen">${icon(X)}</button></header>
+      <div class="tabs">${[['spiel','Spiel',Flag],['hilfen','Hilfen',Navigation2],['klang','Klang',Volume2]].map(([k,name,node])=>
+      `<button data-tab="${k}" aria-pressed="${tab===k}">${icon(node as typeof Flag,17)}${name}</button>`).join('')}</div>
+      <div class="option-set">${game?[
+        select('turn','Schwung',{'both':'Geste & 3×','tap':'Nur Drei-Klick','drag':'Nur Geste'}),
+        select('pace','Drei-Klick-Tempo',{'1':'Normal','0.78':'Entspannt','0.56':'Langsam'}),
+        select('stick','Schwung-Stick',{'right':'Rechts','left':'Links'}),
+        select('quality','Grafik',{'auto':'Automatisch','full':'Hoch','mid':'Ausgewogen','light':'Sparsam'}),
+      ].join(''):tab==='hilfen'?assists.map(([key,name])=>`<label class="choice"><span>${name}</span><input type="checkbox" class="switch" data-set="${key}" ${preferences[key]?'checked':''}></label>`).join(''):
+        '<label class="choice"><span>Stummschalten</span><input type="checkbox" class="switch" data-set="muted" '+(preferences.muted?'checked':'')+'></label>'+
+        sound.map(([key,label])=>`<label class="choice"><span>${label}</span><input type="range" min="0" max="1" step=".01" data-set="${key}" value="${preferences[key]}"></label>`).join('')}
+      </div>
+      <footer><button class="pill primary" id="opt-finish">${icon(Check,19)} Fertig</button></footer>`
+    panel.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(b=>b.onclick=()=>show(b.dataset.tab!))
+    panel.querySelectorAll<HTMLInputElement|HTMLSelectElement>('[data-set]').forEach(input=>{
+      input.oninput=()=>{
+        const key=input.dataset.set as keyof Options
+        const current=preferences[key]
+        const value=typeof current==='boolean'?(input as HTMLInputElement).checked:typeof current==='number'?Number(input.value):input.value
+        Object.assign(preferences,{[key]:value})
+        keep()
+        change(key)
+      }
+    })
+    el('done').onclick=el('opt-finish').onclick=done
+  }
+  show(audio?'klang':'spiel')
+}
+
+export function instructions(){
+  const item=(iconNode:typeof Flag,title:string,text:string)=>`<div class="explain"><div>${icon(iconNode,22)}</div><p><b>${title}</b><br/>${text}</p></div>`
+  return item(Navigation2,'Zielen','A / D oder links und rechts. Wechsle den Schläger mit W / S oder dem Mausrad. R setzt die Empfehlung zurück.')+
+    item(Bird,'Möwenblick','Mit V steigen und landen. Tippe von oben auf die Bahn für Ziel und Kraftvorschlag. Mit dem Mausrad zoomst du.')+
+    item(MoveVertical,'Eine Geste','Halte in der Bildmitte gedrückt, ziehe nach unten und schwinge in etwa einer Viertelsekunde gerade durch den Startpunkt zurück. Am Gamepad steuert der rechte Stick den Schwung.')+
+    item(Flag,'Oder drei Klicks','Drücke 3× Leertaste, A am Gamepad oder die gelbe Taste. Zuerst startest du, dann wählst du die Kraft. Triff beim dritten Klick die Mitte. Über 100 % halbiert sich das Zeitfenster.')+
+    item(Music,'Den Platz lesen','Gelbe Punkte zeigen die Vorschau. Auf dem Grün fließen helle Punkte bergab. Wasser kostet einen Extraschlag. Bei sechs über Par endet die Bahn.')
+}

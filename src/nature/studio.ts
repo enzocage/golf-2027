@@ -5,6 +5,7 @@ import { assetURL } from '../assets'
 import { icon, el, read, save } from '../ui/elements'
 import { clamp } from '../world/geometry'
 import { Stage } from './stage'
+import { priorityIds } from './priorities'
 import { sources, groups, type Specimen } from './models'
 import './studio.css'
 
@@ -101,10 +102,10 @@ export class Studio {
     this.renderer=renderer
     this.engine=engine
     this.catalog=catalog
-    this.initial=clamp(initial,0,catalog.length-1)
+    this.initial=clamp(Math.trunc(initial)||0,0,catalog.length-1)
     this.selected=catalog[this.initial]
     this.label=label
-    const saved=read<string[]>('natur',[])
+    const saved=read<string[]>('natur',priorityIds)
     this.saved=new Set(Array.isArray(saved)?saved.filter(id=>catalog.some(o=>o.id===id)):[])
     this.stage=new Stage(engine,this.light)
     el('ui').innerHTML=page()

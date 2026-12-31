@@ -1,12 +1,17 @@
 import * as T from 'three'
-import { ChevronLeft, ChevronRight, Flag, Menu, Mouse, Navigation, Target, Wind, X, Crosshair } from 'lucide'
+import { Bird, ChevronLeft, ChevronRight, Flag, Menu, Mouse, Navigation, Target, Wind, X, Crosshair, SlidersHorizontal, Footprints, RotateCcw, Settings2, CircleHelp, Leaf, Map, ArrowUpRight, ArrowDownRight } from 'lucide'
 import { type Engine, type Point, type Swing, type Shot, PUTTER } from '../engine'
 import type { Specimen } from '../nature/models'
 import { Island, origin, address } from '../world/island'
-import { clamp, lerp, rad, smooth, v } from '../world/geometry'
+import { clamp, rad, smooth } from '../world/geometry'
 import { clock, el, icon, fmt, distance, pad, save, score } from '../ui/elements'
 import { clubs, lies, names, holes, total } from './course'
-import { follow } from './camera'
+import { follow, approach } from './camera'
+import { ShotArt } from './effects'
+import { Controller } from './pad'
+import { Survey, planToward } from './vista'
+import { preferences } from './options'
+import { settings, instructions } from '../ui/panels'
 import '../ui/play.css'
 
 type Phase='ready'|'power'|'tempo'|'flight'|'result'
@@ -24,9 +29,14 @@ function hud() {
     </div></div>
     <div class="corner right">
       <div class="paper wind" id="wind"></div>
+      <button id="bird" class="round" title="Möwenblick (V)" aria-label="Möwenblick">${icon(Bird,23)}</button>
       <button id="menu" class="round" aria-label="Menü und Hilfe">${icon(Menu,22)}</button>
     </div>
     <div id="pin"></div>
+    <div id="forecast" class="state-tag" hidden></div>
+    <div id="lift" class="paper" hidden></div>
+    <button id="shape" class="paper" title="Flugkurve wählen (Q)"></button>
+    <div class="paper" id="spin" hidden></div>
     <div class="toolbar">
       <div class="club-set paper">
         <button id="longer" aria-label="Längerer Schläger">${icon(ChevronLeft)}</button>
@@ -62,6 +72,15 @@ export class Round {
   swing:Swing
   record:Progress
   shot?:Shot
+  preview?:Shot
+  survey=new Survey()
+  art:ShotArt
+  pad=new Controller()
+  stickPower=-1
+  stageStart=0
+  lastRate=0
+  fpsSum=0
+  fpsCount=0
   last=clock()
   power=0
   startTime=0
@@ -78,6 +97,7 @@ export class Round {
     this.catalog=catalog
     this.record=progress
     this.s=new Island(e,progress.n,catalog)
+    this.art=new ShotArt(this.s)
     this.swing=e.suggest(progress.n,progress.point)
 
     this.restoreHUD()
@@ -97,6 +117,15 @@ export class Round {
   get remaining(){return Math.hypot(this.point.x,this.point.z-this.h.length)}
 
   setup() {
+    this.stickPower=-1
+    this.survey.reset()
+    this.art.clear()
+    this.stageStart=clock()
+    this.s.seaBird.visible=false
+    el('bird').setAttribute('aria-pressed','false')
+    el('spin').hidden=true
+    el('lift').hidden=el('forecast').hidden=true
+    el('ui').removeAttribute('data-bird')
     this.phase='ready'
     this.drag=undefined
     this.shot=undefined
@@ -109,8 +138,9 @@ export class Round {
     el('name').textContent=names[n-1]
     el('num').textContent=pad(n)
     el('facts').textContent='Par '+par+'    ·    '+length+' m'
-    el('pin').innerHTML='<span>'+icon(Flag,15)+distance(this.remaining)+'</span>'
     const g=this.e.land(n,this.point.x,this.point.z)
+    const dy=this.h.pin-g.y
+    el('pin').innerHTML='<span>'+icon(Flag,15)+distance(this.remaining)+(Math.abs(dy)>.6?'<small>'+icon(dy>0?ArrowUpRight:ArrowDownRight,15)+distance(Math.abs(dy))+'</small>':'')+'</span>'
     el('state').textContent=(this.record.hits+1)+'. Schlag   ·   '+lies[g.lie]+(this.record.scores.length?'   ·   '+score(this.record.scores.reduce((a,b)=>a+b,0)):'')
     this.redraw()
   }
@@ -118,8 +148,44 @@ export class Round {
     const {wx,wz}=this.h
     const s=this.swing,wind=Math.hypot(wx,wz)
     el('wind').innerHTML=(wind<.1?icon(Wind)+' Windstill':'<span style="transform:rotate('+(Math.atan2(wx,wz)/rad-45-s.aim)+'deg)">'+icon(Navigation,18)+'</span>'+fmt(wind,1)+' m/s')
-    el('club').innerHTML='<strong>'+clubs[s.club]+'</strong><span>'+(this.putt?s.range:this.e.carries[s.club])+' m · '+fmt(s.power*100)+' %</span>'
-    el('swing').innerHTML=icon(Target)+'Schwung'
+    this.preview=this.e.shoot(this.h.n,this.point,s)
+    this.art.contour(this.point)
+    const advice=preferences.recommendation?' · '+fmt(s.power*100)+' %':''
+    el('club').innerHTML='<strong>'+clubs[s.club]+'</strong><span>'+(this.putt?s.range:this.e.carries[s.club])+' m'+advice+'</span>'
+    const form=s.curve<0?'Draw':s.curve>0?'Fade':'Gerade'
+    el('shape').hidden=this.putt
+    el('shape').innerHTML=icon(SlidersHorizontal,16)+form+(s.loft===0?'':s.loft>0?' · Hoch':' · Flach')
+    el('swing').innerHTML=this.survey.wanted?icon(Footprints)+'Zum Ball':preferences.turn==='drag'?icon(CircleHelp)+'Geste':icon(Target)+'Schwung'
+    el('hint').hidden=!preferences.tutorials
+    el('hint').innerHTML=this.survey.wanted?'Tippen zum Zielen · Mausrad zum Zoomen':this.putt?'Lichtpunkte fließen bergab':preferences.turn==='tap'?'3× Leertaste · Start, Kraft, Treffer':icon(Mouse,17)+'Ziehen & vorstoßen'+(preferences.turn==='drag'?'':' · oder 3× Leertaste')
+    if(!el('spin').hidden)this.shapePanel()
+  }
+  scan(){
+    if(this.phase!=='ready'||this.drag)return
+    el('spin').hidden=true
+    this.survey.toggle(clock())
+    el('ui').toggleAttribute('data-bird',this.survey.wanted)
+    el('bird').setAttribute('aria-pressed',String(this.survey.wanted))
+    this.redraw()
+  }
+  shapePanel(){
+    const panel=el('spin')
+    panel.innerHTML=['curve','loft'].map((name,i)=>{
+      const key=name as 'curve'|'loft'
+      const choices=i?['Flach','Normal','Hoch']:['Draw','Gerade','Fade']
+      return '<div class="tabs">'+choices.map((label,j)=>'<button data-axis="'+key+'" data-level="'+(j-1)+'" aria-pressed="'+(this.swing[key]===j-1)+'">'+label+'</button>').join('')+'</div>'
+    }).join('')
+    panel.querySelectorAll<HTMLButtonElement>('button').forEach(button=>button.onclick=()=>{
+      const axis=button.dataset.axis as 'curve'|'loft'
+      this.swing[axis]=Number(button.dataset.level)
+      this.redraw()
+    })
+  }
+  spin(){
+    if(this.phase!=='ready'||this.putt)return
+    const panel=el('spin')
+    panel.hidden=!panel.hidden
+    if(!panel.hidden)this.shapePanel()
   }
   resize(){
     this.renderer.setSize(innerWidth,innerHeight)
@@ -132,6 +198,7 @@ export class Round {
     if(this.h.n!==n) {
       this.s.dispose()
       this.s=new Island(this.e,n,this.catalog)
+      this.art=new ShotArt(this.s)
       this.resize()
     }
     this.record={...start(n),scores:newGame?[]:this.record.scores}
@@ -148,6 +215,9 @@ export class Round {
     const old=this.swing
     this.swing=this.e.suggest(this.h.n,this.point,clamp(old.club+by,0,10))
     this.swing.aim=old.aim
+    this.swing.curve=old.curve
+    this.swing.loft=old.loft
+    el('spin').hidden=true
     this.redraw()
   }
   bind(){
@@ -155,6 +225,8 @@ export class Round {
     const options={signal:this.controller.signal}
     const canvas=this.renderer.domElement
     on('swing',()=>this.press())
+    on('bird',()=>this.scan())
+    on('shape',()=>this.spin())
     on('longer',()=>this.club(-1))
     on('shorter',()=>this.club(1))
     on('recenter',()=>{if(this.phase==='ready')this.setup()})
@@ -176,7 +248,9 @@ export class Round {
       if(ev.ctrlKey||ev.altKey||ev.metaKey)return
       if(ev.code==='Space'){ev.preventDefault();if(!ev.repeat)this.press()}
       if(ev.code==='Escape'){
-        if(this.phase==='power'||this.phase==='tempo')this.setup()
+        if(!el('spin').hidden)el('spin').hidden=true
+        else if(this.survey.wanted)this.scan()
+        else if(this.phase==='power'||this.phase==='tempo')this.setup()
         else this.menu()
       }
       if(ev.repeat)return
@@ -189,12 +263,25 @@ export class Round {
       if(ev.code==='ArrowUp'||ev.code==='KeyW')this.club(-1)
       if(ev.code==='ArrowDown'||ev.code==='KeyS')this.club(1)
       if(ev.code==='KeyR'&&this.phase==='ready')this.setup()
+      if(ev.code==='KeyV'||ev.code==='KeyM')this.scan()
+      if(ev.code==='KeyQ')this.spin()
     },options)
     window.addEventListener('keyup',ev=>{if(['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(ev.code))this.aimHold=0},options)
     window.addEventListener('blur',()=>{this.aimHold=0},options)
-    canvas.addEventListener('wheel',ev=>this.club(Math.sign(ev.deltaY)),options)
+    canvas.addEventListener('wheel',ev=>{
+      if(this.survey.wanted)this.survey.zoom=clamp(this.survey.zoom*Math.exp(-ev.deltaY*.0012),.73,2.4)
+      else this.club(Math.sign(ev.deltaY))
+    },options)
     canvas.addEventListener('pointerdown',ev=>{
-      if(ev.button!==0||this.phase!=='ready'||this.drag||this.panel.open)return
+      if(ev.button!==0||this.drag||this.panel.open)return
+      if(this.phase!=='ready'){if(preferences.turn==='tap')this.press();return}
+      if(!el('spin').hidden){el('spin').hidden=true;return}
+      if(this.survey.wanted){
+        const p=this.survey.locate(this.s,ev.clientX,ev.clientY)
+        if(p){this.swing=planToward(this.s,this.point,p,this.swing);this.redraw()}
+        return
+      }
+      if(preferences.turn==='tap'){this.press();return}
       canvas.setPointerCapture(ev.pointerId)
       this.drag={x:ev.clientX,y:ev.clientY,id:ev.pointerId,peak:0,turned:clock(),len:clamp(innerHeight*.235,66,182)}
     },options)
@@ -206,6 +293,10 @@ export class Round {
       if(d.peak>.046){
         this.phase='power'
         this.power=clamp(k,0,1.08)
+        const meter=el('lift')
+        meter.hidden=false
+        const scale=Math.min(d.len*1.08,innerHeight-d.y-6)
+        meter.style.cssText='left:'+clamp(d.x,25,innerWidth-30)+'px;top:'+d.y+'px;height:'+scale+'px;--pull:'+this.power/1.08*100+'%;--rec:'+this.swing.power/1.08*100+'%'
         if(k<=0){
           const hit=this.e.input(d.peak,(ev.clientX-d.x)/d.len,clock()-d.turned,this.putt)
           this.fire({...this.swing,...hit})
@@ -225,30 +316,34 @@ export class Round {
   }
   press() {
     if(this.drag||this.panel.open)return
+    if(this.survey.wanted){this.scan();return}
+    if(this.stickPower>=0)return
+    if(preferences.turn==='drag'){this.help();return}
+    el('spin').hidden=true
     const t=clock()
     if(this.phase==='ready'){
       this.phase='power'
       this.startTime=t
       el('swing').textContent='Kraft'
     }else if(this.phase==='power'){
-      this.power=clamp(this.e.backswing(t-this.startTime),.01,1.08)
+      this.power=clamp(this.e.backswing((t-this.startTime)*preferences.pace),.01,1.08)
       this.startTime=t
       this.phase='tempo'
       el('swing').textContent='Treffen'
     }else if(this.phase==='tempo'){
-      const miss=t-this.startTime-this.e.contact(this.power)
+      const miss=(t-this.startTime)*preferences.pace-this.e.contact(this.power)
       this.fire({...this.swing,power:this.power,timing:clamp(miss,-.5,.5)})
     }
   }
   meter(k:number,t:number){
     const tempo=this.phase==='tempo'
     const target=tempo?.5:this.swing.power/1.08
-    const zone=tempo?(this.power>1?.03:.06)/(2*this.e.contact(this.power)):.026
+    const zone=tempo?(this.power>1?.03:.06)/(2*this.e.contact(this.power)):preferences.recommendation?.026:0
     el('meter').hidden=false
     el('label').textContent=tempo?'Mittig treffen':this.drag?'Zurück und vor':'Kraft wählen'
     el('value').textContent=tempo?fmt(this.power*100)+' %':fmt(k*100)+' %'
-    el('zone').style.left=((target-zone)*100)+'%'
-    el('zone').style.width=zone*200+'%'
+    el('zone').style.left=(Math.max(0,target-zone)*100)+'%'
+    el('zone').style.width=(Math.min(1,target+zone)-Math.max(0,target-zone))*100+'%'
     const x=tempo?clamp(.5*t/this.e.contact(this.power),0,1):k/1.08
     el('mark').style.left=100*x+'%'
   }
@@ -259,6 +354,11 @@ export class Round {
     this.swing=swing
     this.startTime=clock()
     const r=this.shot=this.e.shoot(this.h.n,this.point,swing)
+    this.stickPower=-1
+    this.survey.reset()
+    this.s.seaBird.visible=false
+    this.art.tee(r,this.putt)
+    el('lift').hidden=el('spin').hidden=el('forecast').hidden=true
     el('ui').dataset.shot='true'
     el('meter').hidden=true
     this.record.hits=this.e.strokes(this.h.n,this.record.hits,r.water)
@@ -315,9 +415,19 @@ export class Round {
     this.panel.querySelectorAll<HTMLButtonElement>('[data-hole]').forEach(btn=>{btn.onclick=()=>this.change(Number(btn.dataset.hole))})
   }
   menu(){
-    this.open('Marea',`<p><b>Zielen</b> mit A und D oder den Pfeiltasten. Mit dem Mausrad oder W und S wechselst du den Schläger.</p>
-    <p style="margin-top:12px"><b>3× Leertaste</b> für Start, Kraft und Treffmoment. Triff jeweils den grünen Bereich. Oder drücke im Bild, ziehe nach unten und schwinge zügig durch den Startpunkt zurück.</p>
-    <footer><button class="pill" id="select">Bahn wählen</button>${this.phase==='ready'?'<button class="pill" id="studio">Naturatelier</button>':''}<button class="pill primary" id="resume">Weiterspielen</button></footer>`)
+    this.open('Kleine Pause',`<div class="choices">
+      <button id="options">${icon(Settings2)} Einstellungen</button>
+      <button id="help">${icon(CircleHelp)} Steuerung</button>
+      <button id="select">${icon(Map)} Bahn wählen</button>
+      <button id="retry">${icon(RotateCcw)} Neu abschlagen</button>
+      ${this.phase==='ready'?'<button id="studio">'+icon(Leaf)+' Naturatelier</button>':''}
+      </div><footer><button class="pill primary" id="resume">Weiterspielen</button></footer>`)
+    el('options').onclick=()=>settings(this.panel,()=>this.menu(),()=>{
+      if(this.phase==='ready')this.redraw()
+      this.resize()
+    })
+    el('help').onclick=()=>this.help()
+    el('retry').onclick=()=>this.change(this.h.n)
     if(el('studio'))el('studio').onclick=()=>{
       this.controller.abort()
       this.panel.close()
@@ -326,56 +436,86 @@ export class Round {
     el('select').onclick=()=>this.choose()
     el('resume').onclick=()=>this.close()
   }
+  help(){
+    this.open('So spielst du',instructions()+'<footer><button class="pill primary" id="got">Verstanden</button></footer>')
+    el('got').onclick=()=>this.close()
+  }
   frame(now:number){
     const dt=clamp(now-this.last,0,.1)
     this.last=now
+    this.pad.update(this,now,dt)
     if(this.panel.open)return
     if(this.aimHold && now-this.keyStart>.17)this.aim(dt*this.aimHold*(now-this.keyStart<.76?8:34))
     const elapsed=now-this.startTime
     const s=this.s
     if(this.phase==='flight'){
       const shot=this.shot!
-      const time=elapsed-.19
+      const delay=this.swing.timing===0||Math.abs(this.swing.timing)<.03?.05:0
+      const time=elapsed-.19-delay
       const back=this.swing.power*(1-smooth(elapsed,0,.19))
       s.address(this.point,this.swing.aim,now,{club:this.swing.club,look:smooth(time,0,.48),
         back,through:smooth(time,0,.55),putt:this.putt})
-      if(time>=0)follow(s,shot,this.swing,time)
+      if(time>=0){
+        const ball=follow(s,shot,this.swing,time,preferences.reducedMotion)
+        this.art.flight(shot,time,this.swing,()=>{})
+        this.pin(Math.hypot(ball.x,ball.z-this.h.length))
+        el('state').textContent=distance(Math.hypot(ball.x-this.point.x,ball.z-this.point.z))+'   ·   '+fmt(this.swing.power*100)+' %'
+      }else{
+        approach(s,this.point,this.swing.aim,this.putt,back)
+        s.golf.core.scale.y*=elapsed<.19?1:.73
+      }
       if(time>=shot.time+.39)this.result()
     }else if(this.phase==='result'){
       if(elapsed>1.5)this.advance()
+      else {
+        this.art.update(this.shot!.time+.39+elapsed)
+        s.draw(this.renderer,now)
+      }
       return
     }else{
       let back=0
       if(this.phase==='power'||this.phase==='tempo'){
-        if(this.phase==='power'&&!this.drag)this.power=this.e.backswing(elapsed)
-        this.meter(this.power,elapsed)
+        if(this.phase==='power'&&!this.drag)this.power=this.stickPower>=0?this.stickPower:this.e.backswing(elapsed*preferences.pace)
+        this.meter(this.power,elapsed*preferences.pace)
         back=this.power
         if(this.phase==='tempo') {
-          back*=1-.69*smooth(elapsed,.07,this.e.contact(this.power))
-          if(elapsed>this.e.contact(this.power)*2+.14)this.setup()
+          back*=1-.69*smooth(elapsed*preferences.pace,.07,this.e.contact(this.power))
+          if(elapsed*preferences.pace>this.e.contact(this.power)*2+.14)this.setup()
         }
       }
       s.address(this.point,this.swing.aim,now,{...address,club:this.swing.club,putt:this.putt,back})
-      if(this.putt){
-        const a=this.swing.aim*rad
-        const base=v(this.point.x,this.e.land(this.h.n,this.point.x,this.point.z).y,this.point.z)
-        const f=v(Math.sin(a),0,Math.cos(a))
-        s.view(base.clone().addScaledVector(f,-3.35).add(v(0,1.65,0)),base.clone().addScaledVector(f,1.75).add(v(0,.52,0)),44)
-        s.placeBall(base,0,true)
+      const {from,to,base}=approach(s,this.point,this.swing.aim,this.putt,back)
+      this.survey.frame(s,this.point,this.swing.aim,now,from,to,base)
+      if(this.putt)this.art.green(now)
+      else this.art.grid.visible=false
+      if(this.preview)this.art.guide(this.preview,this.swing,this.survey.progress,this.phase==='ready'?1:.27)
+      const see=el('forecast')
+      see.hidden=this.survey.progress<.85
+      if(!see.hidden&&this.preview){
+        const r=this.preview
+        see.textContent=(r.water?'Wasser':lies[r.lie])+' · '+distance(Math.hypot(r.end.x-this.point.x,r.end.z-this.point.z))
       }
-      s.camera.fov*=lerp(1,.97,back)
-      s.camera.updateProjectionMatrix()
       this.pin()
     }
     s.draw(this.renderer,now)
   }
-  pin(){
+  pin(flying?:number){
     const h=this.h
     const pin=el('pin')
     const p=new T.Vector3(0,h.pin+(this.s.stick.root.visible?this.s.stick.root.scale.x*2.7:0),-h.length).project(this.s.camera)
-    pin.hidden=p.z>1||p.z<0||this.phase!=='ready'||Math.abs(p.x)>.95||p.y>.77
-    pin.style.left=(p.x+1)*50+'%'
-    pin.style.top=(1-p.y)*50+'%'
+    if(flying!==undefined){
+      pin.hidden=!preferences.pin||p.z>1||p.z<0||flying<18||this.putt
+      if(pin.hidden)return
+      if(!pin.querySelector('b'))pin.innerHTML='<span>'+icon(Flag,13)+'<b></b></span>'
+      pin.querySelector('b')!.textContent=distance(flying)
+      const gap=innerWidth<620?119:58
+      pin.style.left=clamp((p.x+1)*innerWidth*.5,49,innerWidth-49)+'px'
+      pin.style.top=clamp((1-p.y)*innerHeight*.5,Math.abs(p.x)>.38?gap+41:51,innerHeight-35)+'px'
+    }else{
+      pin.hidden=!preferences.pin||p.z>1||p.z<0||this.phase!=='ready'||Math.abs(p.x)>.92||p.y>.77
+      pin.style.left=(p.x+1)*50+'%'
+      pin.style.top=(1-p.y)*50+'%'
+    }
   }
   dispose(){
     this.alive=false

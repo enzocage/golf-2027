@@ -1,5 +1,6 @@
 import { type Engine, type Fixture, FixtureKind as Kind, type Hole, Lie } from '../engine.ts'
 import { random, TAU } from './geometry.ts'
+import { weighted } from '../nature/priorities.ts'
 
 export type Plant = {
   id:number, x:number, y:number, z:number, yaw:number, scale:number, tone:number,
@@ -36,7 +37,7 @@ const seaOnLeft=new Set([2,4,6,7,9,13,15,16,17])
 
 export function planting(e:Engine,h:Hole,fixtures:Fixture[]=e.objects(h.n)) {
   const {n,length}=h, rng=random(n*178377+37951)
-  const [trees,bushes,blooms,herbs,rock,finds]=habitats[n-1]
+  const [trees,bushes,blooms,herbs,rock,finds]=habitats[n-1].map(weighted)
   const pick=(ids:number[])=>ids[Math.floor(rng(0,ids.length))]
   const sea=seaOnLeft.has(n)?-1:1
   const plants:Plant[]=[]
@@ -171,7 +172,7 @@ export function planting(e:Engine,h:Hole,fixtures:Fixture[]=e.objects(h.n)) {
       const x=sign*rng(6.7,13.2),z=rng(-4.4,14)
       const g=land(x,z)
       if(g.inland<4.7)continue
-      const id=k%4===0?pick([109,118,125]):pick(bushes)
+      const id=k%4===0?pick([109,109,109,109,118,125]):pick(bushes)
       const s=rng(1.29,2.63)
       sow(id,x,g.y-.16,z,s,'bed')
     }

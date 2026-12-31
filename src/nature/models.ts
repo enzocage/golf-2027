@@ -12,7 +12,7 @@ export const groups = {
   blume:'Blumen', gras:'Gräser & Farne', fels:'Felsen', ufer:'Ufer & Fundstücke',
 }
 export const sources = {
-  marea:{title:'Marea',url:'https://github.com/enzocage/golf-2027/tree/main/src/nature'},
+  marea:{title:'Marea',url:'https://github.com/enzocage/marea-golf/tree/main/src/nature'},
   kenney:{title:'Kenney',url:'https://opengameart.org/content/nature-kit'},
   quaternius:{title:'Quaternius',url:'https://opengameart.org/content/low-poly-nature-pack-1'},
   sjolle:{title:'sjolle',url:'https://opengameart.org/content/low-poly-nature-pack-0'},
