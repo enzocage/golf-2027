@@ -6,7 +6,11 @@ Ein Golftag auf einer Mittelmeerinsel. Das Projekt entsteht mit [Blood](https://
 
 ## Insel ansehen
 
-Der aktuelle Meilenstein zeigt die animierte 3D-Szene. Node ab 22.12 genügt, das kompilierte Spielmodul ist eingecheckt.
+**[index.html herunterladen](https://github.com/enzocage/golf-2027/raw/refs/heads/main/index.html)** und die gespeicherte Datei in Chrome, Edge oder Firefox öffnen. Sie enthält die 3D-Szene einschließlich JavaScript und WebAssembly und benötigt keine Installation. Der aktuelle Meilenstein ist eine animierte Vorschau.
+
+## Entwicklung
+
+Node ab 22.12 genügt. Die Quelldatei `app.html` verwendet Vite. Der portable Einstieg `index.html` wird von `npm run build` erzeugt und kann mit `npm run test:file` in Chromium geprüft werden.
 
 ```sh
 npm ci

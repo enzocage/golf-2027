@@ -1,3 +1,4 @@
 public/*.wasm binary
 *.mp3 binary
 *.webp binary
+index.html -diff linguist-generated=true

@@ -1,0 +1,36 @@
+import { readdir, readFile, writeFile } from 'node:fs/promises'
+import { extname, join } from 'node:path'
+
+const mime = {
+  '.wasm':'application/wasm', '.svg':'image/svg+xml', '.mp3':'audio/mpeg',
+  '.glb':'model/gltf-binary', '.json':'application/json', '.webp':'image/webp',
+}
+const files = {}
+async function pack(key) {
+  const data = await readFile(join('public',key))
+  if (!mime[extname(key)]) throw Error('Unsupported asset: '+key)
+  files[key] = 'data:'+mime[extname(key)]+';base64,'+data.toString('base64')
+}
+for (const name of ['icon.svg','marea.wasm']) await pack(name)
+for (const folder of []) {
+  for (const name of (await readdir(join('public',folder))).sort()) await pack(folder+'/'+name)
+}
+
+const output = await readdir('dist/assets')
+const modules = output.filter(file => file.endsWith('.js'))
+if (modules.length !== 1) throw Error('Expected exactly one JS bundle')
+let html = await readFile('dist/app.html','utf8')
+html = html.replace(/<script [^>]+src="[^"]+"[^>]*><\/script>/g,'')
+  .replace(/<link[^>]+rel="stylesheet"[^>]*>/g,'')
+  .replace(/href="(?:\.\/|\/)?icon\.svg"/g, () => 'href="'+files['icon.svg']+'"')
+const styles = []
+for (const file of output.filter(x=>x.endsWith('.css'))) styles.push(await readFile('dist/assets/'+file,'utf8'))
+const code = await readFile('dist/assets/'+modules[0],'utf8')
+const embed = '<script>window.mareaFiles='+JSON.stringify(files)+'</script>\n' +
+  '<script type="module">'+code.replace(/<\/script/gi,'<\\/script')+'</script>'
+html = html.replace('</head>',()=>'<style>'+styles.join('\n')+'</style>\n</head>')
+  .replace('</body>',()=>embed+'\n</body>')
+if (/<(?:script|link) [^>]*(?:src|href)="(?!data:)/i.test(html)) throw Error('Non-inline dependency')
+await writeFile('dist/index.html',html)
+await writeFile('index.html',html)
+console.log('Portable index.html • '+(Buffer.byteLength(html)/1048576).toFixed(2)+' MiB')

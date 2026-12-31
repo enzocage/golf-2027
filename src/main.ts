@@ -1,9 +1,10 @@
+import { assetURL } from './assets'
 import { loadEngine } from './engine'
 import { Island, rendererFor, origin, address } from './world/island'
 import { v, clamp } from './world/geometry'
 
 const renderer = rendererFor(document.querySelector('canvas')!)
-const engine = await loadEngine('./marea.wasm')
+const engine = await loadEngine(assetURL('marea.wasm'))
 const params = new URLSearchParams(location.search)
 const n = clamp(Number(params.get('loch')) || 3, 1, 18)
 const island = new Island(engine, n)
