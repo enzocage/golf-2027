@@ -1,8 +1,8 @@
 # Herkunft der Naturmodelle
 
-Die Auswahl enthält 112 Modelle aus vier ausdrücklich mit [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) veröffentlichten Archiven. Der [Katalog](../public/nature/catalog.json) verknüpft jeden deutschen Anzeigenamen mit dem Kürzel der Sammlung und dem ursprünglichen Modellnamen. Das Kürzel `marea` kennzeichnet die [68 eigens für die Insel entworfenen Formen](../src/nature).
+Die Auswahl enthält 112 Modelle aus vier ausdrücklich mit [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) veröffentlichten Archiven. Der [Katalog](../public/nature/catalog.json) verknüpft jeden deutschen Anzeigenamen mit dem Kürzel der Sammlung und dem ursprünglichen Modellnamen. Das Kürzel `marea` kennzeichnet die [75 eigens für die Insel entworfenen Formen](../src/nature).
 
-![Alle 180 Modelle mit Kennung und Herkunft](natur.png)
+![Alle 187 Modelle mit Kennung und Herkunft](natur.png)
 
 | Sammlung | Herkunft und Ausgabe | Enthalten | Lizenzbeleg |
 | --- | --- | ---: | --- |

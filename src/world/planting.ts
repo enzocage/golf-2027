@@ -4,7 +4,7 @@ import { weighted } from '../nature/priorities.ts'
 
 export type Plant = {
   id:number, x:number, y:number, z:number, yaw:number, scale:number, tone:number,
-  shape:number, type:'fixture'|'grove'|'rough'|'shore'|'bed'|'find'|'meadow'
+  slope?:{x:number,z:number}, shape:number, type:'fixture'|'grove'|'rough'|'shore'|'bed'|'find'|'meadow'
 }
 
 // Catalog numbers are also used in the field guide. A small set of dominant
@@ -31,6 +31,9 @@ const habitats:Palette[]=[
   [[37,1,3,20,21,19,11,4],[55,56,57,39],[73,74,75,89],[91,93,94],[109,118,125],[127,128,131]],
 ]
 
+// The old tree beside each tee also has a physical trunk and crown in Blood.
+// Give each grove an identity and repeat its characteristic silhouette downrange.
+const elders=[187,184,182,185,181,186,184,183,181,186,185,182,187,184,183,183,182,187]
 const littoral=new Set([127,128,129,130,136,139])
 const floating=new Set([129,130,136,139])
 const seaOnLeft=new Set([2,4,6,7,9,13,15,16,17])
@@ -84,8 +87,11 @@ export function planting(e:Engine,h:Hole,fixtures:Fixture[]=e.objects(h.n)) {
   // Precise silhouettes in the playing corridor match the Blood obstacles.
   for(const o of fixtures) {
     if(o.kind>Kind.pine)continue
+    const elder=o.kind===Kind.olive && o.z<29
     const id=o.kind===Kind.cypress?20:o.kind===Kind.pine?19:n===5?pick([1,1,1,4,3]):n===11?2:1
-    sow(id,o.x,o.y-.093,o.z,o.height,'fixture',rng(0,TAU),1)
+    const yaw=rng(0,TAU)
+    sow(elder?elders[n-1]:id,o.x,o.y-(elder?.23:.093),o.z,o.height,'fixture',
+      elder?(o.x<0?.21:Math.PI-.16)+.27*Math.cos(n*4.32):yaw,1)
   }
 
   // Patches follow the undulating fairway rather than a rectangular noise map.
@@ -249,6 +255,30 @@ export function planting(e:Engine,h:Hole,fixtures:Fixture[]=e.objects(h.n)) {
       const scale=rng(.37,.84)
       sow(id,x,g.y-.035,z,scale,'meadow')
     }
+  }
+  const older=random(13046+n*7043)
+  // Reuse suitable sites to keep old trees rooted on grass with room around
+  // their crowns, safely outside the fairway. Space them irregularly.
+  for(let i=0;i<Math.floor(length/83)+2;i++){
+    const z=(i+.42)*length/(Math.floor(length/83)+2)+older(-10,16)
+    const x=e.route(n,z)-sea*(e.width(n,z)+10.6)
+    let best=Infinity,site:Plant|undefined
+    for(const p of plants){
+      if(p.type!=='grove'||p.id>=181||p.scale<7.9||p.z<26)continue
+      const d=(p.x-x)**2+(p.z-z)**2
+      if(d<best&&d<44**2){best=d;site=p}
+    }
+    if(!site)continue
+    site.id=i%3===0?elders[n-1]:i%3===1?elders[(n+6)%18]:181+(n+i)%7
+    site.scale=Math.min(16,site.scale*1.25)
+    site.shape=older(.94,1.19)
+    site.y=land(site.x,site.z).y-site.scale*.038
+  }
+  for(const p of plants){
+    if(p.id<181||p.id>187)continue
+    const grade=e.slope(n,p.x,p.z)
+    const k=Math.max(1,Math.hypot(grade.x,grade.z)/.37)
+    p.slope={x:grade.x/k,z:grade.z/k}
   }
   return plants
 }

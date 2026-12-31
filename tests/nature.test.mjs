@@ -14,6 +14,7 @@ test('Original collection keeps its numbering, additions use their own families'
   }
   assert.equal(of('marea').filter(r=>r.group==='wiese').length,30)
   assert.equal(of('marea').filter(r=>r.group==='halme').length,6)
+  assert.equal(of('marea').filter(r=>r.group==='urbaum').length,7)
   assert.equal(catalog[128].model,'lily')
   assert.equal(catalog[172].model,'fire-lily')
   assert.equal(new Set(catalog.map(r=>r.source+'/'+r.model)).size,catalog.length)

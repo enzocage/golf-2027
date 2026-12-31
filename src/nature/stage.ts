@@ -164,7 +164,7 @@ export class Stage {
     if(many)this.land.add(island(this.sun,0,4.91,3.66,false))
     for (let i=0;i<selection.length;i++){
       const s=selection[i]
-      const tree=s.group==='baum'||s.group==='nadel'||s.group==='palme'
+      const tree=s.group==='baum'||s.group==='nadel'||s.group==='palme'||s.group==='urbaum'
       const x=pair?(i===0?-2.02:2.02):many?Math.cos(i*2.4)*Math.sqrt(i/selection.length)*3.49:0
       const z=many?Math.sin(i*2.4)*Math.sqrt(i/selection.length)*2.68:0
       const scale=many?(tree?3.46:s.group==='fels'?1.93:1.04)*(1-i/selection.length*.23)*Math.min(1,Math.sqrt(20/selection.length)):size

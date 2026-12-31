@@ -72,10 +72,23 @@ function lods(s:Specimen) {
   const known=cache.get(id)
   if(known)return known
   const full=painted(s)
-  const tree=s.group==='baum'||s.group==='nadel'||s.group==='palme'
-  const levels=[full,distanceModel(s,true)??simplify(full,tree?450:196),distanceModel(s,false)??simplify(full,tree?95:38)]
+  const tree=s.group==='baum'||s.group==='nadel'||s.group==='palme'||s.group==='urbaum'
+  const levels=[full,distanceModel(s,true)??simplify(full,s.group==='urbaum'?2060:tree?450:196),distanceModel(s,false)??simplify(full,s.group==='urbaum'?398:tree?95:38)]
   cache.set(id,levels)
   return levels
+}
+
+// The studio centres the whole silhouette, including overhanging boughs.
+// On the course the root collar belongs at the physical collision origin.
+function footOf(s:Specimen){
+  const pos=s.mesh.getAttribute('position'),base=v()
+  let count=0
+  for(let i=0;i<pos.count;i++)if(pos.getY(i)<.067){
+    base.x+=pos.getX(i)
+    base.z+=pos.getZ(i)
+    count++
+  }
+  return base.multiplyScalar(1/Math.max(1,count))
 }
 
 type Instance={
@@ -116,6 +129,7 @@ export class Woodland {
         this.root.add(mesh)
         return mesh
       })
+      const collar=s.group==='urbaum'?footOf(s):v()
       const instances=list.map(p=>{
         const physical=p.type==='fixture'
         const sc=physical?p.scale/s.size.y:p.scale
@@ -123,6 +137,14 @@ export class Woodland {
         const wide=physical?(p.id===20?1.17:p.id===19?.69:1.04):1
         const scale=v(sc*wide,sc*p.shape,sc*wide)
         const obj=new T.Matrix4().compose(base,new T.Quaternion().setFromAxisAngle(up,p.yaw),scale)
+        if(p.slope){
+          // Shear the foot along the local grade, leaving the trunk upright.
+          const m=obj.elements
+          m[1]=p.slope.x*m[0]+p.slope.z*m[2]
+          m[9]=p.slope.x*m[8]+p.slope.z*m[10]
+          base.sub(collar.clone().applyMatrix4(obj).sub(base))
+          obj.setPosition(base)
+        }
         const pigment=new T.Color(p.tone,p.tone*.94+.06,p.tone*.91+.08)
         return {obj,pigment,scale:p.scale,center:base.clone().addScaledVector(up,.5*s.size.y*scale.y),
           fine:p.type==='bed'||physical,slot:-2}

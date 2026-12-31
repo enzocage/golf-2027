@@ -106,13 +106,19 @@ Mit dem Herz oder F Favoriten merken. **Meine Auswahl** zeigt bis zu 36 davon ge
 
 ![Silberolive und Zitronenbaum im Vergleich bei Morgenlicht](docs/screenshots/naturatelier.png)
 
-68 eigene Modelle und 112 ausgewählte Arbeiten von Kenney, Quaternius, sjolle und FabinhoSC wachsen und liegen in unterschiedlichen Gruppen auf den 18 Bahnen. Die [Bepflanzung](src/world/planting.ts) folgt Gelände und Wasserlinie. Die Grafik wechselt mit der Entfernung zwischen drei Detailstufen. [Alle 180 in der Bildübersicht](docs/natur.png) · [Quellen, Lizenzen und Aufbereitung](docs/NATUR.md) · [Katalog](public/nature/catalog.json)
+75 eigene Modelle und 112 ausgewählte Arbeiten von Kenney, Quaternius, sjolle und FabinhoSC wachsen und liegen in unterschiedlichen Gruppen auf den 18 Bahnen. Die [Bepflanzung](src/world/planting.ts) folgt Gelände und Wasserlinie. Die Grafik wechselt mit der Entfernung zwischen drei Detailstufen. [Alle 187 in der Bildübersicht](docs/natur.png) · [Quellen, Lizenzen und Aufbereitung](docs/NATUR.md) · [Katalog](public/nature/catalog.json)
 
 ### Blumenwiesen
 
 ![30 verschiedene Wildblumen und sechs Ziergräser im Spiel](docs/screenshots/blumen.png)
 
 Die [Blumen und Gräser](src/nature/wildflowers.ts) bilden kleine Gemeinschaften. Strandhafer säumt die Küste, leuchtende Blüten stehen in Gruppen und die Halme schwingen im Wind. Im Atelier haben die Neuzugänge die Nummern 145 bis 180.
+
+### Baumriesen
+
+![Kaskadenwacholder an der Möweninsel](docs/screenshots/wacholder.png)
+
+Die [sieben Baumriesen](src/nature/ancients.ts) tragen im Atelier die Nummern 181 bis 187. Die Olive auf Bahn 5 hat einen hohlen, zusammengewachsenen Stamm. Auf der Möweninsel wächst der Wacholder im Bogen über die Felsen. In der Ferne erkennt man Sturmpinie, Wurzelfeige, Silberzeder, Korkeiche und Judasbaum an der Form ihrer Kronen.
 
 ## Technik
 

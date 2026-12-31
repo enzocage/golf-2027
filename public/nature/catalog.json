@@ -178,5 +178,12 @@
   {"group": "halme", "source": "marea", "model": "fescue", "title": "Blauschwingel"},
   {"group": "halme", "source": "marea", "model": "sea-grass", "title": "Strandhafer"},
   {"group": "halme", "source": "marea", "model": "fountain", "title": "Lampenputzergras"},
-  {"group": "halme", "source": "marea", "model": "quaking", "title": "Zittergras"}
+  {"group": "halme", "source": "marea", "model": "quaking", "title": "Zittergras"},
+  {"group": "urbaum", "source": "marea", "model": "matriarch", "title": "Olive der Ahnen"},
+  {"group": "urbaum", "source": "marea", "model": "falls", "title": "Kaskadenwacholder"},
+  {"group": "urbaum", "source": "marea", "model": "maestral", "title": "Sturmpinie"},
+  {"group": "urbaum", "source": "marea", "model": "embrace", "title": "Wurzelfeige"},
+  {"group": "urbaum", "source": "marea", "model": "ribbon", "title": "Silberzeder"},
+  {"group": "urbaum", "source": "marea", "model": "cork", "title": "Alte Korkeiche"},
+  {"group": "urbaum", "source": "marea", "model": "siliquastrum", "title": "Judasbaum"}
 ]

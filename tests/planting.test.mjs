@@ -30,3 +30,16 @@ test('Position, size and species persist on return',()=>{
   const h=e.hole(3)
   assert.deepEqual(planting(e,h),planting(e,h))
 })
+test('Seven ancient trees frame the tees at the coordinates of the Blood obstacles',()=>{
+  const models=new Set()
+  for(let n=1;n<=18;n++){
+    const h=e.hole(n),obstacles=e.objects(n)
+    const tree=planting(e,h,obstacles).find(p=>p.type==='fixture'&&p.id>=181&&p.id<=187)
+    assert.ok(tree)
+    assert.ok(obstacles.some(o=>o.x===tree.x&&o.z===tree.z&&o.height===tree.scale))
+    assert.ok(Math.abs(tree.x)>9 && tree.z>11 && tree.z<27)
+    assert.ok(Math.hypot(tree.slope.x,tree.slope.z)<.371)
+    models.add(tree.id)
+  }
+  assert.equal(models.size,7)
+})
