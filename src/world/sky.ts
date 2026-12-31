@@ -9,7 +9,7 @@ export function sky(sun: Sun) {
     side: T.BackSide, depthWrite:false,
     uniforms: {
       zenith: {value:pal.sky.clone().lerp(new T.Color(0x298ed2),.78)}, horizon: {value:pal.horizon},
-      sunDir: {value:pal.sunDir}, sky: {value:pal.sky}, sunset:{value:pal.part===3 ? 1 : 0},
+      sunDir: {value:pal.sunDir}, sky: {value:pal.sky}, sunset:{value:pal.part===3 ? 1 : 0},time:sun.clock,
     },
     vertexShader:`
     varying vec3 dir;
@@ -20,16 +20,25 @@ export function sky(sun: Sun) {
     fragmentShader:`
     varying vec3 dir;
     uniform vec3 zenith, horizon, sky, sunDir;
-    uniform float sunset;
+    uniform float sunset,time;
     void main(){
       vec3 ray=normalize(dir);
       float y=max(0.,ray.y);
       vec3 color=mix(horizon,sky,smoothstep(-.035,.13,y));
       color=mix(color,zenith,smoothstep(.04,.44,y));
+      // Narrow high streaks above the billows catch the last evening light.
+      vec2 uv=ray.xz/max(y,.085);
+      uv+=vec2(.017,-.008)*time;
+      float curl=sin(uv.x*1.1+uv.y*.45+time*.031)+.58*sin(uv.y*1.9);
+      float arc=sin(uv.x*1.6+uv.y*6.37+curl*1.88);
+      float brush=smoothstep(.4,.99,arc)*smoothstep(.043,.63,y)*
+        smoothstep(-.34,.83,sin(uv.x*.82+uv.y-.15*curl));
+      color=mix(color,mix(vec3(.92,.983,1.),vec3(1.,.763,.644),sunset),.197*brush);
       float dist=length(sunDir-ray);
       vec3 halo=mix(vec3(1.,.89,.59),vec3(1.,.57,.22),sunset);
       color=mix(color,halo,.33*exp(-dist*5.7));
-      color+=halo*(.32*exp(-dist*16.)+.09*(1.-smoothstep(.085,.091,dist)));
+      float sunbeam=pow(max(0.,cos(atan(ray.x-sunDir.x,ray.y-sunDir.y)*13.+time*.046)),5.);
+      color+=halo*(.32*exp(-dist*16.)+.075*(1.-smoothstep(.084,.092,dist))+.084*sunbeam*exp(-dist*14.));
       color=mix(color,vec3(1.,.98,.83),1.-smoothstep(.032,.034,dist));
       gl_FragColor=vec4(color,1.);
       #include <colorspace_fragment>
@@ -44,37 +53,50 @@ export function sky(sun: Sun) {
 // Grouped, squashed icosahedra. Upper lobes stay sunlit, lower ones take
 // lilac from the sky. All vertices breathe with the island clock.
 export function clouds(sun: Sun) {
-  const rng = random(3517)
+  const rng = random(3517+Math.round(sun.pal.k*7))
   const batch = new Batch()
   const pal = sun.pal
-  for (let i=0; i<29; i++) {
-    const t = i*TAU/29 + rng(-.08,.08)
-    const span=rng(460,740), x=Math.sin(t)*span, z=Math.cos(t)*span
-    const y=rng(42,121), size=rng(11,33)
+  for (let i=0; i<39; i++) {
+    const high=i>=26
+    const t = (high?i-26:i)*TAU/(high?13:26) + rng(-.1,.1)
+    const span=high?rng(754,950):rng(525,740), x=Math.sin(t)*span, z=Math.cos(t)*span
+    const y=high?rng(172,252):rng(52,127), size=high?rng(14,32):rng(10,31)
     if (Math.abs(t-Math.PI*2+.48)<.15 && y>60 && pal.part===0) continue
-    for (let k=0;k<11;k++) {
+    const fluff=rng(.71,1.3)
+    for (let k=0;k<10;k++) {
       const along=rng(-1,1)
       const r=size*rng(.45,1.14)*(1.1-.48*Math.abs(along))
-      const dx=along*size*2.35
-      batch.blob(x+dx*Math.cos(t),y+r*.6-3,z-dx*Math.sin(t)+rng(-.55,.55)*size,
-        r*1.52,r*rng(.7,1.24),r*1.21,0xffffff,k%3===0?2:1,0,0,0)
+      const dx=along*size*(high?4.6:2.41)
+      const ry=r*rng(.68,1.21)*fluff*(high?.4:1)
+      batch.blob(x+dx*Math.cos(t),y+ry*.75-3,z-dx*Math.sin(t)+rng(-.53,.53)*size,
+        r*(high?2.36:1.55),ry,r*1.24,high?0xffbbbb:0x444444,k%5===0?1:0,.24)
     }
   }
   const material = new T.ShaderMaterial({
     uniforms:{ time:sun.clock, tint:{value:pal.shadow.clone().lerp(pal.horizon,.53)},
-      bright:{value:new T.Color(pal.part===3 ? 0xffe6ca : 0xfffdf6)}, key:{value:pal.lightDir} },
+      bright:{value:new T.Color(pal.part===3 ? 0xffe6ca : 0xfffdf6)}, key:{value:pal.lightDir},
+      wind:{value:sun.wind},horizon:{value:pal.horizon} },
     vertexShader:`
       uniform float time;
+      uniform vec2 wind;
+      attribute vec3 color;
+      varying float mist;
       varying vec3 p;
       varying vec3 normalV;
       void main(){
         p=position;
-        p.y+=sin(position.x*.033+time*.15)*1.5;
+        mist=step(.49,color.r);
+        float speed=(.72+length(wind)*.102)*mix(1.0,1.65,mist);
+        float a=(wind.x<0.?-1.:1.)*.0025*time*speed;
+        p.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz;
+        p.xz+=wind*4.8*sin(time*.037)+vec2(4.,2.)*sin(position.y*.027+time*.088);
+        p.y+=sin(position.x*.033+time*.15)*1.82+sin(position.z*.076-time*.21)*1.07;
         normalV=normal;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
       }`,
     fragmentShader:`
-      uniform vec3 tint,bright,key;
+      uniform vec3 tint,bright,key,horizon;
+      varying float mist;
       varying vec3 p;
       varying vec3 normalV;
       void main() {
@@ -83,6 +105,7 @@ export function clouds(sun: Sun) {
         vec3 n=normalize(mix(normalV,flatN,.65));
         float f=smoothstep(-.62,.68,dot(n,normalize(vec3(key.x*.64,.91,.27))));
         vec3 rgb=mix(tint,bright,f);
+        rgb=mix(rgb,horizon,.35*mist+.24*(1.-smoothstep(15.,81.,p.y)));
         gl_FragColor=vec4(rgb,1.);
         #include <colorspace_fragment>
       }`

@@ -48,6 +48,10 @@ Die Bilder stammen aus dem WebGL-Renderer des Spiels. Auf Bahn 9 teilen sich Bal
 
 ## Naturmodelle
 
+![Schaumkronen und türkises Flachwasser vor der Möweninsel](docs/screenshots/moeweninsel.png)
+
+Zwei Wolkenschichten ziehen über die Insel. Licht und Schatten wandern über die Bahn, Gräser und Kronen reagieren auf den Wind. Wellen heben einzelne Schaumkronen an, während die Brandung der tatsächlichen Küstenlinie folgt. Bei Bedarf reduziert die automatische Grafikeinstellung Auflösung, Schattendetails und Sichtweite kleiner Pflanzen.
+
 Im Menü **Naturatelier** öffnen oder lokal [direkt ins Atelier](http://localhost:5173/#natur) springen. Ziehen dreht, das Mausrad zoomt, die Symbole oben wechseln das Licht. Bei **Vergleich** bleibt das erste Modell links stehen. Rechts erscheint jedes neu gewählte Modell. Alle Modelle sind für den Größenvergleich auf die längste Achse normiert.
 
 Mit dem Herz oder F Favoriten merken. **Meine Auswahl** zeigt bis zu 20 davon gemeinsam. Die vollständige Liste lässt sich kopieren und als Text speichern. Das Dateisymbol neben **Merken** exportiert ein Modell als GLB mit Herkunftshinweis. Die [30 Standardfavoriten](src/nature/priorities.ts) haben in ihren Lebensräumen ein höheres Gewicht. Eigene Merkliste und Kursbepflanzung bleiben unabhängig.

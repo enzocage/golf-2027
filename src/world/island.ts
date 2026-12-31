@@ -1,7 +1,9 @@
 import * as T from 'three'
 import { Engine, Lie, type Hole, type Point } from '../engine'
 import { Sun } from './sun'
-import { fairway, sea, anchor, contact } from './terrain'
+import { sea } from './sea'
+import { airborne } from './breeze'
+import { fairway, anchor, contact } from './terrain'
 import { sky, coastline, clouds, gull } from './sky'
 import { garden } from './garden'
 import { planting } from './planting'
@@ -40,6 +42,10 @@ export class Island {
   playerShade=contact(.45,.63,.36)
   updates:Animate[]=[]
   seaBird:T.Group
+  air:ReturnType<typeof airborne>
+  calm=false
+  private lastShadow=-1
+  private shadowFocus=v(0,-100,0)
 
   woods:Woodland
   shelter=v()
@@ -51,9 +57,11 @@ export class Island {
     this.world.scale.z=-1
     this.scene.add(this.world,sky(sun))
     const cloudbank=clouds(sun)
+    this.air=airborne(sun)
+    this.world.add(this.air)
     this.world.add(fairway(engine,h,sun),sea(engine,h,sun),coastline(n,h.length,sun),cloudbank)
     this.updates.push(t=>{
-      cloudbank.position.set(Math.sin(t*.012)*52,0,h.length*.23+Math.cos(t*.012)*13)
+      cloudbank.position.set(Math.sin(t*.018)*19,0,h.length*.46+Math.cos(t*.012)*12)
     })
     const objects=engine.objects(n)
     garden(this.world,engine,h,sun)
@@ -159,6 +167,17 @@ export class Island {
 
   draw(renderer:T.WebGLRenderer,t:number) {
     this.sun.clock.value=t
+    const height=this.camera.position.y-this.e.land(this.h.n,this.camera.position.x,-this.camera.position.z).y
+    this.air.visible=!this.calm&&height<10.5
+    this.air.material.uniforms.activity.value=clamp(1.34-height*.126,0,1)
+    const key=this.sun.key
+    key.shadow.autoUpdate=false
+    if(key.shadow.needsUpdate||this.shadowFocus.distanceToSquared(key.target.position)>.025||
+        t-this.lastShadow>(this.woods.quality<.5?.14:this.woods.quality<.8?.073:.031)){
+      key.shadow.needsUpdate=true
+      this.lastShadow=t
+      this.shadowFocus.copy(key.target.position)
+    }
     this.stick.update(t)
     for (const update of this.updates) update(t)
     this.woods.update(this.camera,this.shelter)

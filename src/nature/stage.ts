@@ -137,6 +137,7 @@ export class Stage {
   resize(w:number,h:number,renderer:T.WebGLRenderer){
     this.w=Math.max(1,w)
     this.h=Math.max(1,h)
+    renderer.setPixelRatio(Math.min(1.45,devicePixelRatio,Math.sqrt(2000000/(this.w*this.h))))
     renderer.setSize(this.w,this.h)
     this.camera.aspect=this.w/this.h
     this.camera.updateProjectionMatrix()

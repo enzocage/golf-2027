@@ -90,15 +90,19 @@ export class Sun {
         ${kind === 'foliage' ? `
         #ifdef USE_INSTANCING
           vec3 center=instanceMatrix[3].xyz;
-          float drift=sin(center.x*.17+center.z*.21+uTime*1.41);
-          float leaf=sin(position.x*21.+center.z+uTime*3.1)*.25;
-          transformed.xz+=(vec2(.002,.003)+uWind*.0019)*(leaf+drift)*position.y*position.y;
+          vec2 dir=normalize(uWind+vec2(.45,.17));
+          float drift=sin(dot(center.xz,dir)*.53-uTime*1.91)+.42*cos(center.y*.34-uTime*3.15);
+          float leaf=sin(position.x*21.+center.z+uTime*3.1)*.26;
+          float size=length(instanceMatrix[1].xyz);
+          float give=mix(.081,.012,smoothstep(.57,3.8,size));
+          transformed.xz+=dir*give*(.31+.114*length(uWind))*(leaf+drift+.28)*position.y*position.y;
         #endif
         ` : ''}
         ${kind === 'canopy' || kind === 'grass' ? `
-        float gust = sin(dot(position.xz, vec2(.37,.21)) + uTime*1.14) * .54
+          vec2 dir=normalize(uWind+vec2(.45,.17));
+          float gust = sin(dot(position.xz,dir)*.53-uTime*1.91) * .64
                    + sin(position.x*.13 + position.z*.08 - uTime*1.77) * .46;
-        transformed.xz += (vec2(.5,.2)+uWind*.23) * gust * ${kind === 'grass' ? '.038' : '.099'};
+          transformed.xz += dir*(.31+.114*length(uWind)) * gust * ${kind === 'grass' ? '.052' : '.099'};
         ` : ''}
       `)
       shader.fragmentShader = code + 'uniform vec3 uShadow;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', `
@@ -112,9 +116,10 @@ export class Sun {
           outgoingLight += vec3(.115,.12,.028) * rim;
         ` : ''}
         ${kind === 'field' ? `
-          vec2 uv = vIsland.xz - uTime * (.2 + uWind * .17);
-          float drift = sin(uv.x * .071 + uv.y * .062) + sin(uv.x * .107 - uv.y * .037);
-          outgoingLight = mix(outgoingLight,outgoingLight*vec3(.84,.9,1.04),smoothstep(.85,1.7,drift));
+          vec2 uv = vIsland.xz - uTime * (vec2(.91,.34) + uWind * .36);
+          float drift = sin(uv.x * .071 + uv.y * .062) + sin(uv.x * .107 - uv.y * .037)+
+            .25*sin(uv.y*.19+uv.x*.18);
+          outgoingLight = mix(outgoingLight,outgoingLight*vec3(.765,.844,.987),smoothstep(.87,1.74,drift));
           float ripple = sin(dot(uv,normalize(uWind+vec2(.01)))*.68 + sin(uv.y*.43)*.45 - uTime);
           outgoingLight += vec3(.035,.035,.01)*smoothstep(.72,1.,ripple)*min(1.0,length(uWind)*.19);
         ` : ''}

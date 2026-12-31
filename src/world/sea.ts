@@ -1,0 +1,195 @@
+import * as T from 'three'
+import { type Engine, type Hole } from '../engine'
+import { TAU, random } from './geometry'
+import type { Sun } from './sun'
+
+// A small field of signed coastline distances, sampled once from Blood and
+// used solely for shoals and animated foam. It also covers the isolated green.
+export function shoreline(e: Engine,h: Hole) {
+  const width=320, height=Math.ceil(h.length+140)
+  const values = new Uint8Array(width*height)
+  for (let z=0; z<height; z++) for (let x=0; x<width; x++) {
+    const d=e.land(h.n,x-159.5,z-69.5).inland
+    values[z*width+x] = Math.round(T.MathUtils.clamp((4-d)*6,0,255))
+  }
+  const map=new T.DataTexture(values,width,height,T.RedFormat)
+  map.minFilter=map.magFilter=T.LinearFilter
+  map.needsUpdate=true
+  return map
+}
+
+// The same phase function drives the water surface and the whitecaps.
+// Directions are in course coordinates (Three.js mirrors the z axis later).
+const swell=`
+  uniform float t;
+  uniform vec2 breeze;
+  float waves(vec2 uv) {
+    vec2 p=uv-vec2(.17,.18)*t-breeze*.061*t;
+    float a=sin(dot(p,vec2(.34,.26))-.69*t+.36*sin(p.y*.24));
+    float b=cos(dot(p,vec2(-.21,.53))-.87*t);
+    float c=sin(dot(uv,vec2(.143,-.107))+.46*t);
+    return .09+.091*a+.068*b+.108*c+.045*a*a;
+  }`
+type Tide={ t:{value:number}, breeze:{value:T.Vector2} }
+
+// Thin faceted ridges, split into a leading lip and a trail of broken foam.
+// Each piece rolls up, fans out and flattens back into the water. Their tips
+// taper at different times and lengths so the crests never form a grid.
+function whitecaps(e:Engine,h:Hole,clock:Tide){
+  const pos:number[]=[],attr:number[]=[],shape:number[]=[]
+  const rng=random(12995+h.n)
+  const strength=Math.hypot(h.wx,h.wz)
+  for(let i=0;i<h.length*2.7+550;i++){
+    const x=rng(-185,185), z=rng(-88,h.length+116)
+    const land=e.land(h.n,x,z)
+    if(land.inland>-4)continue
+    const near=land.inland>-23
+    const angle=near?Math.atan2(e.land(h.n,x,z+2).inland-land.inland,e.land(h.n,x+2,z).inland-land.inland):
+      -.87+Math.atan2(h.wz,h.wx)*.29
+    const yaw=angle+rng(-.46,.46)
+    const scale=rng(.49,1.19)*(near?.81:1)
+    const phase=rng(0,TAU),speed=rng(.58,1.06)+strength*.03
+    const stretch=rng(2.4,6.6)*scale,crest=rng(.15,.43)*scale
+    const vtx=(i:number,j:number)=>{
+      const s=i/5-1
+      const taper=Math.max(0,1-s*s)
+      const u=stretch*s
+      const v=stretch*(.21*taper+.022*Math.sin(phase*4+i*3.1))+(j-1)*scale*(j===2?.36:.71)*taper
+      const y=j===1?taper*crest*(.83+.28*Math.sin(i*1.78+phase)):-.11
+      pos.push(x,y,z)
+      attr.push(u,v,yaw,phase)
+      shape.push(speed,s,j,scale)
+    }
+    for(let i=0;i<10;i++)for(let j=0;j<2;j++){
+      vtx(i,j);vtx(i+1,j);vtx(i,j+1)
+      vtx(i+1,j+1);vtx(i,j+1);vtx(i+1,j)
+    }
+  }
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+  geo.setAttribute('arc',new T.Float32BufferAttribute(attr,4))
+  geo.setAttribute('profile',new T.Float32BufferAttribute(shape,4))
+  const mat=new T.ShaderMaterial({
+    side:T.DoubleSide,uniforms:{...clock},
+    vertexShader:swell+`
+      attribute vec4 arc,profile;
+      varying vec3 crest;
+      varying float mist;
+      void main(){
+        float phase=t*profile.x+arc.w;
+        float power=smoothstep(.04,.97,sin(phase));
+        vec2 dir=vec2(cos(arc.z),sin(arc.z));
+        vec2 uv=position.xz+dir*(arc.y-cos(phase)*profile.w*2.)+
+          vec2(dir.y,-dir.x)*arc.x*(.52+.58*power);
+        float height=waves(uv)+position.y*power-.47*(1.-power);
+        vec3 p=vec3(uv.x,height,uv.y);
+        mist=smoothstep(152.,290.,length(cameraPosition-vec3(p.x,p.y,-p.z)));
+        crest=vec3(profile.y,profile.z,power);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+      }`,
+    fragmentShader:`
+      varying vec3 crest;
+      varying float mist;
+      void main(){
+        if(crest.z<.27||mist>.88)discard;
+        float tip=smoothstep(.14,1.12,crest.y);
+        float facets=floor((crest.x+1.)*5.1);
+        float spar=sin(facets*3.1)*.067;
+        vec3 c=mix(vec3(.124,.69,.72),vec3(.93,1.,.945),clamp(tip+spar,0.,1.));
+        c=mix(c,vec3(.21,.62,.75),mist);
+        gl_FragColor=vec4(c,1.);
+        #include <colorspace_fragment>
+      }`
+  })
+  return new T.Mesh(geo,mat)
+}
+
+export function sea(e: Engine, h: Hole, sun: Sun) {
+  const pal=sun.pal
+  const side=168
+  const rows=h.length>360?196:154
+  const surface=new T.PlaneGeometry(2600,2600,side,rows)
+  surface.rotateX(-Math.PI/2)
+  const pos=surface.getAttribute('position')
+  const rng=random(2638)
+  for(let i=0;i<pos.count;i++) {
+    // Around two metres per facet near the player. Long, low hills to the horizon.
+    const u=pos.getX(i)/1300,v=pos.getZ(i)/1300
+    const x=u*(137+1163*u*u*u*u),z=v*(h.length*.55+58+(1242-h.length*.55)*v**6)
+    pos.setXYZ(i,x+rng(-.48,.48),.06,z+rng(-.66,.66)+h.length*.5)
+  }
+  const foam=shoreline(e,h)
+  const clock={t:sun.clock,breeze:{value:sun.wind}}
+  const mat = new T.ShaderMaterial({
+    uniforms:{
+      ...clock,shore:{value:foam},size:{value:h.length+140},
+      water:{value:pal.sea}, sunDir:{value:pal.sunDir}, sky:{value:pal.horizon},
+      gold:{value:pal.part===3 ? 1 : 0},
+    },
+    vertexShader:swell+`
+      varying vec3 point;
+      void main() {
+        point=position;
+        point.y=waves(position.xz);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(point,1.);
+      }`,
+    fragmentShader:`
+      uniform float t,size,gold;
+      uniform vec3 water, sky, sunDir;
+      uniform sampler2D shore;
+      varying vec3 point;
+      float hash(vec2 p) {
+        vec3 q=fract(p.xyx*vec3(.1031,.11369,.13787));
+        q+=dot(q,q.yzx+19.19);
+        return fract((q.x+q.y)*q.z);
+      }
+      float cell(vec2 p){
+        vec2 grid=floor(p);
+        return hash(grid+step(1.,fract(p.x)+fract(p.y))*.27);
+      }
+      void main() {
+        vec3 p=vec3(point.x,point.y,-point.z);
+        vec3 v=normalize(cameraPosition-p);
+        vec3 n=normalize(cross(dFdx(p),dFdy(p)));
+        if(n.y<0.) n=-n;
+        vec2 uv=point.xz;
+        vec2 st=(uv+vec2(160.,70.))/vec2(320.,size);
+        float d=texture2D(shore,st).r * 42.5-4.;
+        if(any(lessThan(st,vec2(.001)))||any(greaterThan(st,vec2(.999)))) d=42.;
+        float dist=distance(cameraPosition,p);
+        float shallow=1.-smoothstep(1.1,28.,d+1.6*sin(.071*uv.y-.18*t));
+        float facet=dot(n,normalize(vec3(.64,.5,.5)));
+        vec3 deep=water*vec3(.31,.60,.90);
+        vec3 light=mix(vec3(.061,.925,.705),vec3(.51,.73,.695),gold);
+        vec3 color=mix(deep,water,.135+.48*clamp(v.y*2.,0.,1.));
+        color=mix(color,light,.77*shallow);
+        color*=1.+(facet-.52)*1.24+.19*(point.y-.08);
+        float rise=sin(t*1.06+.19*uv.x+.29*uv.y+.54*sin(uv.y*.76));
+        float fizz=cell(uv*vec2(1.68,1.14)+vec2(.16*t,.23*sin(t)));
+        float runup=d-.61*rise+sin(uv.y*1.9+t+sin(uv.x))*.17;
+        float lip=1.-smoothstep(.77,1.29,runup+fizz*.49);
+        float lace=1.-smoothstep(.13,.41,abs(runup-1.6+fizz*.43));
+        float pulse=sin(d*1.42+t*1.19+sin(.22*uv.x+.44*uv.y)*.61);
+        float foam=(1.-smoothstep(.5,7.2,d))*smoothstep(.87,1.43,pulse+fizz*.74);
+        float breaker=clamp(lip+lace*step(.23,fizz)+foam*.92,0.,1.);
+        color=mix(color,vec3(.87,1.,.975),breaker*.94);
+
+        // Tapered kites of light ride the sun path. An opacity envelope
+        // controls each flash, avoiding random jumps on successive frames.
+        vec3 halfV=normalize(sunDir+v);
+        float gleam=pow(max(0.,dot(n,halfV)),158.);
+        vec2 tile=uv*vec2(.42,1.46)+vec2(.083*t+.4*sin(uv.y*.73),.16*t+.34*sin(uv.x*.67+uv.y));
+        float seed=hash(floor(tile));
+        vec2 del=abs(fract(tile)-.5);
+        float star=smoothstep(.926,.985,seed)*(1.-smoothstep(.32,.54,del.x+del.y*2.6));
+        star*=smoothstep(-.38,.84,sin(seed*458.+t*(1.3+seed*1.8)))*(1.-smoothstep(126.,273.,dist));
+        color+=vec3(1.,.927,.67)*(gleam*.87+star*(.84+.89*gleam));
+        color=mix(color,sky,.66*smoothstep(340.,1420.,dist));
+        gl_FragColor=vec4(color,1.);
+        #include <colorspace_fragment>
+      }`
+  })
+  const ocean=new T.Mesh(surface,mat)
+  ocean.add(whitecaps(e,h,clock))
+  return ocean
+}

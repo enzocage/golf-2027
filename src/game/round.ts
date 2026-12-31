@@ -9,6 +9,7 @@ import { clubs, lies, names, holes, total } from './course'
 import { follow, approach } from './camera'
 import { ShotArt } from './effects'
 import { Controller } from './pad'
+import { Detail } from './detail'
 import { Survey, planToward } from './vista'
 import { keep, preferences } from './options'
 import { sound } from './sound'
@@ -82,10 +83,8 @@ export class Round {
   pad=new Controller()
   stickPower=-1
   stageStart=0
-  lastRate=0
+  detail=new Detail()
   struck=false
-  fpsSum=0
-  fpsCount=0
   last=clock()
   power=0
   startTime=0
@@ -157,7 +156,7 @@ export class Round {
     const s=this.swing,wind=Math.hypot(wx,wz)
     el('wind').innerHTML=(wind<.1?icon(Wind)+' Windstill':'<span style="transform:rotate('+(Math.atan2(wx,wz)/rad-45-s.aim)+'deg)">'+icon(Navigation,18)+'</span>'+fmt(wind,1)+' m/s')
     this.preview=this.e.shoot(this.h.n,this.point,s)
-    this.art.contour(this.point)
+    if(this.putt&&!this.art.flow.length)this.art.contour(this.point)
     const advice=preferences.recommendation?' · '+fmt(s.power*100)+' %':''
     el('club').innerHTML='<strong>'+clubs[s.club]+'</strong><span>'+(this.putt?s.range:this.e.carries[s.club])+' m'+advice+'</span>'
     const form=s.curve<0?'Draw':s.curve>0?'Fade':'Gerade'
@@ -197,9 +196,7 @@ export class Round {
     if(!panel.hidden)this.shapePanel()
   }
   resize(){
-    this.renderer.setSize(innerWidth,innerHeight)
-    this.s.resize(innerWidth,innerHeight)
-    this.s.woods.refresh()
+    this.detail.apply(this.renderer,this.s)
   }
   change(n:number,newGame=true){
     this.panel.close()
@@ -457,7 +454,7 @@ export class Round {
       sound.volume()
       this.showAudio()
       if(this.phase==='ready')this.redraw()
-      if(key==='quality')this.resize()
+      if(key==='quality'||key==='reducedMotion')this.resize()
     })
     el('help').onclick=()=>this.help()
     el('retry').onclick=()=>this.change(this.h.n)
@@ -475,6 +472,7 @@ export class Round {
   }
   frame(now:number){
     const dt=clamp(now-this.last,0,.1)
+    if(!this.panel.open&&this.phase==='ready')this.detail.measure(this.renderer,this.s,now,now-this.last)
     this.last=now
     this.pad.update(this,now,dt)
     const position=this.s.shelter
