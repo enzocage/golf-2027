@@ -36,3 +36,23 @@ for (const [source, count] of Object.entries({kenney:46,quaternius:36,sjolle:22,
     }
   })
 }
+
+test('All 32 hand-built forms have individual geometry and fit their plinth', async()=>{
+  const { generate }=await import('../src/nature/models.ts')
+  const variants=new Set()
+  for (const row of of('marea')){
+    const mesh=generate(row)
+    const p=mesh.getAttribute('position')
+    assert.ok(p.count>3 && p.count%3===0)
+    for (const name of ['position','normal','color']) {
+      const a=mesh.getAttribute(name)
+      assert.equal(a.count,p.count)
+      assert.ok(a.array.every(Number.isFinite),row.title)
+    }
+    const {min,max}=mesh.boundingBox
+    assert.ok(Math.abs(min.y)<.00001)
+    assert.ok(Math.abs(Math.max(...max.clone().sub(min).toArray())-1)<.00001)
+    variants.add(p.count+' '+Array.from(p.array.slice(0,30)).join(','))
+  }
+  assert.equal(variants.size,32)
+})

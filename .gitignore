@@ -4,4 +4,5 @@ dist/
 .vite/
 .playwright/
 test-results/
+__pycache__/
 .DS_Store

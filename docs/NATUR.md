@@ -1,6 +1,8 @@
 # Herkunft der Naturmodelle
 
-Die Auswahl enthält 112 Modelle aus vier ausdrücklich mit [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) veröffentlichten Archiven. Der [Katalog](../public/nature/catalog.json) verknüpft jeden deutschen Anzeigenamen mit dem Kürzel der Sammlung und dem ursprünglichen Modellnamen. Das Kürzel `marea` ist für die 32 eigens für die Insel entworfenen Formen reserviert.
+Die Auswahl enthält 112 Modelle aus vier ausdrücklich mit [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) veröffentlichten Archiven. Der [Katalog](../public/nature/catalog.json) verknüpft jeden deutschen Anzeigenamen mit dem Kürzel der Sammlung und dem ursprünglichen Modellnamen. Das Kürzel `marea` kennzeichnet die [32 eigens für die Insel entworfenen Formen](../src/nature).
+
+![Alle 144 Modelle mit Kennung und Herkunft](natur.png)
 
 | Sammlung | Herkunft und Ausgabe | Enthalten | Lizenzbeleg |
 | --- | --- | ---: | --- |
@@ -20,4 +22,7 @@ Zum Nachbauen die vier verlinkten Archive in einem Ordner als `nature-kit.zip`, 
 ```sh
 python3 scripts/nature.py /pfad/zu/archiven
 npm test
+PROOF=docs/natur.png npm run thumbnails
 ```
+
+Die Vorschaubilder stammen aus derselben Geometrie wie die 3D-Ansicht. Zum erneuten Rendern ist Chromium nötig. Der Pfad lässt sich über `CHROMIUM` setzen.

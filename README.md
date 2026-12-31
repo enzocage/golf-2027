@@ -25,7 +25,7 @@ Die Bilder stammen aus dem WebGL-Renderer des Spiels.
 
 ## Naturmodelle
 
-Für das Naturatelier sind 112 Modelle von Kenney, Quaternius, sjolle und FabinhoSC ausgewählt. [Quellen, Lizenzen und Aufbereitung](docs/NATUR.md) · [Katalog](public/nature/catalog.json)
+32 eigene Modelle und 112 ausgewählte Arbeiten von Kenney, Quaternius, sjolle und FabinhoSC. [Alle 144 in der Bildübersicht](docs/natur.png) · [Quellen, Lizenzen und Aufbereitung](docs/NATUR.md) · [Katalog](public/nature/catalog.json)
 
 ## Technik
 
