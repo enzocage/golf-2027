@@ -1,6 +1,7 @@
 import type { Round } from './round'
 import { preferences } from './options'
 import { clamp } from '../world/geometry'
+import { sound } from './sound'
 
 /** Standard gamepad mapping. The peak and zero crossing of the analog stick
  * use the same normalized trajectory as a pointer swing. */
@@ -37,7 +38,10 @@ export class Controller {
       if(edge(0)&&this.peak===0)round.press()
       if(y<.08 && this.dead)this.dead=false
       if(!round.survey.wanted && (round.phase==='ready'||this.peak>0) && preferences.turn!=='tap'&&!this.dead){
-        if(y>.14&&y>this.peak){this.peak=y;this.at=now}
+        if(y>.14&&y>this.peak){
+          if(!this.peak){sound.unlock();sound.swing()}
+          this.peak=y;this.at=now
+        }
         if(this.peak){
           round.stickPower=clamp(y*1.08,0,1.08)
           round.phase='power'

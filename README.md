@@ -25,6 +25,12 @@ Probiere beim ersten Schlag die Drei-Klick-Steuerung aus. Die Zahl beim Schläge
 
 Nach dem Schlag bleibt die Kamera hinter dem Ball. Sie steigt langsam über die Bahn, hält die Fahne im Blick und folgt der Landung bis zum Ausrollen. Für weniger Bewegung gibt es im Menü unter **Einstellungen → Hilfen** die ruhige Kamera.
 
+## Klang
+
+Ein Klick oder Tastendruck aktiviert die Tonwiedergabe im Browser. Über das Lautsprechersymbol kannst du jederzeit stummschalten. **Einstellungen → Klang** trennt Wind und Wellen, Möwen und Tiere, Ball und Schläge sowie Musik. Unter **Hilfen** lassen sich kurze Klanghinweise einblenden.
+
+Der Wind folgt der Bahn und der Blickrichtung, die Brandung der Entfernung zum Meer. Die Umgebung tritt vor dem Treffer zurück. Holz, Eisen, Wedges und Putter haben eigene Anschläge. Der Ball pfeift abhängig vom Tempo und trifft hörbar auf Sand, Fels, Baum, Gras oder Wasser. Die musikalischen Akzente wechseln im Laufe des Inseltags. Alle fünf Aufnahmen sind mit Sound für Marea entstanden und in der HTML-Datei enthalten.
+
 ## Entwicklung
 
 Node ab 22.12 genügt. Die Quelldatei `app.html` verwendet Vite. Der portable Einstieg `index.html` wird von `npm run build` erzeugt und kann mit `npm run test:file` in Chromium geprüft werden.
@@ -64,6 +70,7 @@ npm run build
 npm run test:file
 npm run test:play
 npm run test:studio
+npm run test:audio
 ```
 
 Die Gegner planen in [Blood](engine/opponents.blood) mit 40 Kandidaten und je 30 Streuproben. Erst nach der Wahl erhält der Schlag seine eigene Abweichung. Für reproduzierbare Testrunden ohne Grafik dient `node --experimental-strip-types scripts/rounds.mjs 1`. Weitere Argumente wählen die Spielstärke (1–3) und den ersten Startwert.

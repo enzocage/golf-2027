@@ -59,6 +59,7 @@
 #forecast{position:absolute;top:var(--edge);left:50%;transform:translateX(-50%);white-space:nowrap}
 #pin small{display:inline-flex;align-items:center;gap:2px;color:var(--muted);font-size:.77rem}
 #pin small svg{color:var(--jade)}
+#acoustic{position:absolute;top:calc(var(--edge) + 52px);right:var(--edge);background:#26375ac7}
 #lift{border-radius:12px;position:absolute;width:11px;background:#fffc;transform:translateX(-50%);box-shadow:var(--shadow);overflow:hidden}
 #lift::before{content:'';position:absolute;width:100%;height:var(--pull);background:var(--gold);top:0;left:0}
 #lift::after{content:'';position:absolute;width:100%;height:6px;top:var(--rec);background:var(--jade);left:0}
@@ -66,7 +67,8 @@
 @media(max-width:680px){
  #shape{bottom:calc(var(--edge) + 59px);padding:9px 12px;font-size:.82rem}#spin{bottom:calc(var(--edge) + 104px)}
  #forecast{top:auto;bottom:calc(var(--edge) + 114px)}
- .corner.right{display:grid;grid-template-columns:repeat(2,1fr);justify-items:end}
- .corner.right .wind{grid-column:span 2}
+ .corner.right{display:grid;grid-template-columns:repeat(3,auto);justify-items:end}
+ .corner.right .wind{grid-column:1/-1}
+ #acoustic{top:auto;bottom:calc(var(--edge) + 120px)}
 }
 @media(max-height:520px){#shape{padding:6px 12px;bottom:64px;font-size:.78rem}#spin{bottom:99px}#ui:has(#spin:not([hidden])) .left{visibility:hidden}}

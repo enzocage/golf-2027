@@ -10,7 +10,9 @@ import { follow, approach } from './camera'
 import { ShotArt } from './effects'
 import { Controller } from './pad'
 import { Survey, planToward } from './vista'
-import { preferences } from './options'
+import { keep, preferences } from './options'
+import { sound } from './sound'
+import { VolumeX, Volume2 } from 'lucide'
 import { settings, instructions } from '../ui/panels'
 import '../ui/play.css'
 
@@ -29,10 +31,12 @@ function hud() {
     </div></div>
     <div class="corner right">
       <div class="paper wind" id="wind"></div>
+      <button id="audio" class="round"></button>
       <button id="bird" class="round" title="Möwenblick (V)" aria-label="Möwenblick">${icon(Bird,23)}</button>
       <button id="menu" class="round" aria-label="Menü und Hilfe">${icon(Menu,22)}</button>
     </div>
     <div id="pin"></div>
+    <div id="acoustic" class="state-tag" hidden></div>
     <div id="forecast" class="state-tag" hidden></div>
     <div id="lift" class="paper" hidden></div>
     <button id="shape" class="paper" title="Flugkurve wählen (Q)"></button>
@@ -79,6 +83,7 @@ export class Round {
   stickPower=-1
   stageStart=0
   lastRate=0
+  struck=false
   fpsSum=0
   fpsCount=0
   last=clock()
@@ -97,6 +102,7 @@ export class Round {
     this.catalog=catalog
     this.record=progress
     this.s=new Island(e,progress.n,catalog)
+    sound.hole(this.s.h)
     this.art=new ShotArt(this.s)
     this.swing=e.suggest(progress.n,progress.point)
 
@@ -117,6 +123,8 @@ export class Round {
   get remaining(){return Math.hypot(this.point.x,this.point.z-this.h.length)}
 
   setup() {
+    sound.aim()
+    this.showAudio()
     this.stickPower=-1
     this.survey.reset()
     this.art.clear()
@@ -164,6 +172,7 @@ export class Round {
     if(this.phase!=='ready'||this.drag)return
     el('spin').hidden=true
     this.survey.toggle(clock())
+    sound.survey()
     el('ui').toggleAttribute('data-bird',this.survey.wanted)
     el('bird').setAttribute('aria-pressed',String(this.survey.wanted))
     this.redraw()
@@ -202,6 +211,7 @@ export class Round {
       this.resize()
     }
     this.record={...start(n),scores:newGame?[]:this.record.scores}
+    sound.hole(this.h)
     this.setup()
     save('solo',this.record)
   }
@@ -225,6 +235,14 @@ export class Round {
     const options={signal:this.controller.signal}
     const canvas=this.renderer.domElement
     on('swing',()=>this.press())
+    window.addEventListener('marea-sound',()=>this.showAudio(),options)
+    on('audio',()=>{
+      preferences.muted=sound.active
+      sound.unlock()
+      sound.volume()
+      keep()
+      this.showAudio()
+    })
     on('bird',()=>this.scan())
     on('shape',()=>this.spin())
     on('longer',()=>this.club(-1))
@@ -291,6 +309,7 @@ export class Round {
       const k=(ev.clientY-d.y)/d.len
       if(k>d.peak){d.peak=k;d.turned=clock()}
       if(d.peak>.046){
+        if(this.phase==='ready')sound.swing()
         this.phase='power'
         this.power=clamp(k,0,1.08)
         const meter=el('lift')
@@ -315,13 +334,14 @@ export class Round {
     })
   }
   press() {
-    if(this.drag||this.panel.open)return
+    if(this.drag||this.panel.open||this.phase==='flight'||this.phase==='result')return
     if(this.survey.wanted){this.scan();return}
     if(this.stickPower>=0)return
     if(preferences.turn==='drag'){this.help();return}
     el('spin').hidden=true
     const t=clock()
     if(this.phase==='ready'){
+      sound.swing()
       this.phase='power'
       this.startTime=t
       el('swing').textContent='Kraft'
@@ -351,6 +371,8 @@ export class Round {
     this.drag=undefined
     this.aimHold=0
     this.phase='flight'
+    this.struck=false
+    sound.downswing(swing,Math.abs(swing.timing)<.03?.24:.19)
     this.swing=swing
     this.startTime=clock()
     const r=this.shot=this.e.shoot(this.h.n,this.point,swing)
@@ -369,6 +391,7 @@ export class Round {
     const r=this.shot!
     const h=this.h,s=this.swing
     const done=r.holed||this.record.hits>=h.par+6
+    sound.landed(done)
     const drift=Math.abs(r.lateral)
     const miss=s.timing<0?'Zu früh':'Zu spät'
     const quality=r.lip?'Am Rand vorbei':r.contact===2?'Baum getroffen':r.contact===3?'Abpraller':Math.abs(s.timing)>(s.power>1?.03:.06)?miss:Math.abs(s.path)>1?'Schräger Schwung':'Sauber getroffen'
@@ -406,6 +429,14 @@ export class Round {
     if(closable)el('close').onclick=()=>this.close()
     this.panel.showModal()
   }
+  showAudio(){
+    const node=el('audio')
+    if(!node)return
+    node.innerHTML=icon(sound.active?Volume2:VolumeX,19)
+    node.title=sound.active?'Stummschalten':'Ton einschalten'
+    node.setAttribute('aria-label',node.title)
+    node.setAttribute('aria-pressed',String(sound.active))
+  }
   close(){
     this.startTime+=clock()-this.pausedAt
     this.panel.close()
@@ -422,9 +453,11 @@ export class Round {
       <button id="retry">${icon(RotateCcw)} Neu abschlagen</button>
       ${this.phase==='ready'?'<button id="studio">'+icon(Leaf)+' Naturatelier</button>':''}
       </div><footer><button class="pill primary" id="resume">Weiterspielen</button></footer>`)
-    el('options').onclick=()=>settings(this.panel,()=>this.menu(),()=>{
+    el('options').onclick=()=>settings(this.panel,()=>this.menu(),key=>{
+      sound.volume()
+      this.showAudio()
       if(this.phase==='ready')this.redraw()
-      this.resize()
+      if(key==='quality')this.resize()
     })
     el('help').onclick=()=>this.help()
     el('retry').onclick=()=>this.change(this.h.n)
@@ -444,6 +477,8 @@ export class Round {
     const dt=clamp(now-this.last,0,.1)
     this.last=now
     this.pad.update(this,now,dt)
+    const position=this.s.shelter
+    sound.update(this.swing.aim,this.e.land(this.h.n,position.x,position.z).inland)
     if(this.panel.open)return
     if(this.aimHold && now-this.keyStart>.17)this.aim(dt*this.aimHold*(now-this.keyStart<.76?8:34))
     const elapsed=now-this.startTime
@@ -456,8 +491,13 @@ export class Round {
       s.address(this.point,this.swing.aim,now,{club:this.swing.club,look:smooth(time,0,.48),
         back,through:smooth(time,0,.55),putt:this.putt})
       if(time>=0){
+        if(!this.struck){
+          this.struck=true
+          sound.strike(this.swing,this.e.land(this.h.n,this.point.x,this.point.z).lie)
+        }
         const ball=follow(s,shot,this.swing,time,preferences.reducedMotion)
-        this.art.flight(shot,time,this.swing,()=>{})
+        sound.flightFrame(shot,time,this.putt)
+        this.art.flight(shot,time,this.swing,(kind,lie,speed)=>sound.event(kind,lie,speed))
         this.pin(Math.hypot(ball.x,ball.z-this.h.length))
         el('state').textContent=distance(Math.hypot(ball.x-this.point.x,ball.z-this.point.z))+'   ·   '+fmt(this.swing.power*100)+' %'
       }else{

@@ -1,7 +1,7 @@
 import { read, save } from '../ui/elements'
 
 export const defaults={
-  guide:true, grid:true, pin:true, recommendation:true, captions:true, forecast:true,
+  guide:true, grid:true, pin:true, recommendation:true, captions:false, forecast:true,
   tutorials:true, pace:1, quality:'auto', reducedMotion:false, turn:'both',
   effects:.86, music:.5, voices:.7, ambient:.7, muted:false, stick:'right'
 }
