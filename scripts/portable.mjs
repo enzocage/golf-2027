@@ -1,4 +1,4 @@
-import { readdir, readFile, writeFile } from 'node:fs/promises'
+import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 
 const mime = {
@@ -31,6 +31,22 @@ const embed = '<script>window.mareaFiles='+JSON.stringify(files)+'</script>\n' +
 html = html.replace('</head>',()=>'<style>'+styles.join('\n')+'</style>\n</head>')
   .replace('</body>',()=>embed+'\n</body>')
 if (/<(?:script|link) [^>]*(?:src|href)="(?!data:)/i.test(html)) throw Error('Non-inline dependency')
+// The site streams just the chosen track. A separate single-file edition
+// carries the same playlist without network requests or file: origin access.
+const songs = JSON.parse(await readFile('src/game/music.json','utf8'))
+const playlist=[]
+await mkdir('dist/online/music',{ recursive:true })
+for(const {file,title} of songs) {
+  if(!/^\.\/music\/[\w-]+\.mp3$/.test(file))throw Error('Invalid playlist entry '+file)
+  const data=await readFile(join('public',file))
+  await writeFile(join('dist/online',file),data)
+  playlist.push({file:'data:audio/mpeg;base64,'+data.toString('base64'),title})
+}
+const serialized = entries => JSON.stringify(entries).replaceAll('<','\\u003c')
+const edition = entries => html.replace('<script>window.mareaFiles=',()=>
+  '<script>window.mareaMusic='+serialized(entries)+';window.mareaFiles=')
+await writeFile('dist/online/index.html',edition(songs))
+html=edition(playlist)
 await writeFile('dist/index.html',html)
 await writeFile('index.html',html)
 console.log('Portable index.html • '+(Buffer.byteLength(html)/1048576).toFixed(2)+' MiB')

@@ -17,6 +17,8 @@ try{
     window.requestAnimationFrame=fn=>{tick=fn;return 0}
     window.step=dt=>{time+=dt;tick(time)}
     window.played=[]
+    window.tracks=[]
+    window.Audio=class extends Audio{constructor(){super();window.tracks.push(this)}}
     window.decoded=[]
     window.AudioContext=class extends AudioContext {
       constructor(...args){super(...args);window.ctx=this}
@@ -100,9 +102,26 @@ try{
   assert.ok(heard(54,22),'distant gull')
   assert.ok(heard(32,5.09),'iron attack')
   assert.ok(heard(32,27.15),'ball in cup')
-  assert.ok(played.some(([d])=>d===112),'musical cue')
+  assert.ok(!played.some(([d])=>d===112),'no background cue over the MP3 playlist')
+  await page.waitForFunction(()=>window.tracks.some(a=>a.currentTime>.2),null,{polling:100,timeout:10000})
+  const songCount=await page.evaluate(()=>window.mareaMusic.length)
+  assert.ok(songCount>=6)
+  const titles=new Set()
+  await page.locator('#audio').evaluate(el=>el.click())
+  for(let i=0;i<songCount;i++){
+    const title=await page.locator('#track-name').textContent()
+    assert.ok(!titles.has(title),'no duplicates in a cycle')
+    titles.add(title)
+    if(i===songCount-1)break
+    if(i)await page.locator('#skip').evaluate(el=>el.click())
+    else await page.evaluate(()=>{const a=window.tracks.at(-1);a.currentTime=a.duration-.18})
+    await page.waitForFunction(count=>window.tracks.length===count&&window.tracks.at(-1)?.currentTime>.17,
+      i+2,{polling:100,timeout:10000})
+  }
+  await page.waitForTimeout(810)
+  assert.equal(await page.evaluate(()=>window.tracks.filter(t=>!t.paused).length),1)
   const clip=await page.evaluate(()=>window.finish())
   if(record)writeFileSync(record,Buffer.from(clip.split(',')[1],'base64'))
   assert.deepEqual(errors,[])
-  console.log('Offline audio • five reels decoded, wind peak',before.toFixed(3),'• gull, swing, iron, cup, score verified')
+  console.log('Offline audio • five reels decoded, wind peak',before.toFixed(3),'• gull, swing, iron, cup, '+songCount+' different tracks verified')
 }finally{await browser.close()}

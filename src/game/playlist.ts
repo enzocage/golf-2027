@@ -1,4 +1,5 @@
 import { preferences } from './options.ts'
+import tracks from './music.json' with { type:'json' }
 
 type Track={file:string,title:string}
 declare global { interface Window { mareaMusic?:Track[] } }
@@ -47,7 +48,7 @@ export class CourseMusic {
     this.resume()
   }
   load(){
-    const items=window.mareaMusic??[]
+    const items=window.mareaMusic??tracks
     this.list=items.filter(t=>typeof t.title==='string' && typeof t.file==='string' &&
       (/^\.\/music\/[\w-]+\.mp3$/.test(t.file)||t.file.startsWith('data:audio/mpeg;base64,')))
   }

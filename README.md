@@ -6,7 +6,7 @@ Ein Golftag auf einer Mittelmeerinsel. Das Projekt entsteht mit [Blood](https://
 
 ## Spielen
 
-**[index.html herunterladen](https://github.com/enzocage/marea-golf/raw/refs/heads/main/index.html)** und die gespeicherte Datei in einem aktuellen Browser mit WebGL 2 öffnen. Alle 18 Bahnen, die Naturmodelle und der Blood-Kern sind enthalten. Das Spiel benötigt nach dem Download keine Verbindung. Die erste Runde beginnt an der Kleinen Bucht. Ein Klick auf den Lochnamen oben links öffnet die Bahnauswahl.
+**[index.html herunterladen](https://github.com/enzocage/marea-golf/raw/refs/heads/main/index.html)** und die gespeicherte Datei in einem aktuellen Browser mit WebGL 2 öffnen. Alle 18 Bahnen, die Naturmodelle, sechs Musikstücke und der Blood-Kern sind enthalten. Das Spiel benötigt nach dem Download keine Verbindung. Die erste Runde beginnt an der Kleinen Bucht. Ein Klick auf den Lochnamen oben links öffnet die Bahnauswahl.
 
 | Aktion | Eingabe |
 | --- | --- |
@@ -56,9 +56,11 @@ Wähle die Stärke der Böen von 0 bis 45 %. Der Wert beim Zielen ist der Grundw
 
 Ein Klick oder Tastendruck aktiviert die Tonwiedergabe im Browser. Das Lautsprechersymbol öffnet vier getrennte Regler für Wind, Hintergrund (Meer, Möwen und Tiere), Musik und Spielgeräusche (Schläger, Ball und Treffer). **Stumm** schaltet alles zusammen aus und erhält die eingestellten Pegel. Die gleichen Regler findest du unter **Einstellungen → Klang**. Unter **Hilfen** lassen sich kurze Klanghinweise einblenden.
 
+Die [Musik der Runde](public/music) besteht aus zwei Versionen von **Sunny Green**, **Intimo Jazz** und drei Versionen von **Ombre d’Estate**. Die [Titelliste](src/game/music.json) ordnet die sechs bereitgestellten Aufnahmen ihren Dateien zu. Im Online-Build wird jeweils nur das aktuelle Stück geladen. Der HTML-Download enthält die gesamte Musik.
+
 Der **Musikregler** startet bei 20 % und merkt sich Änderungen. Über das Ordnersymbol im Mixer wählst du eigene MP3s für die laufende Sitzung. Sie bleiben auf deinem Gerät. Beim Start einer Runde und nach Liedende spielt ein zufälliger Titel. Jedes Stück kommt einmal dran, bevor sich die Liste neu mischt. Beim Wechsel zur nächsten Bahn läuft das aktuelle Stück weiter. Der Pfeil springt zum nächsten Lied.
 
-Der Wind folgt der Bahn und der Blickrichtung, die Brandung der Entfernung zum Meer. Die Umgebung tritt vor dem Treffer zurück. Holz, Eisen, Wedges und Putter haben eigene Anschläge. Der Ball pfeift abhängig vom Tempo und trifft hörbar auf Sand, Fels, Baum, Gras oder Wasser. Die musikalischen Akzente wechseln im Laufe des Inseltags. Alle fünf Aufnahmen sind mit Sound für Marea entstanden und in der HTML-Datei enthalten.
+Der Wind folgt der Bahn und der Blickrichtung, die Brandung der Entfernung zum Meer. Die Umgebung tritt vor dem Treffer zurück. Holz, Eisen, Wedges und Putter haben eigene Anschläge. Der Ball pfeift abhängig vom Tempo und trifft hörbar auf Sand, Fels, Baum, Gras oder Wasser. Die fünf Klangdateien für Effekte, Umgebung und die Ersatzmusik bei fehlender MP3-Wiedergabe sind mit Sound für Marea entstanden.
 
 ### Optionale Sprachproben
 
@@ -73,7 +75,7 @@ Lokal kann `node --env-file=.env.local scripts/voice.mjs check` eine git-ignorie
 
 ## Entwicklung
 
-Node ab 22.12 genügt. Die Quelldatei `app.html` verwendet Vite. Der portable Einstieg `index.html` wird von `npm run build` erzeugt und kann mit `npm run test:file` in Chromium geprüft werden.
+Node ab 22.12 genügt. Die Quelldatei `app.html` verwendet Vite. Der portable Einstieg `index.html` wird von `npm run build` erzeugt und kann mit `npm run test:file` in Chromium geprüft werden. Der Ordner `dist/online/` enthält die schlankere Webversion mit separat ladbaren Titeln.
 
 ```sh
 npm ci
