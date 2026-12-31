@@ -18,10 +18,12 @@ export function stance(e:Engine,h:Hole,p:Point,aim:number,putting:boolean,aspect
   const away=Math.hypot(p.x,p.z-h.length)
   const portrait=clamp((1.12-aspect)*1.55,0,1)
   const close=1-clamp(away/12,0,1)
-  const back=putting?lerp(4.04,3.24,close):5.65+portrait*1.35
-  const height=putting?lerp(1.72,1.45,close):2.12+portrait*.41
+  const narrow=smooth(1/aspect,1.31,2.4)
+  const back=putting?lerp(4.04,3.24,close)+narrow*2.35:5.65+portrait*1.35+narrow*3.47
+  const height=putting?lerp(1.72,1.45,close)+narrow*.42:2.12+portrait*.41+narrow*.34
   const from=base.clone().addScaledVector(f,-back).addScaledVector(up,height)
   const to=base.clone().addScaledVector(f,putting?1.13:0).addScaledVector(up,putting?.58:1.48)
+  to.addScaledVector(v(f.z,0,-f.x),(putting?-.22:.50)*narrow)
   for(let i=1;i<=5;i++){
     const q=base.clone().lerp(from,i*.2)
     const need=(e.land(h.n,q.x,q.z).y-base.y+.22)/(i*.2)
@@ -115,7 +117,8 @@ export function chase(e:Engine,h:Hole,shot:Shot,swing:Swing,time:number,aspect:n
   const half=fov*rad*.5
   const horiz=Math.atan(Math.tan(half)*aspect)
   const look=clamp(yawGap,-horiz*1.49,horiz*1.49)*.488*smooth(toPin.dot(f),0,1.2)
-  const yaw=aim+attach*wrap(ballYaw+look-aim)
+  const initialAim=Math.atan2(address.to.x-address.from.x,address.to.z-address.from.z)
+  const yaw=initialAim+attach*wrap(ballYaw+look-initialAim)
   const depth=(d:Vector3)=>Math.max(.04,d.x*Math.sin(yaw)+d.z*Math.cos(yaw))
   const ballPitch=Math.atan2(-toBall.y,depth(toBall))
   const holePitch=Math.atan2(-toPin.y,depth(toPin))

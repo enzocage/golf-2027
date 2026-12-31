@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Repeat2, Bird, ChevronLeft, ChevronRight, Flag, Menu, Mouse, Navigation, Target, Wind, X, Crosshair, SlidersHorizontal, Footprints, RotateCcw, Settings2, CircleHelp, Leaf, Map, ArrowUpRight, ArrowDownRight } from 'lucide'
+import { Repeat2, Hand, Focus, Bird, ChevronLeft, ChevronRight, Flag, Menu, Mouse, Navigation, Target, Wind, X, Crosshair, SlidersHorizontal, Footprints, RotateCcw, Settings2, CircleHelp, Leaf, Map, ArrowUpRight, ArrowDownRight } from 'lucide'
 import { type Engine, type Point, type Swing, type Shot, PUTTER } from '../engine'
 import type { Specimen } from '../nature/models'
 import { Island, origin, address } from '../world/island'
@@ -8,6 +8,7 @@ import { clock, el, icon, fmt, distance, pad, save, score } from '../ui/elements
 import { clubs, lies, names, holes, total } from './course'
 import { follow, approach } from './camera'
 import { ShotArt } from './effects'
+import { Gestures } from './gestures'
 import { Replay } from './replay'
 import type { ReplayData } from './director'
 import { Controller } from './pad'
@@ -42,6 +43,13 @@ function hud() {
       <button id="menu" class="round" aria-label="Menü und Hilfe">${icon(Menu,22)}</button>
     </div>
     <div id="pin"></div>
+    <div class="touch-info">
+      <button class="pill" id="touch-club" aria-label="Schläger und Flugkurve"></button>
+    </div>
+    <div id="touch-tools" class="paper" hidden></div>
+    <button id="swipe-note" class="pill" hidden>${icon(Hand,16)}Seitlich zielen · Zurück & vor</button>
+    <button id="view-reset" class="pill" hidden>${icon(Focus,16)}Kamera zurück</button>
+    <div id="gesture" class="state-tag" hidden></div>
     ${mixer()}
     <div id="acoustic" class="state-tag" hidden></div>
     <div id="forecast" class="state-tag" hidden></div>
@@ -90,6 +98,7 @@ export class Round {
   survey=new Survey()
   art:ShotArt
   pad=new Controller()
+  gestures=new Gestures(this)
   stickPower=-1
   stageStart=0
   detail=new Detail()
@@ -132,6 +141,7 @@ export class Round {
   get remaining(){return Math.hypot(this.point.x,this.point.z-this.h.length)}
 
   setup() {
+    this.gestures.reset()
     this.s.weatherAt(0)
     sound.aim()
     syncAudio()
@@ -170,6 +180,7 @@ export class Round {
     if(this.putt&&!this.art.flow.length)this.art.contour(this.point)
     const advice=preferences.recommendation?' · '+fmt(s.power*100)+' %':''
     el('club').innerHTML='<strong>'+clubs[s.club]+'</strong><span>'+(this.putt?s.range:this.e.carries[s.club])+' m'+advice+'</span>'
+    el('touch-club').textContent=clubs[s.club]+' · '+(this.putt?s.range:this.e.carries[s.club])+' m'+advice
     const form=s.curve<0?'Draw':s.curve>0?'Fade':'Gerade'
     el('shape').hidden=this.putt
     el('shape').innerHTML=icon(SlidersHorizontal,16)+form+(s.loft===0?'':s.loft>0?' · Hoch':' · Flach')
@@ -207,6 +218,7 @@ export class Round {
   scan(){
     if(this.phase!=='ready'||this.drag)return
     el('spin').hidden=true
+    this.gestures.resetView()
     this.survey.toggle(clock())
     sound.survey()
     el('ui').toggleAttribute('data-bird',this.survey.wanted)
@@ -234,6 +246,8 @@ export class Round {
   }
   resize(){
     this.detail.apply(this.renderer,this.replay?.s??this.s)
+    this.gestures.layout()
+    if(this.panel.open)this.s.draw(this.renderer,clock())
   }
   change(n:number,newGame=true){
     this.panel.close()
@@ -274,6 +288,7 @@ export class Round {
     on('replay',()=>this.watch())
     on('wind',()=>this.conditions())
     bindAudio(this.controller.signal)
+    this.gestures.bind(this.controller.signal)
     on('bird',()=>this.scan())
     on('shape',()=>this.spin())
     on('longer',()=>this.club(-1))
@@ -324,7 +339,7 @@ export class Round {
       else this.club(Math.sign(ev.deltaY))
     },options)
     canvas.addEventListener('pointerdown',ev=>{
-      if(ev.button!==0||this.drag||this.panel.open)return
+      if(ev.pointerType==='touch'||preferences.touch==='gestures'||ev.button!==0||this.drag||this.panel.open)return
       if(this.phase!=='ready'){if(preferences.turn==='tap')this.press();return}
       if(!el('spin').hidden){el('spin').hidden=true;return}
       if(this.survey.wanted){
@@ -337,6 +352,7 @@ export class Round {
       this.drag={x:ev.clientX,y:ev.clientY,id:ev.pointerId,peak:0,turned:clock(),len:clamp(innerHeight*.235,66,182)}
     },options)
     canvas.addEventListener('pointermove',ev=>{
+      if(ev.pointerType==='touch'||preferences.touch==='gestures')return
       const d=this.drag
       if(!d||d.id!==ev.pointerId)return
       const k=(ev.clientY-d.y)/d.len
@@ -356,6 +372,7 @@ export class Round {
       }
     },options)
     canvas.addEventListener('lostpointercapture',ev=>{
+      if(ev.pointerType==='touch'||preferences.touch==='gestures')return
       if(ev.pointerId===this.drag?.id) {
         this.drag=undefined
         if(this.phase==='power')this.setup()
@@ -367,6 +384,7 @@ export class Round {
     })
   }
   press() {
+    this.gestures.resetView()
     if(this.drag||this.panel.open||this.phase==='flight'||this.phase==='result')return
     if(this.survey.wanted){this.scan();return}
     if(this.stickPower>=0)return
@@ -404,6 +422,7 @@ export class Round {
     this.drag=undefined
     this.aimHold=0
     this.phase='flight'
+    this.gestures.resetView(true)
     this.struck=false
     el('replay').hidden=true
     sound.downswing(swing,Math.abs(swing.timing)<.03?.24:.19)
@@ -474,6 +493,7 @@ export class Round {
     const island=film.n===this.h.n?this.s:new Island(this.e,film.n,this.catalog)
     const art=island===this.s?this.art:new ShotArt(island)
     const at=clock()
+    this.gestures.cancel()
     this.replay=new Replay(island,art,film,this.renderer.domElement,()=>{
       this.replay=undefined
       if(island!==this.s)island.dispose()
@@ -495,6 +515,7 @@ export class Round {
   }
   open(title:string,html:string,closable=true){
     if(!this.panel.open)this.pausedAt=clock()
+    this.gestures.cancel()
     this.aimHold=0
     this.panel.innerHTML='<header><h2>'+title+'</h2>'+(closable?'<button class="round" id="close" aria-label="Schließen">'+icon(X)+'</button>':'')+'</header>'+html
     if(closable)el('close').onclick=()=>this.close()
@@ -521,7 +542,7 @@ export class Round {
       sound.volume()
       syncAudio()
       if(this.phase==='ready')this.redraw()
-      if(key==='quality'||key==='reducedMotion')this.resize()
+      if(key==='quality'||key==='reducedMotion'||key==='turn'||key==='touch'||key==='tutorials')this.resize()
     })
     if(el('climate'))el('climate').onclick=()=>this.conditions()
     el('help').onclick=()=>this.help()
@@ -575,6 +596,7 @@ export class Round {
           sound.strike(this.swing,this.e.land(this.h.n,this.point.x,this.point.z).lie)
         }
         const ball=follow(s,shot,this.swing,time,preferences.reducedMotion)
+        this.gestures.animate(now,dt)
         sound.flightFrame(shot,time,this.putt)
         this.art.flight(shot,time,this.swing,(kind,lie,speed)=>sound.event(kind,lie,speed))
         this.pin(Math.hypot(ball.x,ball.z-this.h.length))
@@ -605,6 +627,7 @@ export class Round {
       s.address(this.point,this.swing.aim,now,{...address,club:this.swing.club,putt:this.putt,back})
       const {from,to,base}=approach(s,this.point,this.swing.aim,this.putt,back)
       this.survey.frame(s,this.point,this.swing.aim,now,from,to,base)
+      this.gestures.animate(now,dt)
       if(this.putt)this.art.green(now)
       else this.art.grid.visible=false
       if(this.preview)this.art.guide(this.preview,this.swing,this.survey.progress,this.phase==='ready'?1:.27)

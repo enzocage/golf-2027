@@ -13,6 +13,7 @@
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "test:file": "node scripts/check-file.mjs",
     "thumbnails": "node scripts/thumbnails.mjs",
+    "test:touch": "node scripts/touch-test.mjs",
     "test:play": "node scripts/play-test.mjs",
     "test:studio": "node scripts/studio-test.mjs",
     "test:audio": "node scripts/audio-test.mjs"

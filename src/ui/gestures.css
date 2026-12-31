@@ -1,0 +1,52 @@
+#island{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none}
+.touch-info{display:none}
+#ui[data-touch] .touch-info{display:flex;position:absolute;bottom:max(var(--edge),env(safe-area-inset-bottom));left:50%;transform:translateX(-50%)}
+#ui[data-touch] :is(#shape,.steer,.club-set,#hint),#ui[data-touch]:not([data-tap]) .toolbar,#ui[data-touch][data-shot] :is(.touch-info,#swipe-note,#touch-tools){display:none}
+#ui[data-touch][data-tap] .toolbar{justify-content:flex-end}
+#ui[data-touch][data-tap] .touch-info{left:var(--edge);transform:none}
+#ui[data-touch][data-bird] #bird{display:flex}
+#ui[data-touch] .corner.right{display:flex;align-items:flex-start;gap:6px;max-width:60vw}
+#ui[data-touch] .corner.right .round{width:41px;height:41px}
+#ui[data-touch] :is(.corner,.toolbar){left:max(env(safe-area-inset-left),var(--edge));top:max(env(safe-area-inset-top),var(--edge))}
+#ui[data-touch] .corner.right{left:auto;right:max(env(safe-area-inset-right),var(--edge))}
+#ui[data-touch] .toolbar{top:auto;bottom:max(env(safe-area-inset-bottom),var(--edge))}
+#ui[data-touch] .wind{height:41px}
+#ui[data-touch] #shape{bottom:calc(65px + env(safe-area-inset-bottom))}
+#ui[data-touch] #spin{bottom:calc(59px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:4}
+#ui[data-touch] #meter{bottom:max(66px,calc(52px + env(safe-area-inset-bottom)));right:50%;transform:translateX(50%);width:min(79vw,288px)}
+#ui[data-touch] .hud:has(#lift:not([hidden])) #meter{display:none}
+#ui[data-touch][data-bird] #forecast{top:auto;bottom:max(72px,calc(56px + env(safe-area-inset-bottom)))}
+#touch-club,#view-reset,#swipe-note{font-size:.85rem;box-shadow:none;background:#fff9eaea;white-space:nowrap;min-height:39px}
+#touch-club{gap:8px;display:flex;padding-inline:16px}
+#touch-club::after{content:'';border:solid var(--jade);width:6px;height:6px;border-width:2px 2px 0 0;transform:rotate(-45deg) translateY(2px);margin-left:3px}
+#view-reset,#gesture,#swipe-note{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(63px + env(safe-area-inset-bottom));white-space:nowrap}
+#swipe-note,#gesture{background:#2e3a5cd9;color:var(--paper);font-weight:620;font-size:.81rem;padding:4px 13px}
+ #gesture{bottom:15%;font-weight:800;pointer-events:none}
+#touch-tools{position:absolute;bottom:calc(63px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:4;pointer-events:auto;padding:12px;width:min(94vw,422px);max-height:calc(100dvh - 74px);overflow:auto}
+#touch-tools div{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+#touch-tools button{border-radius:14px;font-size:.82rem;padding:10px 5px;background:#e6edde;min-height:42px}
+#touch-tools button[aria-pressed=true]{background:var(--gold)}
+#touch-tools footer{display:flex;margin-top:8px;justify-content:space-between}
+#touch-tools footer button{background:transparent;color:var(--jade)}
+@media(max-width:680px){
+ #ui[data-touch] .corner.right{display:grid;grid-template-columns:repeat(3,41px);gap:3px}
+ #ui[data-touch] #music-box{top:max(calc(97px + env(safe-area-inset-top)),100px);max-height:calc(100dvh - 112px - env(safe-area-inset-top))}
+ #ui[data-touch] .wind{height:38px;min-width:100px}
+ #ui[data-touch] #replay{margin-top:5px}
+}
+@media(max-width:370px){
+ #ui[data-touch] .hole-card{max-width:152px;padding:7px;gap:6px}
+ #ui[data-touch] .hole-card h2{font-size:.99rem}
+ #ui[data-touch] .hole-card small{font-size:.71rem}
+ #ui[data-touch] .disc{font-size:1.04rem;width:32px;height:32px;flex-shrink:0}
+ #ui[data-touch] .corner.right{grid-template-columns:repeat(3,38px)}
+ #ui[data-touch] .corner.right .round{width:37px;height:37px}
+ #ui[data-touch][data-tap] #touch-club{font-size:.72rem;padding-inline:8px}
+}
+@media(max-height:500px){
+ #ui[data-touch] #music-box{top:8px;max-height:calc(100dvh - 16px)}
+ #ui[data-touch] .touch-info{left:max(env(safe-area-inset-left),var(--edge));transform:none}
+ #ui[data-touch] #touch-club{min-height:36px;font-size:.78rem}
+ #ui[data-touch] #swipe-note,#ui[data-touch] #view-reset{bottom:var(--edge);left:auto;transform:none;right:max(env(safe-area-inset-right),var(--edge))}
+ #ui[data-touch] #touch-tools{left:max(env(safe-area-inset-left),var(--edge));transform:none;bottom:52px;max-height:calc(100dvh - 58px)}
+}

@@ -22,6 +22,7 @@ export function settings(panel:HTMLDialogElement,done:()=>void,change:(key:strin
       `<button data-tab="${k}" aria-pressed="${tab===k}">${icon(node as typeof Flag,17)}${name}</button>`).join('')}</div>
       <div class="option-set">${game?[
         select('turn','Schwung',{'both':'Geste & 3×','tap':'Nur Drei-Klick','drag':'Nur Geste'}),
+        select('touch','Touch-Ansicht',{'auto':'Automatisch','gestures':'Gesten','buttons':'Mit Tasten'}),
         select('pace','Drei-Klick-Tempo',{'1':'Normal','0.78':'Entspannt','0.56':'Langsam'}),
         select('stick','Schwung-Stick',{'right':'Rechts','left':'Links'}),
         select('quality','Grafik',{'auto':'Automatisch','full':'Hoch','mid':'Ausgewogen','light':'Sparsam'}),
@@ -50,7 +51,8 @@ export function settings(panel:HTMLDialogElement,done:()=>void,change:(key:strin
 
 export function instructions(){
   const item=(iconNode:typeof Flag,title:string,text:string)=>`<div class="explain"><div>${icon(iconNode,22)}</div><p><b>${title}</b><br/>${text}</p></div>`
-  return item(Navigation2,'Zielen','A / D oder links und rechts. Wechsle den Schläger mit W / S oder dem Mausrad. R setzt die Empfehlung zurück.')+
+  return item(MoveVertical,'Touch','Seitlich wischen zielt. Zum Schlagen ziehst du nach unten und durch den Startpunkt zurück. Zwei Finger drehen und zoomen die Kamera. Tippe auf den Schläger für die Auswahl. Doppeltippen öffnet den Möwenblick.')+
+    item(Navigation2,'Zielen','A / D oder links und rechts. Wechsle den Schläger mit W / S oder dem Mausrad. R setzt die Empfehlung zurück.')+
     item(Bird,'Möwenblick','Mit V steigen und landen. Tippe von oben auf die Bahn für Ziel und Kraftvorschlag. Mit dem Mausrad zoomst du.')+
     item(MoveVertical,'Eine Geste','Halte in der Bildmitte gedrückt, ziehe nach unten und schwinge in etwa einer Viertelsekunde gerade durch den Startpunkt zurück. Am Gamepad steuert der rechte Stick den Schwung.')+
     item(Flag,'Oder drei Klicks','Drücke 3× Leertaste, A am Gamepad oder die gelbe Taste. Zuerst startest du, dann wählst du die Kraft. Triff beim dritten Klick die Mitte. Über 100 % halbiert sich das Zeitfenster.')+

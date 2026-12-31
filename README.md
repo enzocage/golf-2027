@@ -28,6 +28,14 @@ Probiere beim ersten Schlag die Drei-Klick-Steuerung aus. Die Zahl beim Schläge
 
 Nach dem Schlag bleibt die Kamera hinter dem Ball. Sie steigt langsam über die Bahn, hält die Fahne im Blick und folgt der Landung bis zum Ausrollen. Für weniger Bewegung gibt es im Menü unter **Einstellungen → Hilfen** die ruhige Kamera.
 
+### Auf dem Handy
+
+- Wische seitlich über die Bahn, um zu zielen. Kleine Bewegungen ändern die Richtung besonders fein.
+- Ziehe einen Finger nach unten und schwinge durch den Ausgangspunkt zurück. Lass vor dem Treffpunkt los, um den Schwung abzubrechen.
+- Drehe die Kamera mit zwei Fingern und ziehe sie zum Zoomen auseinander. Setzt du beim Ausholen den zweiten Finger auf, bricht der Schlag ab. Im Flug und im Replay genügt ein Finger zum Drehen.
+- Doppeltippen öffnet den Möwenblick. Tippe auf die Bahn für einen Vorschlag und mit dem Vogelsymbol zurück zum Ball.
+- Tippe unten auf den Schläger für Schlägerwahl, Flugkurven und die Empfehlung. Unter **Einstellungen → Spiel → Touch-Ansicht** kannst du dauerhaft Tasten einblenden.
+
 ## Wiederholung
 
 ![Mit der Parallelfahrt neben dem Ball über der Kleinen Bucht](docs/screenshots/replay.png)
@@ -111,6 +119,7 @@ npm test
 npm run build
 npm run test:file
 npm run test:play
+npm run test:touch
 npm run test:studio
 npm run test:audio
 ```
