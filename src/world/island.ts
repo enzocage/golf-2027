@@ -13,6 +13,7 @@ import { landmarks, type Animate } from './architecture'
 import { ball, flagstick, cup, teeMarkers, ballRadius } from './equipment'
 import { Golfer, type Motion } from './player'
 import { Caddie } from './goat'
+import { findPasture, idleGoat, type Spot } from './pasture'
 import { clamp, destroy, rad, v, up } from './geometry'
 
 export const address: Motion = { back:0, through:0, look:0, putt:false, club:0 }
@@ -34,6 +35,8 @@ export class Island {
   sun:Sun
   golfer:Golfer
   goat:Caddie
+  private pasture?:Spot
+  private lie={x:NaN,z:NaN}
   stick:ReturnType<typeof flagstick>
   hole=cup()
   golf:ReturnType<typeof ball>
@@ -130,8 +133,12 @@ export class Island {
     this.golfer.update(t,state)
     anchor(this.playerShade,this.e,h,foot.x,foot.z)
     this.golf.peg.visible=ground.lie===Lie.tee && x===0 && z===0
-    const goat=ball.clone().addScaledVector(side,1.94).addScaledVector(forward,.88)
-    this.placeGoat(goat,a,t,0,0)
+    if(!this.pasture||this.lie.x!==x||this.lie.z!==z){
+      this.pasture=findPasture(this.e,h,point)
+      this.lie={x,z}
+    }
+    const goat=idleGoat(this.pasture,t)
+    this.placeGoat(goat,goat.yaw,t,goat.walk,goat.down,goat.graze)
     const gradient=this.e.slope(h.n,x,z)
     this.golfer.root.quaternion.setFromUnitVectors(up,v(-gradient.x,1,-gradient.z).normalize())
       .multiply(new T.Quaternion().setFromAxisAngle(up,a))
@@ -142,10 +149,10 @@ export class Island {
     this.sun.focus(x+forward.x*12,ground.y,z+forward.z*12,40)
   }
 
-  placeGoat(p:T.Vector3,a:number,t:number,walk:number,down:number,graze=0,nudge=0) {
+  placeGoat(p:Point,a:number,t:number,walk:number,down:number,graze=0,nudge=0) {
     const ground=this.e.land(this.h.n,p.x,p.z)
     this.goat.root.position.set(p.x,ground.y,p.z)
-    this.goat.root.rotation.y=a+2.61
+    this.goat.root.rotation.y=a
     this.goat.update(t,this.sun.wind,walk,down,graze,nudge)
     anchor(this.goatShade,this.e,this.h,p.x,p.z)
     this.goat.root.visible=this.goatShade.visible=ground.inland>2.7
