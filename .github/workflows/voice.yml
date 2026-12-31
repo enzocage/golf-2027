@@ -1,0 +1,43 @@
+name: Marea Sprachprobe
+on:
+  workflow_dispatch:
+    inputs:
+      line:
+        description: check prüft das Secret lokal. Ein Text erzeugt eine kostenpflichtige WAV-Probe.
+        required: true
+        default: check
+        type: choice
+        options: [check, bucht, wind, birdie, abend]
+      voice:
+        description: Gemini-Stimme
+        required: true
+        default: Aoede
+        type: choice
+        options: [Aoede, Puck, Kore, Zephyr, Algieba, Umbriel]
+
+permissions:
+  contents: read
+
+jobs:
+  sample:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Gemini 3.8 Flash TTS
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          LINE: ${{ inputs.line }}
+          VOICE: ${{ inputs.voice }}
+        run: node scripts/voice.mjs "$LINE" "$VOICE"
+      - name: WAV für einen Tag bereitstellen
+        if: inputs.line != 'check'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: marea-sprachprobe
+          path: voice-takes/*.wav
+          if-no-files-found: error
+          retention-days: 1

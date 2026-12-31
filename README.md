@@ -31,6 +31,17 @@ Ein Klick oder Tastendruck aktiviert die Tonwiedergabe im Browser. Über das Lau
 
 Der Wind folgt der Bahn und der Blickrichtung, die Brandung der Entfernung zum Meer. Die Umgebung tritt vor dem Treffer zurück. Holz, Eisen, Wedges und Putter haben eigene Anschläge. Der Ball pfeift abhängig vom Tempo und trifft hörbar auf Sand, Fels, Baum, Gras oder Wasser. Die musikalischen Akzente wechseln im Laufe des Inseltags. Alle fünf Aufnahmen sind mit Sound für Marea entstanden und in der HTML-Datei enthalten.
 
+### Optionale Sprachproben
+
+Über [GitHub Actions](https://github.com/enzocage/marea-golf/actions/workflows/voice.yml) kannst du einzelne deutsche Sätze mit [Gemini 3.8 Flash TTS](https://ai.google.dev/gemini-api/docs/speech-generation) ausprobieren. Der Schlüssel bleibt außerhalb des Spiels.
+
+1. In [Google AI Studio](https://aistudio.google.com/apikey) einen Schlüssel für die Gemini API anlegen und die Nutzung auf diese API beschränken.
+2. Unter [New repository secret](https://github.com/enzocage/marea-golf/settings/secrets/actions/new) als `GEMINI_API_KEY` speichern.
+3. Unter **Actions → Marea Sprachprobe → Run workflow** den Branch `main` und zuerst `check` wählen. Das prüft nur das Vorhandensein des Secrets. Die Auswahl von `bucht`, `wind`, `birdie` oder `abend` schickt jeweils einen Satz an Google. Dabei können Kosten entstehen.
+4. Die erzeugte WAV-Datei steht für einen Tag als Artefakt namens `marea-sprachprobe` zum Download bereit. Im öffentlichen Repository können angemeldete Nutzer Artefakte einsehen. Die Textauswahl ist daher auf vier öffentliche Spielzeilen beschränkt.
+
+Lokal kann `node --env-file=.env.local scripts/voice.mjs check` eine git-ignorierte `.env.local` mit der Variablen `GEMINI_API_KEY` prüfen. Für eine lokale Aufnahme ersetzt du `check` durch etwa `wind Aoede`. Die Ausgabe liegt in `voice-takes/`. Keine Geheimnisse mit dem Präfix `VITE_` anlegen.
+
 ## Entwicklung
 
 Node ab 22.12 genügt. Die Quelldatei `app.html` verwendet Vite. Der portable Einstieg `index.html` wird von `npm run build` erzeugt und kann mit `npm run test:file` in Chromium geprüft werden.
