@@ -1,15 +1,17 @@
 import * as T from 'three'
 import { type Engine, type Hole } from '../engine'
+import { shoals } from './islet'
 import { TAU, random } from './geometry'
 import type { Sun } from './sun'
 
 // A small field of signed coastline distances, sampled once from Blood and
 // used solely for shoals and animated foam. It also covers the isolated green.
 export function shoreline(e: Engine,h: Hole) {
-  const width=320, height=Math.ceil(h.length+140)
+  const width=360, height=Math.ceil(h.length+190)
+  const coast=shoals(h.n,h.length)
   const values = new Uint8Array(width*height)
   for (let z=0; z<height; z++) for (let x=0; x<width; x++) {
-    const d=e.land(h.n,x-159.5,z-69.5).inland
+    const d=Math.max(e.land(h.n,x-179.5,z-69.5).inland,coast(x-179.5,z-69.5))
     values[z*width+x] = Math.round(T.MathUtils.clamp((4-d)*6,0,255))
   }
   const map=new T.DataTexture(values,width,height,T.RedFormat)
@@ -131,7 +133,7 @@ export function sea(e: Engine, h: Hole, sun: Sun) {
   const clock={t:sun.clock,breeze:{value:sun.flow},offset:{value:sun.drift},travel:sun.travel}
   const mat = new T.ShaderMaterial({
     uniforms:{
-      ...clock,shore:{value:foam},size:{value:h.length+140},
+      ...clock,shore:{value:foam},size:{value:h.length+190},
       water:{value:pal.sea}, sunDir:{value:pal.sunDir}, sky:{value:pal.horizon},
       gold:{value:pal.part===3 ? 1 : 0},
     },
@@ -163,7 +165,7 @@ export function sea(e: Engine, h: Hole, sun: Sun) {
         vec3 n=normalize(cross(dFdx(p),dFdy(p)));
         if(n.y<0.) n=-n;
         vec2 uv=point.xz;
-        vec2 st=(uv+vec2(160.,70.))/vec2(320.,size);
+        vec2 st=(uv+vec2(180.,70.))/vec2(360.,size);
         float d=texture2D(shore,st).r * 42.5-4.;
         if(any(lessThan(st,vec2(.001)))||any(greaterThan(st,vec2(.999)))) d=42.;
         float dist=distance(cameraPosition,p);

@@ -86,6 +86,12 @@ npm run dev
 
 Die Bilder stammen aus dem WebGL-Renderer des Spiels. Auf Bahn 9 teilen sich Ball und Renderer das Bruchprofil eines zweistöckigen Aquädukts. Flach durch den Bogen oder über die eingestürzten Mauerreste spielen ist beides möglich.
 
+## San Teo
+
+![Alte Kapelle, eingestürzte Laubengänge und der Steg von San Teo](docs/screenshots/san-teo.png)
+
+Auf der kleinen Nachbarinsel führt eine in den Kalkstein geschlagene Treppe am verfallenen Kreuzgang vorbei zu den Gehöften und zur Kapelle. Schau auf Bahn 3 vom Grün aus nach rechts. Die Brandung läuft um die Felssporne bis zum Holzsteg.
+
 ## Naturmodelle
 
 ![Schaumkronen und türkises Flachwasser vor der Möweninsel](docs/screenshots/moeweninsel.png)

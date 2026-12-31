@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { simplify } from './woodland'
+import { islet, villageSite } from './islet'
 import { aqueduct } from './ruin'
 import { Engine, FixtureKind as Kind, type Hole, type Fixture } from '../engine'
 import { Batch, TAU, random, tint, v } from './geometry'
@@ -200,26 +202,24 @@ export function landmarks(world:T.Group,e:Engine,h:Hole,sun:Sun,items:Fixture[])
 
   // A small headland beyond the green. Keep the seaward side of each
   // fairway open, with occasional sailboats to give the water a scale.
-  const side=[2,4,6,7,9,13,15,16,17].includes(n) ? -1 : 1
-  const head=n===3 ? 83 : 103
-  if(![1,6,9,12,16,18].includes(n)){
-    const x=head*side,z=h.length+46
-    harbor.blob(x,-2,z,46,16.5,28,pal.stone,1,.1)
-    harbor.blob(x,9.1,z,34,8.2,23,0x88af61,1,.07)
-    for(let i=0;i<6;i++) {
-      const px=x+side*(i*7.9-20), pz=z+9*Math.sin(i*1.7),y=13-i*.49
-      harbor.blob(px,y-5.3,pz,10,6.1,8.3,pal.stone,1,.05)
-      cottage(harbor,px,y,pz,rng(6,9),rng(6.7,10.1),6.9,terracotta,i%2?blue:jade,false)
-      harbor.blob(px-3.7,y+6,pz+1,1.47,rng(5,10),1.46,0x437b62,1,.25)
-    }
-    harbor.box(x,21,z,4.32,14,4.32,pal.stone)
-    harbor.box(x,26.24,z,1.44,2.34,4.5,blue)
-    harbor.post(x,28,z,3.52,3.44,0,clay,4)
+  const {side,x:head,z:coast,angle,present}=villageSite(n,h.length)
+  if(present){
+    const village=new T.LOD()
+    const detail=islet(n).geometry()
+    const near=new T.Mesh(detail,sun.solid)
+    near.castShadow=near.receiveShadow=true
+    village.addLevel(near,0)
+    village.addLevel(new T.Mesh(simplify(detail,15700),sun.solid),165,.08)
+    village.addLevel(new T.Mesh(simplify(detail,5400),sun.solid),356,.09)
+    village.position.set(head,0,coast)
+    village.rotation.y=angle
+    village.name='San Teo'
+    world.add(village)
   }
   for(let i=0;i<11;i++) {
     const z=rng(22,h.length+116)
     const x=side*rng(67,196)
-    if(e.land(n,x,z).inland>-13)continue
+    if(e.land(n,x,z).inland>-13||present&&Math.hypot((x-head)/56,(z-h.length-46)/43)<1)continue
     harbor.add(sailboat(i%2?blue:jade,i%3?terracotta:gold),v(x,.04,z),rng(-.63,.63),rng(.6,1.36))
   }
   if(masonry.pos.length)world.add(masonry.mesh(sun.solid))

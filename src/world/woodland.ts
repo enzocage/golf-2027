@@ -36,7 +36,7 @@ function painted(s:Specimen){
   return geometry
 }
 
-function simplify(full:T.BufferGeometry,goal:number) {
+export function simplify(full:T.BufferGeometry,goal:number) {
   const pos=full.getAttribute('position')
   if(pos.count<=goal*3.4)return full
   const p=pos.array as Float32Array

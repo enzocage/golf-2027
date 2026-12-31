@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { outcrop } from './islet'
 import { Batch, TAU, random, tint, v } from './geometry'
 import type { Sun } from './sun'
 
@@ -151,8 +152,13 @@ export function coastline(n: number, length: number, sun: Sun) {
     const x=side*rng(126,248), z=rng(-80,length+130)
     const s=rng(3.0,12.0)
     if (Math.abs(x)<Math.abs(60)+92) continue
-    rocks.blob(x,0,z,s*1.63,s,s,stone,0,.08)
-    rocks.blob(x+s,0,z+s,s*.9,s*.63,s*.71,pal.stone,0,.07)
+    outcrop(rocks,rng,x,-1.7,z,s*1.21,s,s,rng(-.36,.52))
+    for(let j=0;j<6;j++){
+      const a=j*1.25,dx=x+Math.sin(a)*s*1.17,dz=z+Math.cos(a)*s*.79
+      const w=s*rng(.21,.56)
+      outcrop(rocks,rng,dx,-.81,dz,w,w*rng(.8,2.2),w*.73,a)
+    }
+    rocks.blob(x+s,0,z+s,s*.42,s*.14,s*.27,stone,1,.12)
   }
   const art=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false})
   const m=group.mesh(art,false,false)
