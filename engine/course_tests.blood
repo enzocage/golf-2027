@@ -1,0 +1,29 @@
+namespace mare
+
+test "par 36 out, 36 home, 6100 metres and dry tees and cups" {
+    let par = 0
+    let distance = 0.0
+    for i in 1..=18u64 {
+        let h = hole(i.to_i32())
+        par += h.par
+        distance += h.length
+        let tee = sample(h, 0.0, 0.0)
+        let green = sample(h, 0.0, h.length)
+        assert tee.lie == TEE && tee.y == h.tee
+        assert green.lie == GREEN && green.y == h.pin
+        assert slope(h, 0.0, h.length).length() < 0.04
+        if i == 9 { assert par == 36 }
+        if i <= 5 { assert h.wind.length() == 0.0 }
+    }
+    assert par == 72
+    assert distance == 6100.0
+}
+
+test "direct and safe routes across the bay are different" {
+    let h = hole(3)
+    assert sample(h, 0.0, 70.0).lie == WATER
+    assert sample(h, route(h, 70.0), 70.0).lie == FAIRWAY
+    assert sample(hole(12), 0.0, 65.0).lie == WATER
+    assert sample(hole(17), 0.0, 140.0).lie == WATER
+    assert sample(hole(18), 0.0, 372.0).lie == WATER
+}

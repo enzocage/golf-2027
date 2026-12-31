@@ -1,0 +1,54 @@
+namespace mare
+
+priv fn play(h: Hole, x: f64, z: f64, s: Swing) -> Outcome {
+    let list = fixtures(h)
+    let trace: Vec<f64> = []
+    simulate(h, list, x, z, s, mut trace.items.slice_mut(0, 0))
+}
+
+test "all eighteen tees produce finite, playable shots" {
+    for i in 1..=18u64 {
+        let h = hole(i.to_i32())
+        let id = if h.par == 3 { 6 } else { 0 }
+        let r = play(h, 0.0, 0.0, Swing { id })
+        assert r.end.is_finite()
+        assert r.steps < 1440 && r.steps > 60
+        assert r.carry > 40.0
+        if r.lie == WATER { assert sample(h, r.drop.x, r.drop.z).lie != WATER }
+    }
+}
+
+test "an underhit tee shot splashes into the cove" {
+    let h = hole(3)
+    let r = play(h, 0.0, 0.0, Swing { id: 9, power: 0.73 })
+    assert r.lie == WATER
+    assert r.end.y == 0.0
+    assert r.drop.z < 35.0
+}
+
+test "one metre putt drops, a racing ball lips out" {
+    let h = hole(1)
+    let p = Swing { id: PUTTER, power: 0.29, putt_range: 4.0 }
+    let soft = play(h, 0.0, h.length - 1.0, p)
+    let fast = play(h, 0.0, h.length - 1.0, Swing { id: PUTTER, power: 0.91 })
+    assert soft.holed
+    assert !fast.holed && fast.lip
+}
+
+test "ideal inputs repeat and intentional side spin changes direction" {
+    let h = hole(1)
+    let left = Swing { id: 0, curve: -1.0 }
+    let a = play(h, 0.0, 0.0, left)
+    let b = play(h, 0.0, 0.0, left)
+    let c = play(h, 0.0, 0.0, Swing { id: 0, curve: 1.0 })
+    assert a.end.x == b.end.x && a.end.z == b.end.z
+    assert a.end.x < -5.0 && c.end.x > 5.0
+}
+
+test "the limestone bank reflects incoming shots and grass dissipates energy" {
+    let v = math.DVec3.new(10.0, 0.0, 20.0)
+    let r = rebound(v, math.DVec3.NEG_X, 0.72, 0.89)
+    assert r.x < 0.0 && r.z > 0.0 && r.length() < v.length()
+    assert friction(SAND) > friction(ROUGH) && friction(ROUGH) > friction(GREEN)
+    assert lie_effect(LAVENDER).0 == 0.70 && lie_effect(FAIRWAY).0 == 1.0
+}

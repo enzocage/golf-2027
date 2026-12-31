@@ -1,0 +1,113 @@
+namespace mare
+
+// Fixed objects inside the playing corridor, shared by renderer and physics.
+priv const CYPRESS: i32 = 1
+priv const OLIVE: i32 = 2
+priv const PINE: i32 = 3
+priv const WALL: i32 = 4
+priv const ARCADE: i32 = 5
+priv const ARCH: i32 = 6
+priv const MILL: i32 = 7
+priv const LIGHT: i32 = 8
+
+@derive(Copy)
+priv struct Fixture {
+    kind: i32
+    x: f64
+    z: f64
+    y: f64
+    height: f64
+    rx: f64
+    rz: f64
+}
+
+priv fn plant(h: Hole, mut list: Vec<Fixture>, kind: i32, x: f64, z: f64, size: f64) {
+    let g = sample(h, x, z)
+    if g.inland < 4.5 || g.lie == SAND || g.lie == GREEN || g.lie == STONE { return }
+    let r = size * match kind { CYPRESS => 0.125, OLIVE => 0.62, _ => 0.37 }
+    list.push(Fixture { kind, x, z, y: g.y, height: size, rx: r, rz: r })
+}
+
+priv fn fixtures(h: Hole) -> Vec<Fixture> {
+    let items: Vec<Fixture> = []
+    let rng = std.rand.seeded(20000 + h.n.to_u64())
+    let tree = match h.n { 4 | 9 | 10 => CYPRESS, 11 | 13 | 15 => PINE, _ => OLIVE }
+    // A group of three and a lone umbrella crown frame the first vista.
+    let side = match h.n { 2 | 4 | 6 | 7 | 9 | 13 | 15 | 16 | 17 => -1.0, _ => 1.0 }
+    plant(h, mut items, CYPRESS, -side * 11.0, 14.0, 9.0)
+    plant(h, mut items, CYPRESS, -side * 14.2, 15.0, 11.0)
+    plant(h, mut items, CYPRESS, -side * 15.4, 12.0, 7.7)
+    plant(h, mut items, OLIVE, side * 13.0, 12.0, 6.7)
+    for i in 0..(h.length / 11.0).to_u64() {
+        let z = 30.0 + i.to_f64() * 10.6
+        if z > h.length + 18.0 { break }
+        let sign = if i % 2 == 0 { -1.0 } else { 1.0 }
+        let x = route(h, z) + sign * (width(h, z) + rng.range_f64(3.0, 16.0))
+        let kind = if i % 5 == 0 { CYPRESS } else { tree }
+        let size = rng.range_f64(5.0, 9.0) * (if kind == OLIVE { 0.87 } else { 1.4 })
+        if h.n == 12 && z > 26.0 { continue }
+        plant(h, mut items, kind, x, z, size)
+        if i % 3 == 0 || h.n == 15 {
+            plant(h, mut items, kind, x + sign * 2.8, z + 4.5, size * 0.81)
+        }
+    }
+    if h.n == 2 {
+        let x = 9.0
+        let z = 223.0
+        items.push(Fixture { kind: WALL, x, z, y: sample(h, x, z).y - 2.0, height: 7.5, rx: 1.2, rz: 44.0 })
+    }
+    if h.n == 4 {
+        for i in 0..13u64 {
+            let z = 75.0 + i.to_f64() * 12.0
+            let x = route(h, z)
+            plant(h, mut items, CYPRESS, x - 11.0, z, 15.0)
+            plant(h, mut items, CYPRESS, x + 11.0, z, 15.0)
+        }
+    }
+    if h.n == 5 || h.n == 15 {
+        for i in 0..11u64 {
+            let z = 107.0 + i.to_f64() * 10.2
+            let x = (0.4 + 0.4 * std.f64.cos(i.to_f64() * 2.8)) * h.bend
+            plant(h, mut items, tree, x, z, if h.n == 5 { 10.0 } else { 17.0 })
+        }
+    }
+    if h.n == 6 || h.n == 16 {
+        let mill = h.n == 6
+        let x = if mill { 53.0 } else { 19.0 }
+        let z = if mill { 205.0 } else { h.length + 14.0 }
+        items.push(Fixture { kind: if mill { MILL } else { LIGHT }, x, z,
+            y: sample(h, x, z).y, height: if mill { 19.0 } else { 25.0 }, rx: 5.0, rz: 5.0 })
+    }
+    if h.n == 9 || h.n == 14 {
+        let aqua = h.n == 9
+        let z = if aqua { 193.0 } else { 139.0 }
+        let mx = if aqua { route(h, z) } else { -19.0 }
+        let step = if aqua { 16.0 } else { 25.0 }
+        let floor = sample(h, mx, z).y - 7.0
+        let count = if aqua { 9u64 } else { 1u64 }
+        for i in 0..count {
+            let x = mx + (i.to_f64() - (count / 2).to_f64()) * step
+            items.push(Fixture { kind: if aqua { ARCADE } else { ARCH }, x, z, y: floor,
+                height: if aqua { 27.0 } else { 29.0 }, rx: step * 0.5, rz: if aqua { 2.2 } else { 4.6 } })
+        }
+    }
+    move items
+}
+
+@export("mare_objects")
+pub fn objects(n: i32, mut out: [f64]) -> i32 {
+    let items = fixtures(hole(n))
+    let i = 0u64
+    for o in items {
+        if i + 7 > out.len() { break }
+        out[i] = o.kind.to_f64()
+        out[i + 1] = o.x
+        out[i + 2] = o.z
+        out[i + 3] = o.y
+        out[i + 4] = o.height
+        out[i + 5] = o.rx
+        out[i + 6] = o.rz
+        i += 7
+    }
+    (i / 7).to_i32()
+}

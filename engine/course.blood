@@ -1,0 +1,263 @@
+namespace mare
+
+// Hole numbers match the physical scorecard, including in the WebAssembly ABI.
+priv struct Hole {
+    n: i32
+    par: i32
+    length: f64
+    bend: f64
+    width: f64
+    tee: f64
+    pin: f64
+    wind: math.DVec3
+}
+
+priv fn layout(n: i32, par: i32, length: f64, bend: f64, width: f64, tee: f64, pin: f64, wx: f64, wz: f64) -> Hole {
+    Hole { n, par, length, bend, width, tee, pin, wind: math.DVec3.new(wx, 0.0, wz) }
+}
+
+priv fn hole(n: i32) -> Hole {
+    //                              bend, half width, tee + pin elevations, cross/tailwind
+    match n {
+        1  => layout(1,  4, 330.0, -13.0, 33.0, 24.0,  7.0,  0.0,  0.0), // Hafen
+        2  => layout(2,  4, 365.0,  34.0, 26.0, 18.0, 10.0,  0.0,  0.0), // Weiße Mauer
+        3  => layout(3,  3, 140.0, -54.0, 20.0, 22.0,  8.0,  0.0,  0.0), // Kleine Bucht
+        4  => layout(4,  5, 480.0,  -9.0, 19.0, 17.0, 11.0,  0.0,  0.0), // Zypressenallee
+        5  => layout(5,  4, 350.0, -40.0, 23.0, 20.0, 13.0,  0.0,  0.0), // Olivenhain
+        6  => layout(6,  4, 390.0,  19.0, 25.0, 19.0, 14.0,  0.0, -6.0), // Windmühle
+        7  => layout(7,  3, 165.0,  22.0, 24.0, 21.0,  6.0, -2.0,  3.0), // Zisterne
+        8  => layout(8,  4, 285.0, -26.0, 22.0, 47.0,  8.0,  1.4,  5.2), // Treppen
+        9  => layout(9,  5, 500.0,  27.0, 23.0, 26.0, 10.0, -3.1,  2.2), // Aquädukt
+        10 => layout(10, 4, 375.0, -36.0, 22.0, 29.0,  8.0,  3.7, -1.5), // Amphitheater
+        11 => layout(11, 4, 405.0, -61.0, 19.0, 42.0, 23.0,  5.8, -3.0), // Klippenweg
+        12 => layout(12, 3, 125.0,   0.0, 18.0, 20.0,  6.0, -6.7,  1.8), // Möweninsel
+        13 => layout(13, 5, 465.0,  28.0, 22.0, 28.0, 11.0, -1.6,  6.5), // Lavendelfeld
+        14 => layout(14, 4, 340.0, -43.0, 21.0, 32.0, 18.0,  6.0, -3.9), // Steinbogen
+        15 => layout(15, 4, 395.0,  41.0, 18.0, 25.0, 14.0, -5.0, -4.1), // Pinienwald
+        16 => layout(16, 3, 180.0,  33.0, 17.0, 31.0, 12.0, -3.4,  2.2), // Leuchtturm
+        17 => layout(17, 4, 300.0,  60.0, 23.0, 29.0,  6.0,  0.8,  2.9), // Lagune
+        _  => layout(18, 5, 510.0, -29.0, 25.0, 28.0,  7.0, -0.5,  0.9), // Heimkehr
+    }
+}
+
+priv fn route(h: Hole, z: f64) -> f64 {
+    let a = std.f64.PI * std.f64.clamp(z / h.length, 0.0, 1.0)
+    let skew = match h.n { 5 | 17 => 0.16, 11 | 14 => -0.14, 18 => -0.47, _ => 0.0 }
+    h.bend * (std.f64.sin(a) + skew * std.f64.sin(2.0 * a))
+}
+
+priv fn width(h: Hole, z: f64) -> f64 {
+    h.width * (1.0 + 0.16 * std.f64.sin(0.046 * z + h.n.to_f64()) - 0.09 * std.f64.cos(0.098 * z))
+}
+
+priv fn green_radius(h: Hole) -> f64 {
+    match h.n { 1 | 2 | 4 => 20.0, 3 | 8 | 18 => 18.0, 7 | 12 | 16 => 14.0, _ => 16.0 }
+}
+
+priv fn green_distance(h: Hole, x: f64, z: f64) -> f64 {
+    let dz = z - h.length
+    let dx = x * 0.97 + 0.19 * dz
+    let depth = if h.n == 12 { dz - 4.0 } else { dz }
+    std.f64.sqrt(dx * dx + depth * depth * 1.15)
+}
+
+priv fn norm2(x: f64, z: f64) -> f64 { std.f64.sqrt(x * x + z * z) }
+
+// Signed metres inland. Long headlands, coves and open water get the same
+// boundary for drawing, wave foam, legal drops, AI scouting and ball contact.
+priv fn coast(h: Hole, x: f64, z: f64, lateral: f64) -> f64 {
+    let phase = h.n.to_f64()
+    let scallop = 4.0 * std.f64.sin(0.085 * z + phase) + 1.6 * std.f64.sin(0.17 * x + 0.22 * z)
+    let side = match h.n { 2 | 4 | 6 | 7 | 9 | 13 | 15 | 16 | 17 => -1.0, _ => 1.0 }
+    let sea_side = side * lateral
+    let shore = h.width + 12.0 + 6.0 * std.f64.cos(0.033 * z) + scallop
+    let edge = std.f64.min(shore - sea_side, 91.0 + sea_side - scallop)
+    let ends = std.f64.min(z + 40.0 + 0.18 * x, h.length + 43.0 - z - 0.11 * x) + scallop
+    let land = std.f64.min(edge, ends)
+    if h.n == 3 || h.n == 16 {
+        land = std.f64.min(land, 28.0 + 0.75 * scallop - sea_side)
+    }
+    if h.n == 7 {
+        let reservoir = norm2((x + 23.0) * 1.25, z - h.length + 11.0) - 16.0
+        land = std.f64.min(land, reservoir)
+    }
+    if h.n == 11 {
+        land = std.f64.min(land, 26.0 + scallop - lateral)
+    }
+    if h.n == 12 {
+        let spit = std.f64.min(land, 28.0 - z + scallop)
+        let island = 25.0 - norm2(x, (z - h.length - 3.0) * 0.92) + 0.55 * scallop
+        return std.f64.max(spit, island)
+    }
+    if h.n == 17 {
+        land = std.f64.min(land, norm2((x + 14.0) * 1.85, z - 140.0) - 98.0 + scallop)
+    }
+    if h.n == 18 {
+        let harbour = norm2((x - 37.0) * 1.55, z - 372.0) - 93.0
+        land = std.f64.min(land, harbour + 0.4 * scallop)
+    }
+    // Leave room to stand at the tee, and a narrow apron around the green.
+    let tee = 25.0 - norm2(x, z)
+    let green = green_radius(h) + 6.0 - norm2(x, z - h.length)
+    std.f64.max(land, std.f64.max(tee, green))
+}
+
+priv const WATER: i32 = 0
+priv const TEE: i32 = 1
+priv const FAIRWAY: i32 = 2
+priv const GREEN: i32 = 3
+priv const ROUGH: i32 = 4
+priv const SAND: i32 = 5
+priv const LAVENDER: i32 = 6
+priv const STONE: i32 = 7
+
+priv fn oval(x: f64, z: f64, rx: f64, rz: f64) -> f64 {
+    let dx = (x + z * 0.27) / rx
+    let dz = z / rz
+    dx * dx + dz * dz
+}
+
+// Each bunker is also a physical depression. A pair guards the green and
+// staggered traps challenge the landing zone on the longer holes.
+priv fn bunkers(h: Hole, x: f64, z: f64, lateral: f64) -> f64 {
+    let r = green_radius(h)
+    let dz = z - h.length
+    let side = if h.n % 2 == 0 { -1.0 } else { 1.0 }
+    let lip = oval(x - side * (r + 2.2), dz + 9.0, 7.8, 8.2)
+    let back = oval(x + side * (r + 1.7), dz - 6.0, 6.1, 11.1)
+    let d = std.f64.min(lip, back)
+    if h.par > 3 && h.n != 1 {
+        d = std.f64.min(d, oval(lateral + side * 0.78 * h.width, z - 197.0 - h.bend * 0.52, 9.0, 15.0))
+        d = std.f64.min(d, oval(lateral - side * h.width, z - 248.0, 8.0, 12.0))
+    }
+    if h.par == 5 {
+        d = std.f64.min(d, oval(lateral - 14.0, dz + 98.0, 13.0, 10.0))
+    }
+    d
+}
+
+@derive(Copy)
+priv struct Ground {
+    y: f64
+    lie: i32
+    inland: f64
+    lateral: f64
+}
+
+// The cup is on a quiet patch, surrounded by subtle breaks. Slopes at the
+// cup stay below static friction, so a good putt can stop on either side.
+priv fn putting(h: Hole, x: f64, z: f64) -> f64 {
+    let a = h.n.to_f64() * 1.77
+    let dz = z - h.length
+    let strength = if h.n == 1 { 0.045 } else { 0.101 }
+    h.pin + strength * (std.f64.sin(0.164 * x + a) - std.f64.sin(a)
+        + 0.75 * std.f64.sin(0.2 * dz) + 0.61 * std.f64.sin(0.17 * x - 0.14 * dz))
+}
+
+priv fn sample(h: Hole, x: f64, z: f64) -> Ground {
+    let lateral = x - route(h, z)
+    let inland = coast(h, x, z, lateral)
+    if inland <= 0.0 {
+        return Ground { y: std.f64.max(-6.0, inland), lie: WATER, inland, lateral }
+    }
+    let g = green_distance(h, x, z) - green_radius(h)
+    if g <= 0.0 {
+        return Ground { y: putting(h, x, z), lie: GREEN, inland, lateral }
+    }
+    let tee_d = norm2(x, z * 0.88)
+    if tee_d <= 5.2 {
+        return Ground { y: h.tee, lie: TEE, inland, lateral }
+    }
+
+    let d = std.f64.abs(lateral)
+    let edge = d - width(h, z)
+    let n = h.n.to_f64()
+    let sand = bunkers(h, x, z, lateral)
+    let lie = if (edge < 0.0 && z > -3.0 && z < h.length) || g < 3.2 || tee_d < 9.0 { FAIRWAY } else { ROUGH }
+    if (edge > 3.0 && std.f64.sin(0.062 * z - 0.11 * x + n) > 0.57)
+        || (h.n == 13 && std.f64.abs(z - 223.0 + x * 0.4) < 14.0) {
+        lie = LAVENDER
+    }
+    if sand < 1.0 && g > 0.5 {
+        lie = SAND
+    }
+    let terraces = h.n == 8
+    let seats = h.n == 10 && g > 5.0 && g < 26.0 && z > h.length - 6.0
+    if seats || (terraces && z > 37.0 && z < 214.0 && std.f64.rem_euclid(z - 39.0, 42.0) < 3.0) {
+        lie = STONE
+    }
+    // A view from a raised tee, then lower folds, banks, and a flat apron.
+    let drop = 0.61 * std.f64.smoothstep(3.0, h.length * 0.34, z)
+        + 0.39 * std.f64.smoothstep(0.0, 0.94 * h.length, z)
+    let y = std.f64.lerp(h.tee, h.pin, drop)
+    y += 0.91 * std.f64.sin(0.039 * z + 0.047 * x + n)
+        + 0.48 * std.f64.sin(0.066 * z - 0.071 * x)
+        + 0.24 * std.f64.sin(0.112 * x + n)
+    if terraces {
+        y = h.tee
+        for i in 0..5u64 {
+            let at = 39.0 + i.to_f64() * 42.0
+            y -= (h.tee - h.pin) * 0.2 * std.f64.smoothstep(at, at + 5.0, z)
+        }
+    }
+    let bank = std.f64.smoothstep(-8.0, 35.0, edge)
+    y += bank * (5.8 + 3.9 * std.f64.sin(0.043 * z + n) + 2.4 * std.f64.cos(0.09 * x - 0.07 * z))
+    if seats {
+        let row = std.f64.floor((g - 5.0) / 3.0)
+        let rise = std.f64.smoothstep(0.0, 0.8, std.f64.rem_euclid(g - 5.0, 3.0))
+        y = h.pin + (row + rise) * 0.95
+    }
+    y = std.f64.lerp(putting(h, x, z), y, std.f64.smoothstep(0.0, 15.0, g))
+    y -= 0.67 * (1.0 - std.f64.smoothstep(0.0, 1.5, sand)) * std.f64.smoothstep(0.0, 3.0, g)
+    y = std.f64.lerp(h.tee, y, std.f64.smoothstep(5.2, 22.0, tee_d))
+    if inland < 3.5 {
+        y *= std.f64.smoothstep(0.0, 3.5, inland)
+        lie = STONE
+    }
+    Ground { y, lie, inland, lateral }
+}
+
+priv fn slope(h: Hole, x: f64, z: f64) -> math.DVec3 {
+    let dx = sample(h, x + 0.1, z).y - sample(h, x - 0.1, z).y
+    let dz = sample(h, x, z + 0.1).y - sample(h, x, z - 0.1).y
+    math.DVec3.new(5.0 * dx, 0.0, 5.0 * dz)
+}
+
+@export("mare_hole")
+pub fn describe(n: i32, mut out: [f64]) {
+    if out.len() < 9 { return }
+    let h = hole(n)
+    out[0] = h.par.to_f64()
+    out[1] = h.length
+    out[2] = h.tee
+    out[3] = h.pin
+    out[4] = h.wind.x
+    out[5] = h.wind.z
+    out[6] = h.bend
+    out[7] = h.width
+    out[8] = green_radius(h)
+}
+
+@export("mare_land")
+pub fn terrain(n: i32, x: f64, z: f64, mut out: [f64]) {
+    if out.len() < 4 { return }
+    let g = sample(hole(n), x, z)
+    out[0] = g.y
+    out[1] = g.lie.to_f64()
+    out[2] = g.inland
+    out[3] = g.lateral
+}
+
+@export("mare_route")
+pub fn center(n: i32, z: f64) -> f64 { route(hole(n), z) }
+
+@export("mare_width")
+pub fn half_width(n: i32, z: f64) -> f64 { width(hole(n), z) }
+
+@export("mare_slope")
+pub fn gradient(n: i32, x: f64, z: f64, mut out: [f64]) {
+    if out.len() < 2 { return }
+    let s = slope(hole(n), x, z)
+    out[0] = s.x
+    out[1] = s.z
+}

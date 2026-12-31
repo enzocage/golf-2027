@@ -13,3 +13,7 @@ npm run check:engine
 npm run engine
 npm test
 ```
+
+## Zweiter Meilenstein · Der Platz
+
+Alle 18 Bahnen liegen in [engine/course.blood](engine/course.blood). Zweimal Par 36, zusammen 6.100 Meter. [engine/play.blood](engine/play.blood) berechnet die komplette Spur eines Schlags einschließlich Wind, Boden, Hindernissen, Ausrollen, Wasserkontakt und Lochrand. Der typisierte [Browser-Adapter](src/engine.ts) liest diese Daten aus dem mitgelieferten WebAssembly-Modul. Die Tests laufen mit Node ab 22.12 und `npm ci`.

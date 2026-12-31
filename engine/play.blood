@@ -1,0 +1,253 @@
+namespace mare
+
+priv const FRAME: u64 = 6
+priv const HEADER: u64 = 16
+priv const CUP: f64 = 0.095
+priv const EVENT_BOUNCE: i32 = 1
+priv const EVENT_TREE: i32 = 2
+priv const EVENT_WALL: i32 = 3
+priv const EVENT_LIP: i32 = 4
+priv const EVENT_WATER: i32 = 5
+priv const EVENT_CUP: i32 = 6
+
+priv struct Outcome {
+    end: math.DVec3
+    drop: math.DVec3
+    lie: i32
+    holed: bool = false
+    lip: bool = false
+    contact: i32 = 0
+    carry: f64 = 0.0
+    peak: f64 = 0.0
+    air: f64 = 0.0
+    steps: u64 = 0
+}
+
+priv fn lie_effect(lie: i32) -> (f64, f64) {
+    match lie {
+        ROUGH => (0.85, 1.6),
+        LAVENDER => (0.70, 2.0),
+        SAND => (0.75, 1.8),
+        _ => (1.0, 1.0),
+    }
+}
+
+priv fn friction(lie: i32) -> f64 {
+    match lie {
+        GREEN => GREEN_DRAG,
+        TEE | FAIRWAY => 1.87,
+        ROUGH => 3.95,
+        LAVENDER => 5.8,
+        SAND => 8.3,
+        _ => 1.45,
+    }
+}
+
+// Reflect the normal component, dissipate kinetic energy on contact.
+priv fn rebound(v: math.DVec3, normal: math.DVec3, restitution: f64, grip: f64) -> math.DVec3 {
+    let toward = v.dot(normal)
+    if toward >= 0.0 { return v }
+    v.scale(grip).sub(normal.scale((grip + restitution) * toward))
+}
+
+priv fn collide(mut b: Ball, prev: math.DVec3, objects: [Fixture]) -> i32 {
+    for o in objects {
+        let dz = b.p.z - o.z
+        if std.f64.abs(dz) > o.rz { continue }
+        let dx = b.p.x - o.x
+        let up = b.p.y - o.y
+        if std.f64.abs(dx) > o.rx || up < -0.5 || up > o.height { continue }
+        if o.kind <= PINE || o.kind == MILL || o.kind == LIGHT {
+            let tree = o.kind <= PINE
+            let crown = tree && up > o.height * (if o.kind == CYPRESS { 0.13 } else { 0.42 })
+            let radius = if crown {
+                o.rx * std.f64.min(1.0, 3.1 * (1.0 - up / o.height) + 0.23)
+            } else if tree { 0.052 * o.height } else { o.rx * (1.0 - 0.34 * up / o.height) }
+            if dx * dx + dz * dz > radius * radius { continue }
+            let normal = math.DVec3.new(prev.x - o.x, 0.0, prev.z - o.z).normalize_or_zero()
+            if b.v.dot(normal) >= 0.0 { continue }
+            b.v = rebound(b.v, normal, if crown { 0.17 } else { 0.58 }, if crown { 0.28 } else { 0.77 })
+            b.p = prev
+            b.spin = b.spin.scale(0.3)
+            return if tree { EVENT_TREE } else { EVENT_WALL }
+        }
+        let arch = o.kind == ARCADE || o.kind == ARCH
+        if arch {
+            let r = o.rx * 0.79
+            let spring = o.height - 3.4 - r
+            if std.f64.abs(dx) < r && up < spring + std.f64.sqrt(r * r - dx * dx) { continue }
+        }
+        let normal = if prev.y > o.y + o.height {
+            math.DVec3.Y
+        } else if std.f64.abs(prev.z - o.z) > o.rz {
+            math.DVec3.Z.scale(std.f64.signum(prev.z - o.z))
+        } else if arch && std.f64.abs(prev.x - o.x) < o.rx * 0.79 {
+            math.DVec3.X.scale(-std.f64.signum(dx))
+        } else {
+            math.DVec3.X.scale(std.f64.signum(dx))
+        }
+        if b.v.dot(normal) >= 0.0 { continue }
+        b.v = rebound(b.v, normal, 0.72, 0.89)
+        b.p = prev
+        b.spin = b.spin.scale(0.55)
+        return EVENT_WALL
+    }
+    0
+}
+
+priv fn record(mut trace: [f64], i: u64, b: Ball, event: i32, lie: i32) {
+    let k = HEADER + i * FRAME
+    if k + FRAME > trace.len() { return }
+    trace[k] = b.p.x
+    trace[k + 1] = b.p.y
+    trace[k + 2] = b.p.z
+    trace[k + 3] = b.v.length()
+    trace[k + 4] = event.to_f64()
+    trace[k + 5] = lie.to_f64()
+}
+
+// Integrate rolling resistance over the *partial* final step as well. This
+// makes a 20 cm tap-in obey the same power scale as a 20 m lag putt.
+priv fn roll(h: Hole, mut b: Ball, g: Ground) -> bool {
+    let grad = slope(h, b.p.x, b.p.z)
+    let gravity = grad.scale(-7.007 / (1.0 + grad.length_sq()))
+    let v = b.v.add(gravity.scale(DT))
+    let speed = v.length()
+    let drag = friction(g.lie)
+    let after = std.f64.max(0.0, speed - drag * DT)
+    let dt = std.f64.min(DT, speed / drag)
+    if speed < 0.00001 { return true }
+    b.p = b.p.add(v.scale((speed + after) * 0.5 * dt / speed))
+    b.v = v.scale(after / speed)
+    after == 0.0
+}
+
+priv fn bounce(h: Hole, mut b: Ball, g: Ground, id: i32, first: bool) -> bool {
+    let grad = slope(h, b.p.x, b.p.z)
+    let normal = math.DVec3.Y.sub(grad).normalize_or_zero()
+    let coef = match g.lie { STONE => 0.69, SAND => 0.04, LAVENDER => 0.09, ROUGH => 0.24, GREEN => 0.12, _ => 0.19 }
+    let grip = match g.lie { STONE => 0.88, SAND => 0.06, LAVENDER => 0.14, ROUGH => 0.28, GREEN => 0.22, _ => 0.32 }
+    let check = if first { 1.0 - 0.052 * id.to_f64() } else { 1.0 }
+    let speed = b.v.length()
+    b.v = rebound(b.v, normal, coef, if first && g.lie != STONE { grip * check } else { 0.84 })
+    b.spin = b.spin.scale(0.36)
+    // An energetic rock strike can rebound. A soft shot settles on the slope.
+    let stop = b.v.y < 0.96 || speed < 2.2
+    if stop { b.v.y = 0.0 }
+    stop
+}
+
+priv fn cup(h: Hole, mut b: Ball, prev: math.DVec3, mut result: Outcome) -> i32 {
+    // Swept closest point avoids skipping the cup between ticks.
+    if std.f64.abs(b.p.z - h.length) > 0.8 || std.f64.abs(b.p.x) > 0.8 { return 0 }
+    let dp = math.DVec3.new(b.p.x - prev.x, 0.0, b.p.z - prev.z)
+    let from = math.DVec3.new(prev.x, 0.0, prev.z - h.length)
+    let t = std.f64.clamp(-from.dot(dp) / std.f64.max(0.00000001, dp.length_sq()), 0.0, 1.0)
+    let nearest = from.add(dp.scale(t))
+    let d = nearest.length()
+    if d > 0.14 { return 0 }
+    let speed = b.v.length()
+    if d < CUP && speed < 0.64 + 1.25 * std.f64.sqrt(1.0 - d * d / (CUP * CUP)) {
+        result.holed = true
+        b.p = math.DVec3.new(0.0, h.pin, h.length)
+        b.v = math.DVec3.ZERO
+        return EVENT_CUP
+    }
+    // Wait for the closest approach before deflecting the ball. A slow
+    // putt can take several ticks to travel from the lip into the cup.
+    if !result.lip && d < 0.132 && from.dot(dp) < 0.0 && t < 1.0 {
+        result.lip = true
+        let sign = if from.z * b.v.x - from.x * b.v.z > 0.0 { 1.0 } else { -1.0 }
+        let bend = std.f64.clamp(1.6 / std.f64.max(speed, 0.1), 0.15, 0.93)
+        let side = math.DVec3.new(b.v.z, 0.0, -b.v.x)
+        b.v = b.v.scale(1.0 - bend).add(side.scale(sign * bend * 0.82))
+        return EVENT_LIP
+    }
+    0
+}
+
+priv fn simulate(h: Hole, objects: [Fixture], x: f64, z: f64, s: Swing, mut trace: [f64]) -> Outcome {
+    let g = sample(h, x, z)
+    let start = math.DVec3.new(x, g.y, z)
+    let effect = lie_effect(g.lie)
+    let b = launch(start, s, effect.0, effect.1)
+    let res = Outcome { end: start, drop: start, lie: g.lie }
+    let rolling = s.id == PUTTER
+    let first = !rolling
+    record(mut trace, 0, b, 0, g.lie)
+    for i in 1..=1440u64 {
+        let prev = b.p
+        let stopped = false
+        if rolling {
+            stopped = roll(h, mut b, g)
+        } else {
+            fly(mut b, h.wind, b.p.y - start.y)
+        }
+        let event = collide(mut b, prev, objects)
+        if event != 0 { res.contact = event }
+        g = sample(h, b.p.x, b.p.z)
+        let floor = std.f64.max(0.0, g.y)
+        res.peak = std.f64.max(res.peak, b.p.y - start.y)
+        if rolling || b.p.y <= floor {
+            if first {
+                first = false
+                res.air = i.to_f64() * DT
+                res.carry = norm2(b.p.x - x, b.p.z - z)
+            }
+            b.p.y = floor
+            if g.lie == WATER {
+                event = EVENT_WATER
+                stopped = true
+            } else if rolling && prev.y - floor > 0.22 {
+                b.p.y = prev.y
+                rolling = false
+                stopped = false
+            } else if !rolling {
+                rolling = bounce(h, mut b, g, s.id, event == 0 && res.air == i.to_f64() * DT)
+                event = EVENT_BOUNCE
+            }
+            if rolling && g.lie == GREEN {
+                let edge = cup(h, mut b, prev, mut res)
+                if edge != 0 { event = edge }
+                if res.holed { stopped = true }
+            }
+        }
+        // Take relief on the last safe turf before the ball crossed water.
+        if g.inland > 7.0 && g.lie != STONE && g.lie != SAND {
+            res.drop = math.DVec3.new(b.p.x, g.y, b.p.z)
+        }
+        record(mut trace, i, b, event, g.lie)
+        res.steps = i
+        if stopped { break }
+    }
+    res.end = b.p
+    res.lie = g.lie
+    move res
+}
+
+@export("mare_shot")
+pub fn shot(n: i32, x: f64, z: f64, id: i32, power: f64, aim: f64, timing: f64, path: f64,
+    curve: f64, loft: f64, putt_range: f64, mut out: [f64]) -> i32 {
+    if out.len() < HEADER { return 0 }
+    let h = hole(n)
+    let list = fixtures(h)
+    let s = Swing { id, power, aim, timing, path, curve, loft, putt_range }
+    let result = simulate(h, list, x, z, s, mut out)
+    out[0] = result.end.x
+    out[1] = result.end.y
+    out[2] = result.end.z
+    out[3] = result.lie.to_f64()
+    out[4] = if result.holed { 1.0 } else { 0.0 }
+    out[5] = if result.lie == WATER { 1.0 } else { 0.0 }
+    out[6] = result.carry
+    out[7] = result.peak
+    out[8] = result.air
+    out[9] = (result.end.x - x) * std.f64.cos(aim * DEG) - (result.end.z - z) * std.f64.sin(aim * DEG)
+    out[10] = if result.lip { 1.0 } else { 0.0 }
+    out[11] = result.contact.to_f64()
+    out[12] = tempo(s)
+    out[13] = result.steps.to_f64() * DT
+    out[14] = result.drop.x
+    out[15] = result.drop.z
+    (result.steps + 1).to_i32()
+}
