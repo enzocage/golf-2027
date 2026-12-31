@@ -1,0 +1,23 @@
+# Herkunft der Naturmodelle
+
+Die Auswahl enthält 112 Modelle aus vier ausdrücklich mit [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) veröffentlichten Archiven. Der [Katalog](../public/nature/catalog.json) verknüpft jeden deutschen Anzeigenamen mit dem Kürzel der Sammlung und dem ursprünglichen Modellnamen. Das Kürzel `marea` ist für die 32 eigens für die Insel entworfenen Formen reserviert.
+
+| Sammlung | Herkunft und Ausgabe | Enthalten | Lizenzbeleg |
+| --- | --- | ---: | --- |
+| `kenney` | [Kenney · Nature Kit 2.1](https://opengameart.org/content/nature-kit) · [Archiv](https://opengameart.org/sites/default/files/Nature%20Kit%20%282.1%29.zip) | 46 | License.txt |
+| `quaternius` | [Quaternius · Ultimate Nature Pack, Juni 2019](https://opengameart.org/content/low-poly-nature-pack-1) · [Archiv](https://opengameart.org/sites/default/files/ultimate_nature_pack_by_quaternius_1.zip) | 36 | License.txt in der Ausgabe von 2019 |
+| `sjolle` | [sjolle · Squareish Design, Low Poly Nature Pack](https://opengameart.org/content/low-poly-nature-pack-0) · [Archiv](https://opengameart.org/sites/default/files/squareishdesignassets.zip) | 22 | CC0 auf der Veröffentlichungsseite |
+| `fabinho` | [FabinhoSC · Low Poly Nature Group](https://opengameart.org/content/low-poly-nature-group) · [Archiv](https://opengameart.org/sites/default/files/lowpolynaturegroup.zip) | 8 | Read.txt |
+
+Die Angaben beziehen sich auf die verlinkten Ausgaben. Für spätere Neuauflagen oder andere Werke derselben Autorinnen und Autoren können andere Nutzungsbedingungen gelten.
+
+## Aufbereitung
+
+Die vier GLB-Dateien enthalten je ein auswählbares Objekt pro Szene-Knoten. Die lange Achse misst eine Einheit, der Fuß steht bei y = 0. Das Spiel skaliert die Modelle entsprechend ihrer Verwendung. Materialfarben und Farbpaletten wurden in lineare Farben an den Eckpunkten umgerechnet. Das Licht wird im Spiel berechnet. Die Quelldateien bleiben bei den Urhebern.
+
+Zum Nachbauen die vier verlinkten Archive in einem Ordner als `nature-kit.zip`, `low-poly-nature-pack-1.zip`, `low-poly-nature-pack-0.zip` und `low-poly-nature-group.zip` ablegen. Das [Konvertierskript](../scripts/nature.py) benötigt Python 3, NumPy und Pillow. Es prüft die SHA-256-Summen vor dem Einlesen. Der übliche Spiel-Build benötigt diese Werkzeuge und Downloads nicht.
+
+```sh
+python3 scripts/nature.py /pfad/zu/archiven
+npm test
+```
