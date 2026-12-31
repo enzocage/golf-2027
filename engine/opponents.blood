@@ -1,0 +1,152 @@
+namespace mare
+
+// Opponent decisions use only public course information and the same shot
+// simulation as the human. The random stream lives entirely in this file.
+@derive(Copy)
+priv struct Player {
+    skill: i32
+    drive: f64
+    angle: f64
+    length: f64
+    gross: f64
+    putting: f64
+}
+
+priv fn opponent(skill: i32) -> Player {
+    match skill {
+        1 => Player { skill, drive: 0.791, angle: 5.2, length: 0.085, gross: 0.12, putting: 3.6 },
+        2 => Player { skill, drive: 0.891, angle: 3.9, length: 0.065, gross: 0.07, putting: 2.8 },
+        _ => Player { skill: 3, drive: 0.981, angle: 2.8, length: 0.048, gross: 0.03, putting: 2.32 },
+    }
+}
+
+// Common random numbers let all candidates face the same thirty mistakes.
+// A fresh draw *after* planning determines what actually happens.
+@derive(Copy)
+priv struct ErrorSample {
+    angle: f64
+    power: f64
+    miss: bool
+}
+
+priv fn mistake(mut rng: std.rand.Rng, who: Player) -> ErrorSample {
+    ErrorSample { angle: rng.normal(), power: rng.normal(), miss: rng.unit() < who.gross }
+}
+
+priv fn execute(s: Swing, who: Player, error: ErrorSample, d: f64, pressure: bool) -> Swing {
+    let putter = s.id == PUTTER
+    let scale = if error.miss { 2.32 } else { 1.0 }
+    let nerves = if pressure && d < 3.6 { 1.12 } else { 1.0 }
+    let spread = if putter { who.putting * nerves } else { who.angle }
+    let wedge = if putter && d > 4.0 { 1.29 } else { 1.0 }
+    let angle = spread * error.angle * scale * wedge
+    let variance = error.power * who.length * scale * (if putter { 1.0 } else { 1.06 })
+    let power = std.f64.clamp(s.power * (1.0 + variance), 0.008, 1.08)
+    let path = if putter { 0.0 } else { angle * 0.62 }
+    Swing { power, aim: s.aim + angle - path, path, ..s }
+}
+
+priv fn value_after(h: Hole, r: Outcome, who: Player, trailing: bool) -> f64 {
+    if r.holed { return 0.0 }
+    let wet = r.lie == WATER
+    let x = if wet { r.drop.x } else { r.end.x }
+    let z = if wet { r.drop.z } else { r.end.z }
+    let d = norm2(x, h.length - z)
+    let long = (if who.skill == 1 { 192.0 } else if who.skill == 2 { 212.0 } else { 232.0 })
+    let penalty = match r.lie {
+        SAND => 0.48,
+        LAVENDER => 0.53,
+        ROUGH => 0.26,
+        WATER => 1.37,
+        STONE => 0.31,
+        _ => 0.0,
+    }
+    let risk = if who.skill == 2 { 1.46 } else if who.skill == 1 || trailing { 0.68 } else { 1.0 }
+    if r.lie == GREEN {
+        return 1.0 + 0.94 * (1.0 - std.f64.exp(-d / 3.35)) + d * 0.019
+    }
+    1.78 + std.f64.min(0.55, d * 0.048) + d / long + penalty * risk
+}
+
+priv fn read_green(h: Hole, objects: [Fixture], x: f64, z: f64, s: Swing) -> Swing {
+    let none: Vec<f64> = []
+    let d = norm2(x, h.length - z)
+    let line = s
+    for _i in 0..3u64 {
+        let r = simulate(h, objects, x, z, line, mut none.items.slice_mut(0, 0))
+        if r.holed || r.lip { break }
+        let cross = (r.end.x * (h.length - z) + (r.end.z - h.length) * x) / d
+        line.aim -= std.f64.clamp(cross / d, -0.22, 0.22) / DEG * 0.68
+    }
+    line
+}
+
+priv fn option_at(h: Hole, objects: [Fixture], x: f64, z: f64, d: f64, s: Swing,
+    who: Player, i: u64) -> Swing {
+    let lane = (i % 5).to_f64() - 2.0
+    let row = (i / 5).to_f64() - 3.0
+    if s.id == PUTTER {
+        return Swing { aim: s.aim + lane * 0.74, power: std.f64.min(1.0, s.power * (1.0 + row * 0.021)), ..s }
+    }
+    let long = d > 244.0
+    let can_drive = d > 204.0
+    let id = if long {
+        if i < 20 { 0 } else if i < 30 { 1 } else { 2 }
+    } else {
+        std.num.clamp(s.id + (i / 15).to_i32() - 1, 0, 9)
+    }
+    let range = std.f64.min(d, club(id).carry * who.drive + 9.0)
+    let tz = if long { std.f64.min(h.length - 30.0, z + range) } else { h.length }
+    let tx = if long { route(h, tz) * (if i >= 35 { 0.45 } else { 1.0 }) } else { 0.0 }
+    let seed = estimate(h, x, z, tx, tz, id)
+    let max_power = if can_drive && id <= 1 { who.drive } else { 1.0 }
+    let curve = if i % 15 < 5 { -0.47 } else if i % 15 < 10 { 0.0 } else { 0.47 }
+    let loft = if i >= 30 && can_drive { -0.67 } else { 0.0 }
+    let best = if long { Swing { power: max_power, ..seed } }
+        else { dial(h, objects, x, z, d, Swing { curve, loft, ..seed }) }
+    // Estimate total wind drift including the commanded shot shape. The
+    // planner can see a sample trace, never the final execution error.
+    let none: Vec<f64> = []
+    let test_shot = Swing { power: std.f64.min(max_power, best.power), curve, loft, ..best }
+    let preview = simulate(h, objects, x, z, test_shot, mut none.items.slice_mut(0, 0))
+    let heading = bearing(preview.end.x - x, preview.end.z - z)
+    let drift = std.f64.rem_euclid(heading - best.aim + 540.0, 360.0) - 180.0
+    let correction = std.f64.clamp(drift, -12.0, 12.0) * (if who.skill == 1 { 0.46 } else { 0.93 })
+    let aim = best.aim - correction + lane * (if long { 3.3 } else { 1.41 })
+    Swing { aim, ..test_shot }
+}
+
+priv fn choose(h: Hole, x: f64, z: f64, who: Player, seed: u64, trailing: bool, trials: u64) -> Swing {
+    let rng = std.rand.seeded(seed)
+    let list = fixtures(h)
+    let d = norm2(x, h.length - z)
+    let guide = suggest(h, list, x, z, -1)
+    let pressure = h.n >= 16
+    let base = if guide.id == PUTTER && d > 0.05 { read_green(h, list, x, z, guide) } else { guide }
+    let errors: Vec<ErrorSample> = []
+    for _i in 0..trials { errors.push(mistake(mut rng, who)) }
+    let best = base
+    let min_cost = std.f64.INFINITY
+    let none: Vec<f64> = []
+    for i in 0..40u64 {
+        let s = option_at(h, list, x, z, d, base, who, i)
+        let cost = 0.0
+        for err in errors {
+            let play = execute(s, who, err, d, pressure)
+            let r = simulate(h, list, x, z, play, mut none.items.slice_mut(0, 0))
+            cost += value_after(h, r, who, trailing)
+        }
+        cost /= trials.to_f64()
+        if who.skill == 1 && d > 190.0 { cost -= 0.17 * s.power * club(s.id).carry / 223.0 }
+        if cost < min_cost {
+            min_cost = cost
+            best = s
+        }
+    }
+    execute(best, who, mistake(mut rng, who), d, pressure)
+}
+
+@export("mare_rival")
+pub fn rival(n: i32, x: f64, z: f64, skill: i32, seed: u32, trailing: bool, mut out: [f64]) {
+    write_plan(mut out, choose(hole(n), x, z, opponent(skill), seed.to_u64(), trailing, 30))
+}

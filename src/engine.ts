@@ -86,6 +86,26 @@ export class Engine {
       return { kind, x, z, y, height, rx, rz }
     })
   }
+  private plan(): Swing {
+    const [club, power, aim, range, curve, loft, path, timing] = this.data()
+    return { club, power, aim, range, curve, loft, path, timing }
+  }
+  suggest(n: number, p: Point, wanted = -1): Swing {
+    this.api.mare_suggest(n,p.x,p.z,wanted,this.ptr,SIZE)
+    return this.plan()
+  }
+  rival(n:number,p:Point,skill:number,seed:number,trailing=false): Swing {
+    this.api.mare_rival(n,p.x,p.z,skill,seed>>>0,+trailing,this.ptr,SIZE)
+    return this.plan()
+  }
+  input(length: number, across: number, elapsed: number, putting: boolean) {
+    this.api.mare_swing(length,across,elapsed,+putting,this.ptr,SIZE)
+    const [power,timing,path] = this.data()
+    return {power,timing,path}
+  }
+  backswing(seconds:number) { return this.api.mare_backswing(seconds) }
+  contact(power:number) { return this.api.mare_contact(power) }
+  strokes(n:number,before:number,water:boolean) { return this.api.mare_score(n,before,+water) }
   shoot(n: number, { x, z }: Point, s: Swing, trace = true): Shot {
     const count = this.api.mare_shot(n, x, z, s.club, s.power, s.aim, s.timing, s.path, s.curve,
       s.loft, s.range, this.ptr, trace ? SIZE : HEADER)

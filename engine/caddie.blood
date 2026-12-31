@@ -1,0 +1,117 @@
+namespace mare
+
+priv fn bearing(x: f64, z: f64) -> f64 {
+    std.f64.atan2(x, z) / DEG
+}
+
+priv fn putting_range(d: f64) -> f64 {
+    if d < 1.65 { return 2.0 }
+    if d < 3.25 { return 4.0 }
+    if d < 6.5 { return 8.0 }
+    if d < 12.5 { return 16.0 }
+    if d < 20.0 { return 24.0 }
+    36.0
+}
+
+priv fn putt(h: Hole, x: f64, z: f64) -> Swing {
+    let dz = h.length - z
+    let d = norm2(x, dz)
+    let grade = sample(h, x, z).y - h.pin
+    // Energy lost to rolling friction and the potential energy of a rolling
+    // solid sphere. Aim for a little pace left if the putt misses the cup.
+    let target = std.f64.max(0.06, d + 0.21 - 7.007 * grade / GREEN_DRAG)
+    let range = putting_range(target)
+    Swing { id: PUTTER, aim: bearing(-x, dz), power: std.f64.min(1.0, target / range), putt_range: range }
+}
+
+priv fn auto_club(target: f64) -> i32 {
+    for i in 0..10u64 {
+        let id = 9 - i.to_i32()
+        if club(id).carry + 2.0 + (9 - id).to_f64() * 1.42 >= target { return id }
+    }
+    0
+}
+
+priv fn estimate(h: Hole, x: f64, z: f64, tx: f64, tz: f64, requested: i32) -> Swing {
+    let ground = sample(h, x, z)
+    let d = norm2(tx - x, tz - z)
+    if requested == PUTTER || (requested < 0 && (ground.lie == GREEN
+        || (d < 7.5 && ground.lie == FAIRWAY && tz == h.length))) {
+        return putt(h, x, z)
+    }
+    let dh = sample(h, tx, tz).y - ground.y
+    let wind = (h.wind.x * (tx - x) + h.wind.z * (tz - z)) / std.f64.max(d, 1.0)
+    let reach = (d + 0.95 * dh - wind * std.f64.min(1.0, d / 120.0) * (if wind > 0.0 { 1.28 } else { 2.18 }))
+        / lie_effect(ground.lie).0
+    let id = if requested >= 0 { requested } else { auto_club(reach) }
+    let power = std.f64.clamp(reach / club(id).carry, 0.04, 1.0)
+    Swing { id, power, aim: bearing(tx - x, tz - z) }
+}
+
+// Search along a chosen line. A low shot can stop at an obstacle or in the
+// sea, so retain the best legal landing rather than assuming monotonicity.
+priv fn dial(h: Hole, objects: [Fixture], x: f64, z: f64, d: f64, base: Swing) -> Swing {
+    if base.id == PUTTER { return base }
+    let lo = 0.015
+    let hi = 1.0
+    let best = base
+    let cost = std.f64.INFINITY
+    let sin = std.f64.sin(base.aim * DEG)
+    let cos = std.f64.cos(base.aim * DEG)
+    let none: Vec<f64> = []
+    for i in 0..10u64 {
+        let power = if i == 0 { 1.0 } else { (lo + hi) * 0.5 }
+        let s = Swing { power, ..base }
+        let r = simulate(h, objects, x, z, s, mut none.items.slice_mut(0, 0))
+        let actual = (r.end.x - x) * sin + (r.end.z - z) * cos
+        let miss = std.f64.abs(actual - d) + (if r.lie == WATER { 30.0 } else { 0.0 })
+        if miss < cost {
+            cost = miss
+            best = s
+        }
+        if miss < 0.08 { break }
+        if i == 0 && actual <= d && r.lie != WATER && r.contact == 0 { break }
+        if actual < d && i > 0 { lo = power } else { hi = power }
+    }
+    best
+}
+
+priv fn suggest(h: Hole, objects: [Fixture], x: f64, z: f64, wanted: i32) -> Swing {
+    let d = norm2(x, h.length - z)
+    let g = sample(h, x, z)
+    let max_carry = 237.0 * lie_effect(g.lie).0
+    let laying_up = d > max_carry + 15.0 && z < h.length && !(h.n == 8 && g.lie == TEE)
+    let tz = if laying_up { std.f64.min(h.length - 40.0, z + max_carry) } else { h.length }
+    let tx = if laying_up { route(h, tz) } else { 0.0 }
+    let seed = estimate(h, x, z, tx, tz, wanted)
+    if seed.id == PUTTER { return seed }
+    let target = if laying_up { 1.0e3 } else { d }
+    let s = dial(h, objects, x, z, target, seed)
+    if wanted < 0 && !laying_up && s.id > 0 && s.power == 1.0 {
+        let none: Vec<f64> = []
+        let r = simulate(h, objects, x, z, s, mut none.items.slice_mut(0, 0))
+        if norm2(r.end.x - x, r.end.z - z) + 2.5 < d {
+            return dial(h, objects, x, z, target, Swing { id: s.id - 1, ..s })
+        }
+    }
+    s
+}
+
+priv fn write_plan(mut out: [f64], s: Swing) {
+    if out.len() < 8 { return }
+    out[0] = s.id.to_f64()
+    out[1] = s.power
+    out[2] = s.aim
+    out[3] = s.putt_range
+    out[4] = s.curve
+    out[5] = s.loft
+    out[6] = s.path
+    out[7] = s.timing
+}
+
+@export("mare_suggest")
+pub fn advice(n: i32, x: f64, z: f64, wanted: i32, mut out: [f64]) {
+    let h = hole(n)
+    let list = fixtures(h)
+    write_plan(mut out, suggest(h, list, x, z, wanted))
+}

@@ -31,3 +31,5 @@ npm run engine
 npm test
 npm run build
 ```
+
+Die Gegner planen in [Blood](engine/opponents.blood) mit 40 Kandidaten und je 30 Streuproben. Erst nach der Wahl erhält der Schlag seine eigene Abweichung. Für reproduzierbare Testrunden ohne Grafik dient `node --experimental-strip-types scripts/rounds.mjs 1`. Weitere Argumente wählen die Spielstärke (1–3) und den ersten Startwert.

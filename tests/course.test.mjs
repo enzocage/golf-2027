@@ -35,3 +35,38 @@ test('relief, speed-sensitive cup and lip', () => {
   assert.ok(e.shoot(1, p, { ...straight(PUTTER), power: 0.29, range: 4 }).holed)
   assert.ok(e.shoot(1, p, straight(PUTTER)).lip)
 })
+
+test('all 18 holes can be finished using only real suggestions and physics', () => {
+  for (let n = 1; n <= 18; n++) {
+    let point = tee, shots = 0, holed = false
+    while (shots < e.hole(n).par + 6) {
+      const plan = e.suggest(n, point)
+      const r = e.shoot(n, point, plan, false)
+      assert.equal(r.frames.length, 0)
+      shots = e.strokes(n, shots, r.water)
+      if (r.holed) { holed = true; break }
+      point = r.water ? r.drop : r.end
+    }
+    assert.ok(holed, 'Hole ' + n)
+  }
+})
+
+test('clean swing, power limit and one penalty stroke', () => {
+  assert.deepEqual(e.input(1,0,.23,false), {power:1, timing:0, path:0})
+  assert.equal(e.input(1.2,.03,.2,false).power, 1.08)
+  assert.equal(e.strokes(2, 1, true), 3)
+  assert.equal(e.strokes(2, 1, false), 2)
+  assert.ok(e.backswing(.9)>1)
+})
+
+test('each rival submits a legal shot to the human simulation', { timeout: 30000 }, () => {
+  const values = []
+  for (const level of [1,2,3]) {
+    const s = e.rival(3, tee, level, 2027)
+    assert.ok(s.power > 0 && s.power <= 1.08 && s.club >= 0 && s.club < 10)
+    const result = e.shoot(3, tee, s)
+    assert.ok(result.frames.every(Number.isFinite))
+    values.push(s.power)
+  }
+  assert.equal(new Set(values).size, 3)
+})

@@ -1,0 +1,30 @@
+namespace mare
+
+test "a caddie recommendation at the cove clears the water" {
+    let h = hole(3)
+    let list = fixtures(h)
+    let s = suggest(h, list, 0.0, 0.0, -1)
+    let r = play(h, 0.0, 0.0, s)
+    assert r.lie == GREEN && s.id != PUTTER
+}
+
+test "all three opponents have independent error distributions" {
+    let easy = opponent(1)
+    let medium = opponent(2)
+    let hard = opponent(3)
+    assert easy.gross > medium.gross && medium.gross > hard.gross
+    assert easy.drive < medium.drive && medium.drive < hard.drive
+    let h = hole(3)
+    let a = choose(h, 0.0, 0.0, medium, 5520, false, 1)
+    let b = choose(h, 0.0, 0.0, medium, 5520, false, 1)
+    assert a.aim == b.aim && a.power == b.power && a.id == b.id
+    assert a.power > 0.0 && a.power <= 1.08
+}
+
+test "hand swing has a straight centre and signed path error" {
+    let data: [f64; 3] = [0.0, 0.0, 0.0]
+    swing_input(1.0, 0.0, 0.23, false, mut data)
+    assert data[0] == 1.0 && data[1] == 0.0 && data[2] == 0.0
+    swing_input(1.12, -0.07, 0.4, false, mut data)
+    assert data[0] == 1.08 && data[1] > 0.0 && data[2] < 0.0
+}

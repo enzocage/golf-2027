@@ -1,0 +1,33 @@
+namespace mare
+
+// Input is independent of pointer DPI and frame rate: displacement is in
+// full-backswing units, time is in seconds since the last turning point.
+@export("mare_swing")
+pub fn swing_input(length: f64, across: f64, elapsed: f64, putting: bool, mut out: [f64]) {
+    if out.len() < 3 { return }
+    let power = std.f64.clamp(length, 0.01, 1.08)
+    let rhythm = if putting { 0.19 } else { 0.23 }
+    let target = rhythm * (0.32 + 0.68 * std.f64.sqrt(power))
+    let error = std.f64.clamp(elapsed - target, -0.5, 0.5)
+    // Controller diagonals and touch jitter get a small dead zone.
+    let line = std.f64.atan2(across, std.f64.max(length, 0.12)) / DEG
+    out[0] = power
+    out[1] = error
+    out[2] = std.f64.clamp(std.f64.signum(line) * std.f64.max(0.0, std.f64.abs(line) - 0.8), -18.0, 18.0)
+}
+
+@export("mare_backswing")
+pub fn backswing(seconds: f64) -> f64 {
+    let phase = std.f64.rem_euclid(seconds * 1.19, 2.16)
+    1.08 - std.f64.abs(phase - 1.08)
+}
+
+@export("mare_contact")
+pub fn contact_time(power: f64) -> f64 { 0.39 + 0.32 * power }
+
+// The score transaction is counted at impact. A splash adds a single
+// penalty. Pick up at par + 6 to keep a casual round moving.
+@export("mare_score")
+pub fn strokes(n: i32, before: i32, water: bool) -> i32 {
+    std.num.min(hole(n).par + 6, before + (if water { 2 } else { 1 }))
+}
