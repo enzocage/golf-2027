@@ -109,7 +109,7 @@ Mit dem Herz oder F Favoriten merken. **Meine Auswahl** zeigt bis zu 36 davon ge
 
 ![Silberolive und Zitronenbaum im Vergleich bei Morgenlicht](docs/screenshots/naturatelier.png)
 
-75 eigene Modelle und 112 ausgewählte Arbeiten von Kenney, Quaternius, sjolle und FabinhoSC wachsen und liegen in unterschiedlichen Gruppen auf den 18 Bahnen. Die [Bepflanzung](src/world/planting.ts) folgt Gelände und Wasserlinie. Die Grafik wechselt mit der Entfernung zwischen drei Detailstufen. [Alle 187 in der Bildübersicht](docs/natur.png) · [Quellen, Lizenzen und Aufbereitung](docs/NATUR.md) · [Katalog](public/nature/catalog.json)
+95 eigene Modelle und 112 ausgewählte Arbeiten von Kenney, Quaternius, sjolle und FabinhoSC wachsen und liegen in unterschiedlichen Gruppen auf den 18 Bahnen. Die [Bepflanzung](src/world/planting.ts) folgt Gelände und Wasserlinie. Die Grafik wechselt mit der Entfernung zwischen drei Detailstufen. [Alle 207 in der Bildübersicht](docs/natur.png) · [Quellen, Lizenzen und Aufbereitung](docs/NATUR.md) · [Katalog](public/nature/catalog.json)
 
 ### Blumenwiesen
 
@@ -122,6 +122,16 @@ Die [Blumen und Gräser](src/nature/wildflowers.ts) bilden kleine Gemeinschaften
 ![Kaskadenwacholder an der Möweninsel](docs/screenshots/wacholder.png)
 
 Die [sieben Baumriesen](src/nature/ancients.ts) tragen im Atelier die Nummern 181 bis 187. Die Olive auf Bahn 5 hat einen hohlen, zusammengewachsenen Stamm. Auf der Möweninsel wächst der Wacholder im Bogen über die Felsen. In der Ferne erkennt man Sturmpinie, Wurzelfeige, Silberzeder, Korkeiche und Judasbaum an der Form ihrer Kronen.
+
+### Griechische Ruinen
+
+![Abendlicht am Tempel über der Lagune](docs/screenshots/tempel.png)
+
+Zwanzig [eigene Modelle](src/nature/hellas.ts) im Naturatelier, Nummern 188 bis 207. Der Rundtempel steht oberhalb der Kleinen Bucht. Auf Bahn 13 findet man eine Karyatidenhalle zwischen den Lavendelfeldern und auf Bahn 17 einen Tempel mit halb eingestürztem Giebel. Auch Kleinigkeiten wie die Scherben der Ölkrüge und die einzelnen Steine des Delfinmosaiks lassen sich im Atelier aus der Nähe ansehen.
+
+![Die Sitzreihen am Grün von Bahn 10](docs/screenshots/theater.png)
+
+Die großen Stufen am Grün von Bahn 10 folgen der in Blood berechneten Platzform. Auf Bahn 7 steht ein verwitterter Säulenkranz an der Zisterne.
 
 ## Technik
 

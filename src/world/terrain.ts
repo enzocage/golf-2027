@@ -39,6 +39,27 @@ export function fairway(e: Engine, h: Hole, sun: Sun) {
     }
   }
 
+  // Insert the actual sand and green boundaries before triangulating.
+  // Joining two unlike coarse faces used to make metre-wide teeth on the
+  // bunker lips. Bisection uses the same lie function as the golf ball.
+  const coarse=new Delaunator(coords),count=coarse.triangles.length
+  for(let i=0;i<count;i++){
+    const other=coarse.halfedges[i]
+    if(other<i)continue
+    const a=vertices[coarse.triangles[i]],b=vertices[coarse.triangles[other]]
+    if(a.lie===b.lie)continue
+    const kind=(a.lie===Lie.sand||b.lie===Lie.sand)?Lie.sand:
+      (a.lie===Lie.green||b.lie===Lie.green)?Lie.green:
+      (a.lie===Lie.fairway||b.lie===Lie.fairway)?Lie.fairway:0
+    if(!kind)continue
+    let x=a.pos.x,z=a.pos.z,u=b.pos.x,w=b.pos.z
+    for(let k=0;k<8;k++){
+      const mid=(x+u)*.5,depth=(z+w)*.5
+      if((e.land(h.n,mid,depth).lie===kind)===(a.lie===kind)){x=mid;z=depth}
+      else {u=mid;w=depth}
+    }
+    add((x+u)*.5,(z+w)*.5)
+  }
   const tri = new Delaunator(coords).triangles
   const axis = v(), ab = v(), ac = v()
   for (let i=0; i<tri.length; i+=3) {
@@ -53,6 +74,7 @@ export function fairway(e: Engine, h: Hole, sun: Sun) {
   const soft = v()
   const tea = pal.green.clone().lerp(pal.fairway, .54)
   const herb = pal.rough.clone().lerp(new T.Color(0x567c57),.47)
+  const seats=new T.Color(0xb68f69)
   const redRock = pal.stone.clone().lerp(new T.Color(0xc78263),.4)
   for (let i=0; i<tri.length; i+=3) {
     const a=vertices[tri[i]], b=vertices[tri[i+1]], c=vertices[tri[i+2]]
@@ -72,6 +94,7 @@ export function fairway(e: Engine, h: Hole, sun: Sun) {
     const mowing = g.lie === Lie.fairway ? Math.cos((z+g.lateral*.28)*.39)*.044 : 0
     const scatter = rock ? .105 : green ? .024 : .053
     const color=tint(base,1 + mowing + rng(-scatter, scatter))
+    if(h.n===10&&rock&&z>h.length-8&&Math.abs(x)<44)color.lerp(seats,.76)
     if (rock && axis.y < .66) color.lerp(pal.shadow, rng(.08,.31))
     for (const pt of flip ? [a,c,b] : [a,b,c]) {
       soft.copy(axis).lerp(pt.normal,green ? 0 : rock ? .14 : .30).normalize()

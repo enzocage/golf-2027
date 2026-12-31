@@ -73,7 +73,7 @@ function lods(s:Specimen) {
   if(known)return known
   const full=painted(s)
   const tree=s.group==='baum'||s.group==='nadel'||s.group==='palme'||s.group==='urbaum'
-  const levels=[full,distanceModel(s,true)??simplify(full,s.group==='urbaum'?2060:tree?450:196),distanceModel(s,false)??simplify(full,s.group==='urbaum'?398:tree?95:38)]
+  const levels=[full,distanceModel(s,true)??simplify(full,s.group==='ruine'?2400:s.group==='urbaum'?2060:tree?450:196),distanceModel(s,false)??simplify(full,s.group==='ruine'?560:s.group==='urbaum'?398:tree?95:38)]
   cache.set(id,levels)
   return levels
 }
@@ -116,7 +116,7 @@ export class Woodland {
     }
     for(const [id,list] of groups){
       const s=catalog[id-1], levels=lods(s)
-      const material=s.group==='fels'||s.group==='ufer'?sun.solid:sun.foliage
+      const material=s.group==='fels'||s.group==='ufer'||s.group==='ruine'?sun.solid:sun.foliage
       const layers=levels.map((geo,index)=>{
         const mesh=new T.InstancedMesh(geo,material,list.length)
         mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -147,7 +147,7 @@ export class Woodland {
         }
         const pigment=new T.Color(p.tone,p.tone*.94+.06,p.tone*.91+.08)
         return {obj,pigment,scale:p.scale,center:base.clone().addScaledVector(up,.5*s.size.y*scale.y),
-          fine:p.type==='bed'||physical,slot:-2}
+          fine:p.type==='bed'||p.type==='ruin'||physical,slot:-2}
       })
       this.sets.push({layers,instances})
     }

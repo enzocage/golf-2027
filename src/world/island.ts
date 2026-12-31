@@ -6,6 +6,7 @@ import { airborne } from './breeze'
 import { fairway, anchor, contact } from './terrain'
 import { sky, coastline, clouds, gull } from './sky'
 import { garden } from './garden'
+import { foundations } from './antiquity'
 import { planting } from './planting'
 import { Woodland } from './woodland'
 import type { Specimen } from '../nature/models'
@@ -68,7 +69,9 @@ export class Island {
     cloudbank.position.set(0,0,h.length*.46)
     const objects=engine.objects(n)
     garden(this.world,engine,h,sun)
-    this.woods=new Woodland(sun,catalog,planting(engine,h,objects))
+    const sites=planting(engine,h,objects)
+    this.world.add(foundations(engine,h,sites).mesh(sun.solid))
+    this.woods=new Woodland(sun,catalog,sites)
     this.world.add(this.woods.root)
     this.updates.push(...landmarks(this.world,engine,h,sun,objects))
     this.golfer=new Golfer(sun)

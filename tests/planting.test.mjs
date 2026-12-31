@@ -43,3 +43,21 @@ test('Seven ancient trees frame the tees at the coordinates of the Blood obstacl
   }
   assert.equal(models.size,7)
 })
+test('The twenty Greek ruins have upland sites and clear the whole fairway',()=>{
+  const models=new Set()
+  for(let n=1;n<=18;n++){
+    const h=e.hole(n), garden=planting(e,h)
+    const monuments=garden.filter(p=>p.type==='ruin')
+    assert.ok(monuments.length>0)
+    for(const p of monuments){
+      const g=e.land(n,p.x,p.z)
+      assert.ok(g.lie===Lie.rough||g.lie===Lie.lavender)
+      assert.ok(g.inland>p.scale*.54+4)
+      assert.ok(Math.abs(g.lateral)>e.width(n,p.z)+p.scale*.54+2)
+      assert.ok(Math.hypot(p.x,p.z-h.length)>h.radius+p.scale*.54+7)
+      assert.ok(p.id>=188&&p.id<=207)
+      models.add(p.id)
+    }
+  }
+  assert.equal(models.size,20)
+})

@@ -90,6 +90,7 @@ export function garden(root:T.Group,e:Engine,h:Hole,sun:Sun) {
   for(let j=0;j<h.length*3.1;j++){
     const x=rng(-105,105),z=rng(-48,h.length+41)
     const g=ground(x,z)
+    if(h.n===7&&Math.hypot((x+23)*1.25,z-h.length+11)<18.4)continue
     if(g.inland>1.3 || g.inland< -8)continue
     const size=rng(.65,3.8)
     wood.blob(x,g.inland>1 ? g.y*.43 : .15,z,size*1.41,Math.max(size,g.y*.6),size*1.31,tint(sun.pal.stone,rng(.71,1)),0,.06)

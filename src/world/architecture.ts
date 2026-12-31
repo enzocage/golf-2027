@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { simplify } from './woodland'
 import { islet, villageSite } from './islet'
+import { theater, cistern } from '../nature/hellas'
 import { aqueduct } from './ruin'
 import { Engine, FixtureKind as Kind, type Hole, type Fixture } from '../engine'
 import { Batch, TAU, random, tint, v } from './geometry'
@@ -173,30 +174,16 @@ export function landmarks(world:T.Group,e:Engine,h:Hole,sun:Sun,items:Fixture[])
       if(i%5===0)harbor.box(72,.98,z,27,1.25,2.6,wood)
     }
   }
-  if(n===7){
-    const x=-23,z=h.length-11
-    for(let i=0;i<26;i++){
-      const a=i/26*TAU
-      const px=x+Math.sin(a)*13.4,pz=z+Math.cos(a)*16.4
-      masonry.box(px,2.4,pz,4.1,6.6,1.6,pal.stone,a)
-    }
-  }
-  if(n===8 || n===10) {
-    if(n===8) for(let j=0;j<5;j++){
+  if(n===7)cistern(masonry,-23,h.length-11,2.37)
+  if(n===10)theater(masonry,h.length,h.pin,(x,z)=>e.land(n,x,z).inland>4.5)
+  if(n===8) {
+    for(let j=0;j<5;j++){
       const z=41+j*42, x=e.route(n,z)
       for(const side of [-1,1])for(let i=0;i<9;i++){
         const px=x+side*(20+i*3)
         const y=e.land(n,px,z-2).y
         masonry.box(px,y-4,z,3,8.4,3.4,pal.stone)
       }
-    }
-    if(n===10)for(let i=0;i<=12;i++){
-      const a=(i/12-.5)*Math.PI*.98
-      const x=Math.sin(a)*39,z=h.length+Math.cos(a)*39
-      const y=e.land(n,x,z).y
-      const size=rng(5,11)
-      masonry.post(x,y-.5,z,size,1,.81,pal.stone,9)
-      masonry.box(x,y+size-.18,z,2.24,.55,2.24,pal.stone,a)
     }
   }
 
