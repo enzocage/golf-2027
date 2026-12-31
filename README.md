@@ -4,9 +4,20 @@ Ein Golftag auf einer Mittelmeerinsel. Das Projekt entsteht mit [Blood](https://
 
 ![Kleine Bucht am Morgen, mit Golferin und Caddie-Ziege am Abschlag](docs/screenshots/bucht.png)
 
-## Insel ansehen
+## Spielen
 
-**[index.html herunterladen](https://github.com/enzocage/golf-2027/raw/refs/heads/main/index.html)** und die gespeicherte Datei in Chrome, Edge oder Firefox öffnen. Sie enthält die 3D-Szene einschließlich JavaScript und WebAssembly und benötigt keine Installation. Der aktuelle Meilenstein ist eine animierte Vorschau.
+**[index.html herunterladen](https://github.com/enzocage/golf-2027/raw/refs/heads/main/index.html)** und die gespeicherte Datei in einem aktuellen Browser mit WebGL 2 öffnen. Alle 18 Bahnen, die Naturmodelle und der Blood-Kern sind enthalten. Das Spiel benötigt nach dem Download keine Verbindung. Die erste Runde beginnt an der Kleinen Bucht. Ein Klick auf den Lochnamen oben links öffnet die Bahnauswahl.
+
+| Aktion | Eingabe |
+| --- | --- |
+| Zielen | A und D oder Pfeiltasten links und rechts |
+| Schläger wechseln | W und S oder Mausrad |
+| Empfohlene Linie | R oder Fadenkreuz |
+| Schwung | Maus oder Finger nach unten ziehen und durch den Startpunkt zurückschwingen |
+| Drei-Klick | 3× Leertaste oder die gelbe Taste für Start, Kraft und Treffmoment |
+| Hilfe und Pause | Menü oder Esc |
+
+Probiere beim ersten Schlag die Drei-Klick-Steuerung aus. Die Zahl beim Schläger zeigt die vorgeschlagene Kraft an. Triff im zweiten und dritten Schritt jeweils die grüne Zone. Wasser kostet einen Strafschlag. Bei sechs Schlägen über Par endet das Loch automatisch.
 
 ## Entwicklung
 
@@ -17,15 +28,15 @@ npm ci
 npm run dev
 ```
 
-[Loch 3](http://localhost:5173/?loch=3) · [Ruinen an Loch 9](http://localhost:5173/?loch=9&blick=ruine) · [Loch 18](http://localhost:5173/?loch=18)
+[Loch 3](http://localhost:5173/?loch=3) · [Loch 9](http://localhost:5173/?loch=9) · [Loch 18](http://localhost:5173/?loch=18)
 
-![Das Aquädukt zur Mittagszeit auf Loch 9](docs/screenshots/aquaedukt.png)
+![Der Aquädukt zur Mittagszeit auf Loch 9](docs/screenshots/aquaedukt.png)
 
 Die Bilder stammen aus dem WebGL-Renderer des Spiels. Auf Bahn 9 teilen sich Ball und Renderer das Bruchprofil eines zweistöckigen Aquädukts. Flach durch den Bogen oder über die eingestürzten Mauerreste spielen ist beides möglich.
 
 ## Naturmodelle
 
-32 eigene Modelle und 112 ausgewählte Arbeiten von Kenney, Quaternius, sjolle und FabinhoSC. [Alle 144 in der Bildübersicht](docs/natur.png) · [Quellen, Lizenzen und Aufbereitung](docs/NATUR.md) · [Katalog](public/nature/catalog.json)
+32 eigene Modelle und 112 ausgewählte Arbeiten von Kenney, Quaternius, sjolle und FabinhoSC wachsen und liegen in unterschiedlichen Gruppen auf den 18 Bahnen. Die [Bepflanzung](src/world/planting.ts) folgt Gelände und Wasserlinie. Die Grafik wechselt mit der Entfernung zwischen drei Detailstufen. [Alle 144 in der Bildübersicht](docs/natur.png) · [Quellen, Lizenzen und Aufbereitung](docs/NATUR.md) · [Katalog](public/nature/catalog.json)
 
 ## Technik
 
@@ -38,6 +49,8 @@ npm run check:engine
 npm run engine
 npm test
 npm run build
+npm run test:file
+npm run test:play
 ```
 
 Die Gegner planen in [Blood](engine/opponents.blood) mit 40 Kandidaten und je 30 Streuproben. Erst nach der Wahl erhält der Schlag seine eigene Abweichung. Für reproduzierbare Testrunden ohne Grafik dient `node --experimental-strip-types scripts/rounds.mjs 1`. Weitere Argumente wählen die Spielstärke (1–3) und den ersten Startwert.

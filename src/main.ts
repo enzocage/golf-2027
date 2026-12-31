@@ -1,35 +1,29 @@
+import './ui/base.css'
 import { assetURL } from './assets'
 import { loadEngine } from './engine'
-import { Island, rendererFor, origin, address } from './world/island'
-import { v, clamp } from './world/geometry'
+import { models } from './nature/models'
+import { prepareWoodland } from './world/woodland'
+import { rendererFor } from './world/island'
+import { clamp } from './world/geometry'
+import { Round, start } from './game/round'
+import { el, clock } from './ui/elements'
 
-const renderer = rendererFor(document.querySelector('canvas')!)
-const engine = await loadEngine(assetURL('marea.wasm'))
-const params = new URLSearchParams(location.search)
-const n = clamp(Number(params.get('loch')) || 3, 1, 18)
-const island = new Island(engine, n)
-const view = params.get('blick')
-const h = island.h
-
-function render() {
-  const t = performance.now() * .001
-  island.address(origin,0,t,address)
-  if (view === 'ruine') {
-    island.view(v(-23,h.tee+6,115),v(10,21,193),37)
-    island.sun.focus(16,20,193,66)
+async function boot() {
+  const renderer=rendererFor(el<HTMLCanvasElement>('island'))
+  const [engine,catalog]=await Promise.all([loadEngine(assetURL('marea.wasm')),models(),prepareWoodland()])
+  const query=new URLSearchParams(location.search)
+  const n=clamp(Math.trunc(Number(query.get('loch'))||3),1,18)
+  const game=new Round(renderer,engine,catalog,start(n))
+  window.addEventListener('resize',()=>game.resize())
+  function tick(){
+    game.frame(clock())
+    requestAnimationFrame(tick)
   }
-  if (view === 'flug') {
-    island.view(v(0,h.tee+15,-13),v(0,h.tee+8,10),42)
-  }
-  island.draw(renderer,t)
+  tick()
   document.body.dataset.ready='true'
-  requestAnimationFrame(render)
+  el('splash').remove()
 }
-
-function resize(){
-  renderer.setSize(innerWidth,innerHeight)
-  island.resize(innerWidth,innerHeight)
-}
-window.addEventListener('resize',resize)
-resize()
-render()
+boot().catch(err=>{
+  console.error(err)
+  el('splash').innerHTML='<h2>Marea konnte nicht starten</h2><p>Aktiviere WebGL 2 und lade die Seite erneut.</p>'
+})

@@ -32,6 +32,7 @@ export class Sun {
   canopy: T.MeshLambertMaterial
   field: T.MeshLambertMaterial
   grass: T.MeshLambertMaterial
+  foliage: T.MeshLambertMaterial
   unlit: T.MeshBasicMaterial
   clock = { value: 0 }
   wind: T.Vector2
@@ -60,6 +61,7 @@ export class Sun {
     this.canopy = this.shade('canopy')
     this.field = this.shade('field')
     this.grass = this.shade('grass')
+    this.foliage = this.shade('foliage')
     this.unlit = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide })
   }
 
@@ -74,7 +76,7 @@ export class Sun {
     this.key.position.copy(p).addScaledVector(this.pal.lightDir, 153)
   }
 
-  private shade(kind: 'solid' | 'actor' | 'canopy' | 'field' | 'grass') {
+  private shade(kind: 'solid' | 'actor' | 'canopy' | 'field' | 'grass' | 'foliage') {
     const material = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
     material.customProgramCacheKey = () => 'marea-' + kind
     material.onBeforeCompile = shader => {
@@ -85,6 +87,14 @@ export class Sun {
       shader.vertexShader = code + shader.vertexShader.replace('#include <begin_vertex>', `
         #include <begin_vertex>
         vIsland = position;
+        ${kind === 'foliage' ? `
+        #ifdef USE_INSTANCING
+          vec3 center=instanceMatrix[3].xyz;
+          float drift=sin(center.x*.17+center.z*.21+uTime*1.41);
+          float leaf=sin(position.x*21.+center.z+uTime*3.1)*.25;
+          transformed.xz+=(vec2(.002,.003)+uWind*.0019)*(leaf+drift)*position.y*position.y;
+        #endif
+        ` : ''}
         ${kind === 'canopy' || kind === 'grass' ? `
         float gust = sin(dot(position.xz, vec2(.37,.21)) + uTime*1.14) * .54
                    + sin(position.x*.13 + position.z*.08 - uTime*1.77) * .46;
@@ -97,7 +107,7 @@ export class Sun {
         ` : ''}
         float shade = 1.0 - smoothstep(.025,.28,length(reflectedLight.directDiffuse));
         outgoingLight += uShadow * (.027 + .077 * shade);
-        ${kind === 'canopy' ? `
+        ${kind === 'canopy' || kind==='foliage' ? `
           float rim = pow(1.0 - max(0.0,dot(normalize(vViewPosition),normal)), 2.7);
           outgoingLight += vec3(.115,.12,.028) * rim;
         ` : ''}

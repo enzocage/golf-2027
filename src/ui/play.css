@@ -1,0 +1,47 @@
+.hud{position:absolute;inset:0;pointer-events:none}
+.corner{position:absolute;top:var(--edge);display:flex;align-items:flex-start;gap:10px}
+.left{left:var(--edge)}.right{right:var(--edge)}
+.hole-card{padding:10px 19px 10px 11px;text-align:left;gap:14px}
+.disc{display:grid;place-items:center;width:50px;height:50px;background:var(--ink);color:var(--paper);border-radius:50%;font:600 1.48rem Fraunces}
+.hole-card h2{font-size:1.55rem}
+.hole-card small{display:block;color:#546380;font-weight:700;font-size:.86rem;margin-top:3px}
+.state-tag{display:inline-flex;align-items:center;gap:10px;justify-content:center;min-height:32px;border-radius:22px;background:#2e3a5ced;color:var(--paper);padding:4px 15px;font-weight:700;font-size:.87rem;margin-top:7px;box-shadow:var(--shadow)}
+.wind{white-space:nowrap;gap:8px;display:flex;align-items:center;padding:0 16px;height:46px;font-weight:750}
+.wind svg{color:var(--jade)}
+#pin{position:absolute;transform:translate(-50%,-100%);text-align:center;filter:drop-shadow(0 3px 6px #2e3a5c22)}
+#pin span{background:var(--paper);border-radius:22px;display:flex;align-items:center;gap:6px;padding:6px 13px;font-weight:800;white-space:nowrap;font-size:.94rem}
+#pin:after{content:'';display:block;width:2px;height:19px;background:var(--paper);margin:auto}
+#pin svg{color:#d8594a}
+.toolbar{position:absolute;bottom:var(--edge);left:var(--edge);right:var(--edge);display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.club-set{display:flex;align-items:center;gap:0;padding:8px}
+.club-set button,.steer button{height:44px;width:38px;border-radius:14px}
+.club-set button:hover,.steer button:hover{background:#e8eada}
+.club-name{min-width:126px;text-align:center;padding:0 6px}
+.club-name strong{display:block;font:650 1.18rem/1.1 Fraunces;letter-spacing:-.04em}
+.club-name span{font-size:.84rem;white-space:nowrap;color:#52637d;font-weight:650}
+.controls{display:flex;align-items:center;gap:9px}
+.steer{display:flex;padding:5px;border-radius:22px;gap:2px}
+.steer svg{color:var(--jade)}
+.steer span{display:flex;align-items:center;font-size:.88rem;font-weight:720}
+.swing{min-height:58px;padding:0 24px;font-size:1.12rem;border-radius:24px;min-width:146px}
+#hint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--edge) + 10px);white-space:nowrap;display:flex;align-items:center;gap:8px;font-size:.89rem;font-weight:650;min-height:38px;padding:0 15px;border-radius:20px;background:#26375ad9;color:white}
+#meter{position:absolute;bottom:calc(var(--edge) + 86px);right:var(--edge);width:min(310px,64vw);padding:14px 18px;font-size:.96rem;font-weight:730}
+#meter div:first-child{display:flex;justify-content:space-between}
+#track{height:10px;position:relative;border-radius:7px;background:#c9d4c7;margin:12px 0 7px}
+#zone,#mark{position:absolute;display:block}
+#zone{background:#2b9479;height:100%;border-radius:10px}
+#mark{width:7px;height:22px;top:-6px;background:var(--ink);border-radius:4px;transform:translateX(-50%);box-shadow:0 0 0 2px var(--paper)}
+#notice{position:absolute;bottom:calc(var(--edge) + 66px);left:50%;transform:translateX(-50%);text-align:center;max-width:92vw;width:max-content;padding:14px 22px;line-height:1.5}
+#notice strong{display:block;font:650 1.42rem/1.1 Fraunces;letter-spacing:-.035em;margin-bottom:4px}
+#ui[data-shot] .toolbar,#ui[data-shot] #hint,#ui[data-shot] #pin{display:none}
+@media(max-width:1100px){#hint{display:none}}
+@media(max-width:680px){
+  .corner{gap:6px}.hole-card{padding:8px 12px 8px 8px;gap:8px;border-radius:18px}.disc{width:38px;height:38px;font-size:1.12rem}.hole-card h2{font-size:1.15rem}.hole-card small{font-size:.76rem}
+  .wind{padding:0 11px;height:42px;font-size:.85rem}.club-set{padding:4px;border-radius:18px}.club-set button{width:31px;height:42px}.club-name{min-width:82px;padding:2px}.club-name strong{font-size:1rem}.club-name span{font-size:.74rem}
+  .swing{min-height:50px;min-width:126px;padding:0 14px;font-size:1rem;border-radius:18px}
+  .steer{position:absolute;right:0;bottom:59px;padding:0 4px}.steer button{width:34px}.state-tag{font-size:.77rem;min-height:28px;padding:3px 11px}
+  #meter{bottom:calc(var(--edge) + 61px)}.hud:has(#meter:not([hidden])) .steer{display:none}
+  #pin span{font-size:.82rem;padding:5px 11px}
+}
+@media(max-width:425px){.corner.right{flex-direction:column;align-items:flex-end}.wind{height:38px}.corner.right .round{width:38px;height:38px}}
+@media(max-height:520px){:root{--edge:9px}.corner{transform:scale(.84);transform-origin:top left}.corner.right{transform-origin:top right}.toolbar{transform:scale(.84);transform-origin:left bottom;right:calc(-19% + var(--edge))}#hint{display:none}#meter{bottom:72px}}

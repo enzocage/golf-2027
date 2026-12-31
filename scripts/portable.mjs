@@ -12,7 +12,7 @@ async function pack(key) {
   files[key] = 'data:'+mime[extname(key)]+';base64,'+data.toString('base64')
 }
 for (const name of ['icon.svg','marea.wasm']) await pack(name)
-for (const folder of []) {
+for (const folder of ['nature']) {
   for (const name of (await readdir(join('public',folder))).sort()) await pack(folder+'/'+name)
 }
 

@@ -4,6 +4,9 @@ import { Sun } from './sun'
 import { fairway, sea, anchor, contact } from './terrain'
 import { sky, coastline, clouds, gull } from './sky'
 import { garden } from './garden'
+import { planting } from './planting'
+import { Woodland } from './woodland'
+import type { Specimen } from '../nature/models'
 import { landmarks, type Animate } from './architecture'
 import { ball, flagstick, cup, teeMarkers, ballRadius } from './equipment'
 import { Golfer, type Motion } from './player'
@@ -38,7 +41,10 @@ export class Island {
   updates:Animate[]=[]
   seaBird:T.Group
 
-  constructor(engine:Engine,n:number) {
+  woods:Woodland
+  shelter=v()
+
+  constructor(engine:Engine,n:number,catalog:Specimen[]) {
     this.e=engine
     const h=this.h=engine.hole(n)
     const sun=this.sun=new Sun(this.scene,h)
@@ -50,7 +56,9 @@ export class Island {
       cloudbank.position.set(Math.sin(t*.012)*52,0,h.length*.23+Math.cos(t*.012)*13)
     })
     const objects=engine.objects(n)
-    garden(this.world,engine,h,sun,objects)
+    garden(this.world,engine,h,sun)
+    this.woods=new Woodland(sun,catalog,planting(engine,h,objects))
+    this.world.add(this.woods.root)
     this.updates.push(...landmarks(this.world,engine,h,sun,objects))
     this.golfer=new Golfer(sun)
     this.goat=new Caddie(sun)
@@ -106,6 +114,7 @@ export class Island {
     const h=this.h, a=aim*rad
     const ground=this.e.land(h.n,x,z)
     const ball=v(x,ground.y,z)
+    this.shelter.copy(ball)
     const side=v(Math.cos(a),0,-Math.sin(a)),forward=v(Math.sin(a),0,Math.cos(a))
     const foot=ball.clone().addScaledVector(side,-1)
     this.golfer.root.position.copy(foot)
@@ -152,6 +161,7 @@ export class Island {
     this.sun.clock.value=t
     this.stick.update(t)
     for (const update of this.updates) update(t)
+    this.woods.update(this.camera,this.shelter)
     renderer.render(this.scene,this.camera)
   }
   dispose() {

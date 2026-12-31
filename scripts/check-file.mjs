@@ -30,7 +30,7 @@ try {
     await page.setContent(readFileSync(url, 'utf8'))
     assert.equal(await page.evaluate(()=>location.origin),'null')
   }
-  await page.waitForSelector('body[data-ready]',{timeout:30000}).catch(()=>errors.push('no first frame'))
+  await page.waitForSelector('body[data-ready]',{state:'attached',timeout:30000}).catch(()=>errors.push('no first frame'))
   const rect=await page.locator('#island').boundingBox()
   assert.ok(rect && rect.width>0 && rect.height>0)
   const shot=await page.screenshot({path:process.env.SCREENSHOT||undefined})

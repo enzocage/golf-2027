@@ -1,47 +1,9 @@
 import * as T from 'three'
-import { Engine, FixtureKind as Kind, Lie, type Hole, type Fixture } from '../engine'
+import { Engine, Lie, type Hole } from '../engine'
 import { Batch, TAU, random, tint, v } from './geometry'
 import type { Sun } from './sun'
 
 type Rng = ReturnType<typeof random>
-const bark = 0x996c54
-
-function tree(wood:Batch, crown:Batch, o:Fixture, rng:Rng, simple=false) {
-  const {kind,x,y,z,height:h,rx:r} = o
-  const dx = rng(-.04,.04)*h
-  const root=v(x,y-.23,z)
-  if(kind===Kind.cypress) {
-    wood.rod(root,v(x+dx,y+h*.63,z),.035*h,.021*h,bark,7)
-    const green=rng()>.55 ? 0x317565 : 0x437a55
-    crown.blob(x,y+h*.43,z,r,h*.32,r,green,1,.26,dx*.14,.25)
-    crown.blob(x+dx*.42,y+h*.69,z,r*.78,h*.32,r*.77,tint(green,1.17),1,.25,-dx*.13,.21)
-    crown.blob(x+dx*.66,y+h*.9,z,r*.42,h*.13,r*.45,tint(green,1.32),0,.53,dx*.06)
-    return
-  }
-  const pine=kind===Kind.pine
-  const knee=v(x+dx,y+h*(pine?.60:.30),z+rng(-.04,.04)*h)
-  const trunk=pine?.034:.064
-  wood.rod(root,knee,h*trunk,h*trunk*.65,bark,7)
-  const num=simple?3:5
-  const hue=pine ? 0x488358 : rng()>.48 ? 0x75a857 : 0x86b45c
-  const offset=rng(0,TAU)
-  for(let i=0;i<num;i++) {
-    const t=i*TAU/(num-1)+offset
-    const radius=i===0?0:r*rng(.42,.64)
-    const pos=v(x+Math.cos(t)*radius,y+h*((pine?.74:.63)+(i===0?.135:rng(-.08,.055))),z+Math.sin(t)*radius)
-    const elbow=knee.clone().lerp(pos,.59)
-    elbow.y-=h*.049
-    wood.rod(knee,elbow,h*trunk*.6,h*trunk*.36,bark,6)
-    wood.rod(elbow,pos,h*trunk*.4,h*trunk*.20,0xa37b62,5)
-    const size=r*rng(.46,.69)
-    const color=tint(hue,i===0 ? 1.17 : rng(.79,1.08))
-    crown.blob(pos.x,pos.y,pos.z,size,h*(pine?.135:.237),size*.88,color,simple?0:1,.45,rng(-.2,.2),.34)
-    if(!simple && i%2===0) {
-      crown.blob(pos.x-size*.5,pos.y-size*.17,pos.z+size*.22,size*.64,size*.48,size*.68,
-        tint(color,.92),1,.48,rng(-.31,.31),.33)
-    }
-  }
-}
 
 function grassTuft(art: Batch,rng:Rng,x:number,y:number,z:number,size:number,color:T.Color) {
   for(let k=0;k<4;k++){
@@ -81,20 +43,10 @@ function blossom(art:Batch,rng:Rng,x:number,y:number,z:number,s:number){
   }
 }
 
-export function garden(root:T.Group,e:Engine,h:Hole,sun:Sun,items:Fixture[]) {
+export function garden(root:T.Group,e:Engine,h:Hole,sun:Sun) {
   const wood = new Batch(), leaves = new Batch(), grass = new Batch(), blooms = new Batch()
   const rng=random(h.n*883)
   const ground=(x:number,z:number)=>e.land(h.n,x,z)
-  for(const item of items) if(item.kind<=Kind.pine) tree(wood,leaves,item,rng)
-  // Larger groves outside the shot corridor subdivide the broad hills.
-  for(let i=0;i<h.length*.21;i++) {
-    const z=rng(-29,h.length+32), x=e.route(h.n,z)+(rng()>.5?1:-1)*rng(h.width+23,83)
-    const g=ground(x,z)
-    if(g.inland<6 || g.lie===Lie.sand || g.lie===Lie.green || g.lie===Lie.tee)continue
-    const kind = rng()>.46 ? Kind.cypress : h.n===15?Kind.pine:Kind.olive
-    const height=rng(4.5,12)
-    tree(wood,leaves,{x,z,y:g.y,kind,height,rx:height*(kind===Kind.cypress?.13:.54),rz:0},rng,true)
-  }
   for(let i=0;i<h.length*6;i++){
     const z=rng(-14,h.length+25)
     const x=e.route(h.n,z)+(rng()>.5?1:-1)*rng(h.width*.78,h.width+31)
@@ -116,7 +68,7 @@ export function garden(root:T.Group,e:Engine,h:Hole,sun:Sun,items:Fixture[]) {
   }
   // Flowering margins, including a few clusters in the near field at address.
   for (const sign of [-1,1]) {
-    for(let j=0;j<13;j++){
+    for(let j=0;j<7;j++){
       const x=sign*rng(3.1,8.5),z=rng(-3,6.1)
       for(let k=0;k<11;k++) {
         const px=x+rng(-.74,.74),pz=z+rng(-.53,.53)
@@ -138,7 +90,7 @@ export function garden(root:T.Group,e:Engine,h:Hole,sun:Sun,items:Fixture[]) {
   for(let j=0;j<h.length*3.1;j++){
     const x=rng(-105,105),z=rng(-48,h.length+41)
     const g=ground(x,z)
-    if(g.inland>4.5 || g.inland< -8)continue
+    if(g.inland>1.3 || g.inland< -8)continue
     const size=rng(.65,3.8)
     wood.blob(x,g.inland>1 ? g.y*.43 : .15,z,size*1.41,Math.max(size,g.y*.6),size*1.31,tint(sun.pal.stone,rng(.71,1)),0,.06)
   }
