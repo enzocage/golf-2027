@@ -11,7 +11,7 @@ async function pack(key) {
   if (!mime[extname(key)]) throw Error('Unsupported asset: '+key)
   files[key] = 'data:'+mime[extname(key)]+';base64,'+data.toString('base64')
 }
-for (const name of ['icon.svg','marea.wasm']) await pack(name)
+for (const name of ['icon.svg','marea.wasm','players.webp']) await pack(name)
 for (const folder of ['nature','audio']) {
   for (const name of (await readdir(join('public',folder))).sort()) await pack(folder+'/'+name)
 }

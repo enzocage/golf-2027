@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { lerp, v } from './geometry'
+import { lerp, v } from './geometry.ts'
 import type { Hole } from '../engine'
 
 const pigments = [

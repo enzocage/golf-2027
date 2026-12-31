@@ -57,7 +57,7 @@ export class Island {
   animals:Wildlife
   shelter=v()
 
-  constructor(engine:Engine,n:number,catalog:Specimen[]) {
+  constructor(engine:Engine,n:number,catalog:Specimen[],player=0) {
     this.e=engine
     const h=this.h=engine.hole(n)
     const sun=this.sun=new Sun(this.scene,h)
@@ -77,7 +77,7 @@ export class Island {
     this.animals=new Wildlife(sun,catalog,sites)
     this.world.add(this.woods.root,this.animals.root)
     this.updates.push(...landmarks(this.world,engine,h,sun,objects))
-    this.golfer=new Golfer(sun)
+    this.golfer=new Golfer(sun,player)
     this.goat=new Caddie(sun)
     this.golf=ball(sun)
     this.stick=flagstick(sun)
@@ -108,6 +108,18 @@ export class Island {
       })
     }
     this.address(origin,0,0,address)
+  }
+
+  dress(id:number){
+    if(id===this.golfer.id)return
+    const previous=this.golfer
+    this.golfer=new Golfer(this.sun,id)
+    this.golfer.root.position.copy(previous.root.position)
+    this.golfer.root.quaternion.copy(previous.root.quaternion)
+    this.golfer.root.visible=previous.root.visible
+    previous.dispose()
+    this.world.add(this.golfer.root)
+    this.sun.key.shadow.needsUpdate=true
   }
 
   setWind({wx,wz,gust,phase}:Wind){
@@ -147,7 +159,7 @@ export class Island {
     const foot=ball.clone().addScaledVector(side,-1)
     this.golfer.root.position.copy(foot)
     this.golfer.root.rotation.y=a
-    this.golfer.update(t,state)
+    this.golfer.update(t,{...state,tee:ground.lie===Lie.tee&&x===0&&z===0,breeze:this.sun.wind.length()})
     anchor(this.playerShade,this.e,h,foot.x,foot.z)
     this.golf.peg.visible=ground.lie===Lie.tee && x===0 && z===0
     if(!this.pasture||this.lie.x!==x||this.lie.z!==z){

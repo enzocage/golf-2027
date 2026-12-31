@@ -1,0 +1,86 @@
+.portrait{display:inline-block;background:var(--base) var(--players) var(--column) var(--row)/300% 300% no-repeat;width:100%;height:auto;aspect-ratio:1;border-radius:inherit;flex:none}
+.in-wardrobe #ui{visibility:hidden}
+#dressing{max-width:none;max-height:none;width:100vw;height:100dvh;background:none;box-shadow:none;padding:0;margin:0;border-radius:0;overscroll-behavior:none}
+#dressing:focus-visible{outline:none}
+#dressing::backdrop{background:none;backdrop-filter:none}
+.wardrobe{width:min(1230px,100%);height:100%;margin:auto;display:grid;grid-template-columns:1fr clamp(335px,40vw,464px);grid-template-rows:1fr;gap:12px;padding:clamp(18px,4.6vh,52px) clamp(18px,3vw,48px);position:relative}
+.wardrobe header{position:absolute;left:var(--edge);top:var(--edge);z-index:3;gap:9px;justify-content:flex-start}
+#dressing header .round,.turn-buttons .round{background:var(--paper);box-shadow:var(--shadow)}
+.model-box{min-width:0;min-height:0;display:grid;grid-template-rows:1fr auto;padding-top:clamp(40px,6vh,75px)}
+.player-turn{min-height:0;touch-action:none;cursor:grab}
+.player-turn:active{cursor:grabbing}
+.turn-buttons{display:flex;justify-content:center;align-items:center;gap:10px}
+.locker{padding:clamp(18px,3.8vh,38px);border-radius:34px;align-self:center;display:flex;flex-direction:column;align-items:stretch;gap:clamp(15px,2.4vh,28px)}
+.ward-copy .micro{color:var(--jade);display:flex;gap:8px;align-items:center}
+#person-no{margin-left:auto;color:var(--muted);font-size:.77rem;letter-spacing:.08em}
+.ward-copy h2{display:flex;align-items:baseline;gap:14px;margin:9px 0}
+#person{font:630 clamp(2.2rem,4.88vh,3.4rem)/1.07 Fraunces,serif;letter-spacing:-.06em}
+#job{font:650 1rem DM,sans-serif;color:var(--muted);letter-spacing:-.023em}
+#bio{font-size:.947rem;line-height:1.41;min-height:2.81em;max-width:385px}
+.squad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(7px,1.3vh,14px)}
+.squad button{background:#e5e9d8;position:relative;display:grid;grid-template-rows:1fr auto;justify-items:stretch;justify-content:stretch;gap:0;min-height:0;border-radius:16px;box-shadow:0 2px 3px #2e3a5c15;overflow:hidden}
+.squad button strong{position:absolute;bottom:0;left:0;right:0;font:780 .89rem/1.76 DM,sans-serif;background:#fffcf1ec}
+.squad button i{display:none;position:absolute;right:5px;top:5px;width:22px;height:22px;align-items:center;justify-content:center;background:var(--gold);border-radius:50%}
+.squad button[aria-pressed=true]{box-shadow:0 0 0 3px var(--gold)}
+.squad button[aria-pressed=true] strong{background:var(--gold)}
+.squad button[aria-pressed=true] i{display:flex}
+.squad .portrait{--side:clamp(83px,14.4vh,124px);display:flex;align-items:flex-start;justify-content:center;height:var(--side);width:100%;border-radius:0;background:var(--base);overflow:hidden}
+.squad .portrait:before{content:'';flex:none;width:var(--side);height:var(--side);background:var(--players) var(--column) var(--row)/300% 300% no-repeat}
+#pick-player{height:50px;flex-shrink:0;font-size:1.05rem}
+@media(hover:hover){.squad button:hover{transform:translateY(-2px);box-shadow:0 0 0 2px var(--jade)}}
+@media(max-height:754px),(max-width:890px){
+ .wardrobe{grid-template-columns:minmax(0,1fr) clamp(321px,42vw,380px);padding:16px 3.2vw}
+ .locker{padding:20px;gap:14px;border-radius:25px}
+ .ward-copy h2{margin:5px 0}
+ #bio{font-size:.866rem;min-height:3em}
+ .squad{gap:9px}
+ .squad .portrait{--side:clamp(76px,14.91vh,110px)}
+ #pick-player{height:44px}
+}
+@media(max-height:636px){
+ .wardrobe{grid-template-columns:1fr clamp(278px,44vw,344px);padding:10px 2vw}
+ #bio{display:none}
+ .ward-copy .micro{display:none}
+ .ward-copy h2{margin:0}
+ #person{font-size:clamp(1.37rem,5.4vh,2rem)}
+ #job{font-size:.85rem}
+ .squad button strong{font-size:.73rem;line-height:1.44}
+ .squad .portrait{--side:clamp(52px,20.13vh,106px)}
+ .squad{gap:6px}
+ .locker{padding:14px;gap:9px}
+ .turn-buttons{gap:6px}
+}
+@media(max-height:460px){
+ .wardrobe{grid-template-columns:1fr clamp(248px,38vw,290px)}
+ .squad .portrait{--side:clamp(42px,19vh,80px)}
+ .squad button{border-radius:11px}
+ .squad button i{top:3px;right:3px;width:17px;height:17px}
+ .locker{padding:10px;gap:7px;border-radius:20px}
+ .model-box{padding-top:23px}
+ #practice{font-size:.85rem}
+ #pick-player{min-height:34px;height:36px;font-size:.95rem}
+ .wardrobe header{top:9px;left:11px}
+ #dressing .round{width:37px;height:37px}
+ #ward-back{min-height:37px;font-size:.84rem}
+}
+@media(max-width:680px) and (orientation:portrait){
+ .wardrobe{padding:8px 11px max(11px,env(safe-area-inset-bottom));grid-template-columns:1fr;grid-template-rows:minmax(200px,1fr) auto;gap:9px}
+ .locker{width:min(100%,394px);justify-self:center;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 1fr;padding:12px 14px;gap:10px 6px}
+ .ward-copy h2{display:flex;flex-direction:column;gap:1px;margin:0}
+ .ward-copy .micro,#bio{display:none}
+ #person{font-size:1.66rem}
+ #job{font-size:.76rem}
+ .squad{grid-column:1/-1;grid-row:2;gap:7px}
+ .squad .portrait{--side:clamp(49px,10.5dvh,91px)}
+ .squad button{border-radius:12px}
+ .squad button strong{font-size:.78rem;line-height:1.53}
+ .model-box{padding-top:24px}
+ #pick-player{align-self:center;font-size:.92rem;padding:0 14px}
+ .wardrobe header{width:calc(100% - var(--edge)*2);justify-content:space-between}
+ #practice{font-size:.85rem}
+}
+@media(max-width:380px) and (orientation:portrait){
+ .locker{padding:10px;gap:8px}
+ .squad .portrait{--side:clamp(44px,10.47dvh,73px)}
+ #pick-player{padding:0 10px;font-size:.81rem}
+}

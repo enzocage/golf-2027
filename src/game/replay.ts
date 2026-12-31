@@ -11,6 +11,7 @@ import { contactPoint, ManualCamera, type Finger } from './touch'
 import type { ShotArt } from './effects'
 import { sound } from './sound'
 import { fullButton, isFull } from '../ui/fullscreen'
+import { players, playerId } from './players'
 import { preferences } from './options'
 import '../ui/replay.css'
 
@@ -22,7 +23,7 @@ function playerBar(data:ReplayData){
   return `<header>
     <div class="paper reel">
       ${icon(Repeat2)}<div><strong>Replay · ${names[data.n-1]}</strong>
-        <span>${data.number}. Schlag · ${clubs[data.swing.club]} · ${fmt(data.swing.power*100)} %</span></div>
+        <span>${players[playerId(data.player)].name} · ${data.number}. Schlag · ${clubs[data.swing.club]} · ${fmt(data.swing.power*100)} %</span></div>
     </div>
     <div class="flex">${fullButton('film-screen')}<button class="pill" id="film-exit" title="Zurück zum Spiel (Esc)" aria-label="Zurück zum Spiel">${icon(X,18)}<span>Weiterspielen</span></button></div>
   </header>

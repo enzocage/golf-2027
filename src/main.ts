@@ -1,4 +1,5 @@
 import './ui/base.css'
+import { printPortraits } from './ui/players'
 import { fullscreen } from './ui/fullscreen'
 import { assetURL } from './assets'
 import { loadEngine } from './engine'
@@ -13,6 +14,7 @@ import { sound } from './game/sound'
 
 async function boot() {
   fullscreen()
+  printPortraits()
   sound.install()
   const renderer=rendererFor(el<HTMLCanvasElement>('island'))
   const [engine,catalog]=await Promise.all([loadEngine(assetURL('marea.wasm')),models(),prepareWoodland()])

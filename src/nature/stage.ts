@@ -7,7 +7,7 @@ import { Animal } from './fauna'
 import type { Specimen } from './models'
 import type { Engine } from '../engine'
 
-function island(sun:Sun,x:number,width:number,depth:number,beach:boolean) {
+export function island(sun:Sun,x:number,width:number,depth:number,beach:boolean) {
   const b=new Batch(),rng=random(321)
   let prev:T.Vector3[]=[]
   const segments=29
@@ -54,7 +54,7 @@ function island(sun:Sun,x:number,width:number,depth:number,beach:boolean) {
   return b.mesh(sun.solid,true,true)
 }
 
-function ocean(sun:Sun){
+export function ocean(sun:Sun){
   const water=new T.PlaneGeometry(2300,2300,66,66)
   water.rotateX(-Math.PI/2)
   const p=water.getAttribute('position')

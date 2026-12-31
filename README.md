@@ -4,6 +4,12 @@ Ein Golftag auf einer Mittelmeerinsel. Das Projekt entsteht mit [Blood](https://
 
 ![Kleine Bucht am Morgen, mit Golferin und Caddie-Ziege am Abschlag](docs/screenshots/bucht.png)
 
+## Neun Spielfiguren
+
+![Mar, Nura, Inés, Alma, Yuna, Tomeu, Nico, Sami und Elio in der Spielerauswahl](docs/screenshots/spieler.png)
+
+Wähle die [Spielfigur](src/game/players.ts) über das Menü oder mit **G**. Ziehen dreht sie auf der Insel. Die Tasten **1 bis 9** wechseln die Person. **Probeschwung** zeigt die Bewegung. Mar, Nura, Inés, Alma und Yuna sowie Tomeu, Nico, Sami und Elio spielen mit identischen Schlagwerten. Ein Wechsel lässt die Position des Balls unverändert. Im Replay ist die Figur des aufgezeichneten Schlags zu sehen.
+
 ## Spielen
 
 **[index.html herunterladen](https://github.com/enzocage/marea-golf/raw/refs/heads/main/index.html)** und die gespeicherte Datei in einem aktuellen Browser mit WebGL 2 öffnen. Alle 18 Bahnen, die Naturmodelle, sechs Musikstücke und der Blood-Kern sind enthalten. Das Spiel benötigt nach dem Download keine Verbindung. Die erste Runde beginnt an der Kleinen Bucht. Ein Klick auf den Lochnamen oben links öffnet die Bahnauswahl.
@@ -21,6 +27,7 @@ Ein Golftag auf einer Mittelmeerinsel. Das Projekt entsteht mit [Blood](https://
 | Lautstärke | Lautsprechersymbol |
 | Letzter Schlag | Replay oder P |
 | Vollbild ein oder aus | F oder das Vollbildsymbol, im Naturatelier Umschalt + F |
+| Spielfigur wählen | G oder Menü → Spielfigur |
 | Hilfe und Pause | Menü oder Esc |
 
 Beim ersten Spielzug wechselt Marea automatisch ins Vollbild, sofern der Browser es zulässt. Mit **F**, dem Vollbildsymbol oder im Pausenmenü wechselst du jederzeit zurück. Nach dem Verlassen bleibt die Fensteransicht bis zum nächsten Laden erhalten. Unter **Einstellungen → Spiel → Vollbild beim Start** schaltest du die Automatik aus. Auf manchen Handys und in eingebetteten Ansichten gibt der Browser nur das aktuelle Fenster frei.
@@ -156,6 +163,7 @@ npm test
 npm run build
 npm run test:file
 npm run test:play
+npm run test:players
 npm run test:fullscreen
 npm run test:touch
 npm run test:studio

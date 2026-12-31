@@ -1,5 +1,7 @@
 import * as T from 'three'
-import { Repeat2, Hand, Focus, Bird, ChevronLeft, ChevronRight, Flag, Menu, Mouse, Navigation, Target, Wind, X, Crosshair, SlidersHorizontal, Footprints, RotateCcw, Settings2, CircleHelp, Leaf, Map, ArrowUpRight, ArrowDownRight } from 'lucide'
+import { selectedPlayer, selectPlayer, players } from './players'
+import { Dressing } from '../ui/players'
+import { UserRound, Repeat2, Hand, Focus, Bird, ChevronLeft, ChevronRight, Flag, Menu, Mouse, Navigation, Target, Wind, X, Crosshair, SlidersHorizontal, Footprints, RotateCcw, Settings2, CircleHelp, Leaf, Map, ArrowUpRight, ArrowDownRight } from 'lucide'
 import { type Engine, type Point, type Swing, type Shot, PUTTER } from '../engine'
 import type { Specimen } from '../nature/models'
 import { Island, origin, address } from '../world/island'
@@ -93,6 +95,8 @@ export class Round {
   swing:Swing
   weather=localWeather()
   record:Progress
+  player=selectedPlayer()
+  dressing?:Dressing
   lastShot?:ReplayData
   replay?:Replay
   shot?:Shot
@@ -121,7 +125,7 @@ export class Round {
     this.catalog=catalog
     this.record=progress
     e.climate(progress.n,forecast(e.original(progress.n),this.weather))
-    this.s=new Island(e,progress.n,catalog)
+    this.s=new Island(e,progress.n,catalog,this.player)
     sound.hole(this.s.h)
     this.art=new ShotArt(this.s)
     this.swing=e.suggest(progress.n,progress.point)
@@ -247,6 +251,7 @@ export class Round {
     if(!panel.hidden)this.shapePanel()
   }
   resize(){
+    if(this.dressing)return this.dressing.resize()
     this.detail.apply(this.renderer,this.replay?.s??this.s)
     this.gestures.layout()
     if(this.panel.open)this.s.draw(this.renderer,clock())
@@ -257,7 +262,7 @@ export class Round {
     this.e.climate(n,forecast(this.e.original(n),this.weather))
     if(this.h.n!==n) {
       this.s.dispose()
-      this.s=new Island(this.e,n,this.catalog)
+      this.s=new Island(this.e,n,this.catalog,this.player)
       this.art=new ShotArt(this.s)
       this.resize()
     }
@@ -310,7 +315,7 @@ export class Round {
       button.onclick=ev=>{if(ev.detail===0)this.aim(dir*.46)}
     }
     window.addEventListener('keydown',ev=>{
-      if(this.panel.open||this.replay)return
+      if(this.panel.open||this.replay||this.dressing)return
       if(ev.ctrlKey||ev.altKey||ev.metaKey)return
       if(ev.target instanceof HTMLInputElement)return
       if(ev.code==='Space'){ev.preventDefault();if(!ev.repeat)this.press()}
@@ -333,6 +338,7 @@ export class Round {
       if(ev.code==='KeyV'||ev.code==='KeyM')this.scan()
       if(ev.code==='KeyQ')this.spin()
       if(ev.code==='KeyP')this.watch()
+      if(ev.code==='KeyG')this.figure()
     },options)
     window.addEventListener('keyup',ev=>{if(['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(ev.code))this.aimHold=0},options)
     window.addEventListener('blur',()=>{this.aimHold=0},options)
@@ -431,7 +437,7 @@ export class Round {
     this.swing=swing
     this.startTime=clock()
     const r=this.shot=this.e.shoot(this.h.n,this.point,swing)
-    this.lastShot={shot:r,swing:{...swing},n:this.h.n,number:this.record.hits+1,
+    this.lastShot={player:this.player,shot:r,swing:{...swing},n:this.h.n,number:this.record.hits+1,
       wind:{...this.h},at:this.startTime+(Math.abs(swing.timing)<.03?.24:.19)}
     this.stickPower=-1
     this.survey.reset()
@@ -492,13 +498,15 @@ export class Round {
     this.pad.peak=0
     el('music-box').hidden=true
     syncAudio()
-    const island=film.n===this.h.n?this.s:new Island(this.e,film.n,this.catalog)
+    const island=film.n===this.h.n?this.s:new Island(this.e,film.n,this.catalog,film.player??this.player)
+    island.dress(film.player??this.player)
     const art=island===this.s?this.art:new ShotArt(island)
     const at=clock()
     this.gestures.cancel()
     this.replay=new Replay(island,art,film,this.renderer.domElement,()=>{
       this.replay=undefined
       if(island!==this.s)island.dispose()
+      this.s.dress(this.player)
       this.s.setWind(saved)
       this.s.golf.core.visible=true
       this.startTime+=clock()-at
@@ -531,10 +539,27 @@ export class Round {
     this.open('Bahn wählen','<div class="grid-holes">'+holes.map(n=>`<button data-hole="${n}" class="${this.h.n===n?'current':''}"><b>${pad(n)}</b>${names[n-1]}</button>`).join('')+'</div><footer>Die gewählte Bahn beginnt eine neue Runde.</footer>')
     this.panel.querySelectorAll<HTMLButtonElement>('[data-hole]').forEach(btn=>{btn.onclick=()=>this.change(Number(btn.dataset.hole))})
   }
+  figure(){
+    if(this.dressing||this.replay||this.phase!=='ready'||this.drag)return
+    if(!this.panel.open)this.open('Spielfigur','')
+    this.panel.close()
+    this.dressing=new Dressing(this.renderer,this.e,this.player,id=>{
+      this.dressing=undefined
+      if(id!==undefined){
+        selectPlayer(id)
+        this.player=id
+        this.s.dress(id)
+      }
+      this.resize()
+      this.close()
+      this.redraw()
+    })
+  }
   menu(){
     this.open('Kleine Pause',`<div class="choices">
       ${this.phase==='ready'?'<button id="climate">'+icon(Wind)+' Wetter</button>':''}
       ${fullButton('menu-screen',true)}
+      ${this.phase==='ready'?'<button id="dress">'+icon(UserRound)+' Spielfigur · '+players[this.player].name+'</button>':''}
       <button id="options">${icon(Settings2)} Einstellungen</button>
       <button id="help">${icon(CircleHelp)} Steuerung</button>
       <button id="select">${icon(Map)} Bahn wählen</button>
@@ -547,6 +572,7 @@ export class Round {
       if(this.phase==='ready')this.redraw()
       if(key==='quality'||key==='reducedMotion'||key==='turn'||key==='touch'||key==='tutorials')this.resize()
     })
+    if(el('dress'))el('dress').onclick=()=>this.figure()
     if(el('climate'))el('climate').onclick=()=>this.conditions()
     el('help').onclick=()=>this.help()
     el('retry').onclick=()=>this.change(this.h.n)
@@ -563,6 +589,7 @@ export class Round {
     el('got').onclick=()=>this.close()
   }
   frame(now:number){
+    if(this.dressing){this.dressing.frame(now);return}
     if(this.replay){
       this.replay.frame(this.renderer,now)
       const scene=this.replay.s
