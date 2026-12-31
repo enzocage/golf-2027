@@ -19,6 +19,7 @@ Ein Golftag auf einer Mittelmeerinsel. Das Projekt entsteht mit [Blood](https://
 | Drei-Klick | 3× Leertaste oder die gelbe Taste für Start, Kraft und Treffmoment |
 | Wetter und Wind | Windanzeige rechts oben |
 | Lautstärke | Lautsprechersymbol |
+| Letzter Schlag | Replay oder P |
 | Hilfe und Pause | Menü oder Esc |
 
 Probiere beim ersten Schlag die Drei-Klick-Steuerung aus. Die Zahl beim Schläger zeigt die vorgeschlagene Kraft an. Triff im zweiten und dritten Schritt jeweils die grüne Zone. Wasser kostet einen Strafschlag. Bei sechs Schlägen über Par endet das Loch automatisch.
@@ -26,6 +27,14 @@ Probiere beim ersten Schlag die Drei-Klick-Steuerung aus. Die Zahl beim Schläge
 ![Ball und Fahne in der Verfolgerperspektive am Aquädukt](docs/screenshots/flug.png)
 
 Nach dem Schlag bleibt die Kamera hinter dem Ball. Sie steigt langsam über die Bahn, hält die Fahne im Blick und folgt der Landung bis zum Ausrollen. Für weniger Bewegung gibt es im Menü unter **Einstellungen → Hilfen** die ruhige Kamera.
+
+## Wiederholung
+
+![Mit der Parallelfahrt neben dem Ball über der Kleinen Bucht](docs/screenshots/replay.png)
+
+Nach der Landung öffnet **Replay** den letzten Schlag. Die gespeicherte Spur bleibt bis zum nächsten Schlag erhalten, auch beim Wechsel der Bahn. Wähle eine von sieben Kamerafahrten per Liste oder mit den Tasten 1 bis 7. **C** schaltet weiter. Du kannst jederzeit mit der Maus ziehen, am Rad zoomen und mit **R** die Kamera zurücksetzen.
+
+Die Leertaste pausiert und startet. Die Zeitleiste spult vor und zurück. Links und rechts gehen jeweils eine Dreißigstelsekunde weiter, mit Umschalt eine ganze Sekunde. **Esc** führt zum Spielstand zurück.
 
 ## Wetter
 

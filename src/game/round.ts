@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Bird, ChevronLeft, ChevronRight, Flag, Menu, Mouse, Navigation, Target, Wind, X, Crosshair, SlidersHorizontal, Footprints, RotateCcw, Settings2, CircleHelp, Leaf, Map, ArrowUpRight, ArrowDownRight } from 'lucide'
+import { Repeat2, Bird, ChevronLeft, ChevronRight, Flag, Menu, Mouse, Navigation, Target, Wind, X, Crosshair, SlidersHorizontal, Footprints, RotateCcw, Settings2, CircleHelp, Leaf, Map, ArrowUpRight, ArrowDownRight } from 'lucide'
 import { type Engine, type Point, type Swing, type Shot, PUTTER } from '../engine'
 import type { Specimen } from '../nature/models'
 import { Island, origin, address } from '../world/island'
@@ -8,6 +8,8 @@ import { clock, el, icon, fmt, distance, pad, save, score } from '../ui/elements
 import { clubs, lies, names, holes, total } from './course'
 import { follow, approach } from './camera'
 import { ShotArt } from './effects'
+import { Replay } from './replay'
+import type { ReplayData } from './director'
 import { Controller } from './pad'
 import { Detail } from './detail'
 import { Survey, planToward } from './vista'
@@ -31,6 +33,7 @@ function hud() {
         <div><h2 id="name"></h2><small id="facts"></small></div>
       </button>
       <div><span class="state-tag" id="state"></span></div>
+      <button id="replay" class="pill" hidden title="Letzten Schlag ansehen (P)">${icon(Repeat2,16)} Replay</button>
     </div></div>
     <div class="corner right">
       <button class="paper wind" id="wind" title="Sonnenwetter einstellen" aria-label="Wind einstellen"></button>
@@ -80,6 +83,8 @@ export class Round {
   swing:Swing
   weather=localWeather()
   record:Progress
+  lastShot?:ReplayData
+  replay?:Replay
   shot?:Shot
   preview?:Shot
   survey=new Survey()
@@ -140,6 +145,7 @@ export class Round {
     el('lift').hidden=el('forecast').hidden=true
     el('ui').removeAttribute('data-bird')
     this.phase='ready'
+    el('replay').hidden=!this.lastShot
     this.drag=undefined
     this.shot=undefined
     this.s.golf.core.visible=true
@@ -227,7 +233,7 @@ export class Round {
     if(!panel.hidden)this.shapePanel()
   }
   resize(){
-    this.detail.apply(this.renderer,this.s)
+    this.detail.apply(this.renderer,this.replay?.s??this.s)
   }
   change(n:number,newGame=true){
     this.panel.close()
@@ -239,6 +245,7 @@ export class Round {
       this.art=new ShotArt(this.s)
       this.resize()
     }
+    if(newGame)this.lastShot=undefined
     this.record={...start(n),scores:newGame?[]:this.record.scores}
     sound.hole(this.h,false,newGame)
     this.setup()
@@ -264,6 +271,7 @@ export class Round {
     const options={signal:this.controller.signal}
     const canvas=this.renderer.domElement
     on('swing',()=>this.press())
+    on('replay',()=>this.watch())
     on('wind',()=>this.conditions())
     bindAudio(this.controller.signal)
     on('bird',()=>this.scan())
@@ -285,7 +293,7 @@ export class Round {
       button.onclick=ev=>{if(ev.detail===0)this.aim(dir*.46)}
     }
     window.addEventListener('keydown',ev=>{
-      if(this.panel.open)return
+      if(this.panel.open||this.replay)return
       if(ev.ctrlKey||ev.altKey||ev.metaKey)return
       if(ev.target instanceof HTMLInputElement)return
       if(ev.code==='Space'){ev.preventDefault();if(!ev.repeat)this.press()}
@@ -307,6 +315,7 @@ export class Round {
       if(ev.code==='KeyR'&&this.phase==='ready')this.setup()
       if(ev.code==='KeyV'||ev.code==='KeyM')this.scan()
       if(ev.code==='KeyQ')this.spin()
+      if(ev.code==='KeyP')this.watch()
     },options)
     window.addEventListener('keyup',ev=>{if(['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(ev.code))this.aimHold=0},options)
     window.addEventListener('blur',()=>{this.aimHold=0},options)
@@ -396,10 +405,13 @@ export class Round {
     this.aimHold=0
     this.phase='flight'
     this.struck=false
+    el('replay').hidden=true
     sound.downswing(swing,Math.abs(swing.timing)<.03?.24:.19)
     this.swing=swing
     this.startTime=clock()
     const r=this.shot=this.e.shoot(this.h.n,this.point,swing)
+    this.lastShot={shot:r,swing:{...swing},n:this.h.n,number:this.record.hits+1,
+      wind:{...this.h},at:this.startTime+(Math.abs(swing.timing)<.03?.24:.19)}
     this.stickPower=-1
     this.survey.reset()
     this.s.seaBird.visible=false
@@ -418,7 +430,7 @@ export class Round {
     sound.landed(done)
     const drift=Math.abs(r.lateral)
     const miss=s.timing<0?'Zu früh':'Zu spät'
-    const quality=r.lip?'Am Rand vorbei':r.contact===2?'Baum getroffen':r.contact===3?'Abpraller':Math.abs(s.timing)>(s.power>1?.03:.06)?miss:Math.abs(s.path)>1?'Schräger Schwung':'Sauber getroffen'
+    const quality=r.holed?(r.lip?'Vom Rand ins Loch':'Eingelocht'):r.lip?'Am Rand vorbei':r.contact===2?'Baum getroffen':r.contact===3?'Abpraller':Math.abs(s.timing)>(s.power>1?.03:.06)?miss:Math.abs(s.path)>1?'Schräger Schwung':'Sauber getroffen'
     const dir=drift>.7?' · '+distance(drift)+(r.lateral<0?' links':' rechts'):''
     el('notice').hidden=false
     el('notice').innerHTML='<strong>'+(done?(r.holed?total(this.record.hits,h.par):'Aufgenommen'):r.water?'Wasser · +1 Strafschlag':lies[r.lie]+' · '+distance(Math.hypot(r.end.x,r.end.z-h.length))+' zum Loch')+'</strong>'+quality+dir
@@ -426,6 +438,7 @@ export class Round {
       const p=r.water?r.drop:r.end
       this.record.point={x:p.x,z:p.z}
     }
+    el('replay').hidden=false
     this.phase='result'
     this.startTime=clock()
   }
@@ -437,15 +450,49 @@ export class Round {
     const difference=hits-this.h.par
     const sum=scores.reduce((a,b)=>a+b,0)+difference
     this.open(this.shot!.holed?total(hits,this.h.par):'Schlaglimit',
-      `<p>Loch ${pad(n)} · ${names[n-1]} · ${hits} Schläge</p>
+      `<p>Loch ${pad(n)} · ${names[n-1]} · ${hits} ${hits===1?'Schlag':'Schläge'}</p>
         <p>Nach ${scores.length+1} Loch liegst du bei <b>${score(sum)}</b>.</p>
         <footer><button class="pill" id="again">Erneut</button>
+        <button class="pill" id="score-film">${icon(Repeat2,17)} Replay</button>
         <button class="pill primary" id="next">Weiter · ${names[next-1]}</button></footer>`,false)
+    el('score-film').onclick=()=>this.watch()
     el('next').onclick=()=>{scores.push(difference);this.change(next,scores.length===18)}
     el('again').onclick=()=>this.change(n)
     el('next').focus()
   }
 
+  watch(){
+    const film=this.lastShot
+    if(!film||this.replay||this.drag||(this.phase!=='ready'&&this.phase!=='result'))return
+    const saved={...this.h}
+    const wasOpen=this.panel.open
+    if(wasOpen)this.panel.close()
+    this.aimHold=0
+    this.pad.peak=0
+    el('music-box').hidden=true
+    syncAudio()
+    const island=film.n===this.h.n?this.s:new Island(this.e,film.n,this.catalog)
+    const art=island===this.s?this.art:new ShotArt(island)
+    const at=clock()
+    this.replay=new Replay(island,art,film,this.renderer.domElement,()=>{
+      this.replay=undefined
+      if(island!==this.s)island.dispose()
+      this.s.setWind(saved)
+      this.s.golf.core.visible=true
+      this.startTime+=clock()-at
+      this.last=clock()
+      this.resize()
+      if(this.phase==='result'){
+        follow(this.s,film.shot,film.swing,film.shot.time,preferences.reducedMotion)
+        this.s.draw(this.renderer,film.at+film.shot.time)
+      }else this.redraw()
+      if(wasOpen){
+        this.panel.showModal()
+        el('next')?.focus()
+      }
+    })
+    this.resize()
+  }
   open(title:string,html:string,closable=true){
     if(!this.panel.open)this.pausedAt=clock()
     this.aimHold=0
@@ -492,6 +539,12 @@ export class Round {
     el('got').onclick=()=>this.close()
   }
   frame(now:number){
+    if(this.replay){
+      this.replay.frame(this.renderer,now)
+      const scene=this.replay.s
+      sound.update(this.replay.data.swing.aim,this.e.land(scene.h.n,scene.shelter.x,scene.shelter.z).inland,scene.sun.wind)
+      return
+    }
     const dt=clamp(now-this.last,0,.1)
     if(!this.panel.open&&this.phase==='ready')this.detail.measure(this.renderer,this.s,now,now-this.last)
     this.last=now
@@ -584,6 +637,7 @@ export class Round {
     }
   }
   dispose(){
+    this.replay?.close()
     this.alive=false
     this.controller.abort()
     this.s.dispose()

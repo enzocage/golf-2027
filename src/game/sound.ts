@@ -263,7 +263,7 @@ export class Soundscape {
   private caption(text:string,delay=1.23){
     if(!preferences.captions)return
     const label=document.getElementById('acoustic')
-    if(!label||label.closest('[hidden]'))return
+    if(!label||label.parentElement?.closest('[hidden]'))return
     label.hidden=false
     label.textContent=text
     clearTimeout(this.captionTimer)
