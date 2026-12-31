@@ -1,0 +1,60 @@
+import { chromium } from 'playwright'
+import { existsSync, readFileSync } from 'node:fs'
+import { strict as assert } from 'node:assert'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+
+const browser=await chromium.launch({
+  executablePath:process.env.CHROMIUM || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined),
+  args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']
+})
+try {
+  const page=await browser.newPage({viewport:{width:1270,height:785},offline:true})
+  const errors=[]
+  page.on('pageerror',err=>errors.push(String(err)))
+  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
+  await page.evaluate(()=>{
+    let tick
+    window.requestAnimationFrame=fn=>{tick=fn;return 0}
+    window.step=()=>tick(performance.now())
+    location.hash='natur-001'
+  })
+  await page.setContent(readFileSync('index.html','utf8'))
+  await page.waitForSelector('body[data-ready]',{state:'attached',timeout:30000})
+  const click=(sel)=>page.locator(sel).evaluate(el=>el.click())
+  const visible=(sel)=>page.waitForSelector(sel,{state:'attached',timeout:6000})
+  assert.equal(await page.locator('[data-read]').count(),144)
+  await click('#like')
+  await click('#compare')
+  await click('[data-read="003"]')
+  await click('#like')
+  await click('[data-light="0"]')
+  await page.evaluate(()=>window.step())
+  assert.equal(await page.locator('#captions [data-star]').count(),2)
+  if(process.env.SCREENSHOT){
+    await page.locator('#toast').waitFor({state:'hidden',timeout:6500})
+    await page.screenshot({path:process.env.SCREENSHOT})
+  }
+  for(const id of ['003','005']) {
+    await click('[data-read="'+id+'"]')
+    const [download]=await Promise.all([page.waitForEvent('download',{timeout:12000}),click('#model-download')])
+    const raw=readFileSync(await download.path())
+    const {scene}=await new GLTFLoader().parseAsync(new Uint8Array(raw).buffer,'')
+    assert.ok(scene.children[0].isMesh)
+    assert.equal(scene.children[0].userData.id,id)
+    console.log('Reopened',download.suggestedFilename(),scene.children[0].geometry.getAttribute('position').count,'vertices')
+  }
+  await click('#compare')
+  await click('#bookmarks')
+  assert.equal(await page.locator('[data-read]').count(),2)
+  await click('#selection')
+  await page.evaluate(()=>window.step())
+  await click('#compare')
+  await click('#bookmarks')
+  await page.locator('#search').evaluate(el=>{el.value='kaktus';el.dispatchEvent(new Event('input'))})
+  assert.ok(await page.locator('[data-read]').count()>=5)
+  await click('#leave')
+  await visible('#swing')
+  await page.evaluate(()=>window.step())
+  assert.deepEqual(errors,[])
+  console.log('Offline collection, comparison, filters, GLB and golf verified')
+}finally{await browser.close()}

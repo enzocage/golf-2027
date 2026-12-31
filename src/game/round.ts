@@ -68,7 +68,7 @@ export class Round {
   drag?:Drag
   aimHold=0
   keyStart=0
-  panel:HTMLDialogElement
+  panel!:HTMLDialogElement
   pausedAt=0
   alive=true
   controller=new AbortController()
@@ -79,6 +79,12 @@ export class Round {
     this.record=progress
     this.s=new Island(e,progress.n,catalog)
     this.swing=e.suggest(progress.n,progress.point)
+
+    this.restoreHUD()
+  }
+  restoreHUD(){
+    this.controller.abort()
+    this.controller=new AbortController()
     el('ui').innerHTML=hud()
     this.panel=el<HTMLDialogElement>('panel')
     this.bind()
@@ -311,7 +317,12 @@ export class Round {
   menu(){
     this.open('Marea',`<p><b>Zielen</b> mit A und D oder den Pfeiltasten. Mit dem Mausrad oder W und S wechselst du den Schläger.</p>
     <p style="margin-top:12px"><b>3× Leertaste</b> für Start, Kraft und Treffmoment. Triff jeweils den grünen Bereich. Oder drücke im Bild, ziehe nach unten und schwinge zügig durch den Startpunkt zurück.</p>
-    <footer><button class="pill" id="select">Bahn wählen</button><button class="pill primary" id="resume">Weiterspielen</button></footer>`)
+    <footer><button class="pill" id="select">Bahn wählen</button>${this.phase==='ready'?'<button class="pill" id="studio">Naturatelier</button>':''}<button class="pill primary" id="resume">Weiterspielen</button></footer>`)
+    if(el('studio'))el('studio').onclick=()=>{
+      this.controller.abort()
+      this.panel.close()
+      location.hash='natur'
+    }
     el('select').onclick=()=>this.choose()
     el('resume').onclick=()=>this.close()
   }

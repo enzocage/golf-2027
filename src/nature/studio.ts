@@ -1,0 +1,347 @@
+import type { WebGLRenderer } from 'three'
+import { ChevronLeft, ChevronRight, Download, ExternalLink, Heart, Leaf, Minus, Plus, Search, X, RotateCcw, Sun, Sunset, Sunrise, Moon, Columns2, Clipboard, Trees, Rotate3D, ChevronDown, FileDown } from 'lucide'
+import type { Engine } from '../engine'
+import { assetURL } from '../assets'
+import { icon, el, read, save } from '../ui/elements'
+import { clamp } from '../world/geometry'
+import { Stage } from './stage'
+import { sources, groups, type Specimen } from './models'
+import './studio.css'
+
+const moods=['Morgen','Mittag','Nachmittag','Abend']
+const normal=(s:string)=>s.toLocaleLowerCase('de').replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u').replace(/ß/g,'ss').trim()
+const source=(item:Specimen)=>sources[item.source]
+const choice=(obj:Record<string,string>)=>Object.entries(obj).map(([id,name])=>'<option value="'+id+'">'+name+'</option>').join('')
+const swatch=(s:Specimen)=>'<span class="thumb" style="background-position:'+(s.index%12)*100/11+'% '+Math.floor(s.index/12)*100/11+'%"></span>'
+const action=(id:string,label:string,node:Parameters<typeof icon>[0],cls='round')=>`<button id="${id}" class="${cls}" title="${label}" aria-label="${label}">${icon(node,19)}</button>`
+
+function page(){
+  return `<section class="atelier">
+    <article id="catalog">
+      <header class="shelf-head">
+        <div class="overline">${icon(Leaf,18)} Marea</div>
+        <div class="flex shelf-title">
+          <h1>Naturatelier</h1>
+          <button id="bookmarks" class="pill" title="Nur meine Auswahl" aria-label="Nur meine Auswahl" aria-pressed="false"></button>
+        </div>
+        <div class="search-bar">
+          ${icon(Search,19)}<input type="search" id="search" placeholder="Modelle suchen" aria-label="Modelle durchsuchen" autocomplete="off">
+        </div>
+        <div class="selectors">
+          <label><select aria-label="Kategorie" id="group"><option value="">Alle Kategorien</option>${choice(groups)}</select>${icon(ChevronDown,15)}</label>
+          <label><select aria-label="Herkunft" id="author"><option value="">Alle Quellen</option>${choice(Object.fromEntries(Object.entries(sources).map(([id,s])=>[id,s.title])))}</select>${icon(ChevronDown,15)}</label>
+        </div>
+        <div id="count"></div>
+      </header>
+      <div id="items" tabindex="0" aria-label="Modellkatalog"></div>
+      <footer class="shelf-foot">
+        <button id="selection" class="pill dark">${icon(Trees)} Meine Auswahl</button>
+        ${action('copy','Auswahl kopieren',Clipboard)}
+        ${action('download','Auswahl als Text speichern',Download)}
+      </footer>
+    </article>
+    <section class="viewport" id="stage">
+      <div class="stage-head">
+        <div id="sunlight" class="paper">${[Sunrise,Sun,Sunset,Moon].map((node,i)=>`<button data-light="${i}" title="${moods[i]}" aria-label="${moods[i]}">${icon(node,19)}<span>${moods[i]}</span></button>`).join('')}</div>
+        <button class="pill" id="leave">${icon(X,18)}<span>Zum Golfplatz</span></button>
+      </div>
+      <div id="studio-actions">
+        ${action('turn','Automatisch drehen',Rotate3D)}
+        ${action('larger','Vergrößern',Plus)}
+        ${action('smaller','Verkleinern',Minus)}
+        ${action('reset-view','Kamera zurücksetzen',RotateCcw)}
+      </div>
+      <div class="navigator" id="captions"></div>
+      <div id="studio-foot">
+        <div class="flex stage-buttons">
+          ${action('prev','Vorheriges Modell',ChevronLeft)}
+          <div class="paper info-tray" id="info"></div>
+          ${action('next','Nächstes Modell',ChevronRight)}
+        </div>
+        <div class="flex stage-tools">
+          <button id="compare" class="pill">${icon(Columns2,18)} Vergleich</button>
+          <button id="like" class="pill primary"></button>
+          ${action('model-download','Modell als GLB speichern',FileDown)}
+        </div>
+      </div>
+      <div id="toast" role="status" hidden></div>
+    </section>
+    <dialog id="list"></dialog>
+  </section>`
+}
+
+function download(blob:Blob,name:string){
+  const link=document.createElement('a')
+  link.download=name
+  link.href=URL.createObjectURL(blob)
+  document.body.append(link)
+  link.click()
+  link.remove()
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
+
+export class Studio {
+  controller=new AbortController()
+  renderer:WebGLRenderer
+  engine:Engine
+  stage:Stage
+  catalog:Specimen[]
+  shown:Specimen[]=[]
+  selected:Specimen
+  saved:Set<string>
+  light=1
+  paired?:Specimen
+  collection=false
+  favoritesOnly=false
+  timer=0
+  initial:number
+  label:string
+  last=0
+  constructor(renderer:WebGLRenderer,engine:Engine,catalog:Specimen[],exit:()=>void,initial=0,label='Zum Golfplatz'){
+    this.renderer=renderer
+    this.engine=engine
+    this.catalog=catalog
+    this.initial=clamp(initial,0,catalog.length-1)
+    this.selected=catalog[this.initial]
+    this.label=label
+    const saved=read<string[]>('natur',[])
+    this.saved=new Set(Array.isArray(saved)?saved.filter(id=>catalog.some(o=>o.id===id)):[])
+    this.stage=new Stage(engine,this.light)
+    el('ui').innerHTML=page()
+    el('ui').removeAttribute('data-shot')
+    el('leave').querySelector('span')!.textContent=label
+    el('catalog').style.setProperty('--thumbs','url("'+assetURL('nature/previews.webp')+'")')
+    el('leave').onclick=exit
+    this.listen()
+    this.filter()
+    this.resize()
+    this.update()
+    this.toActive()
+  }
+  get list(){return this.catalog.filter(s=>this.saved.has(s.id))}
+  get available(){return this.shown.length?this.shown:this.catalog}
+  get preview(){
+    if(this.collection)return this.list.slice(0,20)
+    if(this.paired)return [this.paired,this.selected]
+    return [this.selected]
+  }
+  toast(text:string){
+    const box=el('toast')
+    box.textContent=text
+    box.hidden=false
+    clearTimeout(this.timer)
+    this.timer=window.setTimeout(()=>{box.hidden=true},3100)
+  }
+  resize(){
+    const rect=el('stage').getBoundingClientRect()
+    this.renderer.domElement.style.left=rect.left+'px'
+    this.renderer.domElement.style.top=rect.top+'px'
+    this.stage.resize(rect.width,rect.height,this.renderer)
+  }
+  update(){
+    const s=this.selected,src=source(s)
+    const group=this.collection,pair=!!this.paired
+    this.stage.show(this.preview,this.collection)
+    el('info').innerHTML=group?`<small>Deine Insel · ${this.saved.size} gemerkt</small><h2>Meine Auswahl</h2><span>${this.saved.size>20?'Die ersten 20 Modelle':'Gemeinsame Ansicht'}</span>`:
+      `<small>${s.id} · ${groups[s.group]}</small><h2>${s.title}</h2><div class="credit"><a href="${src.url}" target="_blank" rel="noopener noreferrer">${src.title}${s.source==='marea'?'':' · CC0'} ${icon(ExternalLink,12)}</a> · ${s.triangles.toLocaleString('de-DE')} Dreiecke</div>`
+    el('captions').innerHTML=pair?this.preview.map(s=>`<button data-star="${s.id}" class="paper" aria-pressed="${this.saved.has(s.id)}">${icon(Heart,15)} ${s.id} · ${s.title}</button>`).join(''):''
+    el('compare').innerHTML=icon(group||pair?X:Columns2,18)+(group?'Einzelansicht':pair?'Vergleich aus':'Vergleich')
+    el('compare').setAttribute('aria-pressed',String(pair||group))
+    el('like').hidden=el('model-download').hidden=group
+    el('prev').hidden=el('next').hidden=group
+    el('turn').setAttribute('aria-pressed',String(this.stage.turn))
+    el('sunlight').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===this.light)))
+    this.stars()
+  }
+  stars(){
+    const active=this.selected.id
+    const saved=this.saved.has(active)
+    el('bookmarks').innerHTML=icon(Heart,18)+this.saved.size
+    el('bookmarks').setAttribute('aria-pressed',String(this.favoritesOnly))
+    el('like').setAttribute('aria-pressed',String(saved))
+    el('like').innerHTML=icon(Heart,18)+(saved?'Gemerkt':'Merken')
+    for(const node of document.querySelectorAll<HTMLButtonElement>('[data-star]')){
+      const id=node.dataset.star!
+      node.setAttribute('aria-pressed',String(this.saved.has(id)))
+    }
+    for(const node of document.querySelectorAll<HTMLElement>('[data-read]')){
+      const id=node.dataset.read!
+      node.setAttribute('aria-pressed',String(id===active&&!this.collection))
+      node.parentElement!.classList.toggle('pinned',id===this.paired?.id)
+    }
+  }
+  filter(){
+    const query=normal(el<HTMLInputElement>('search').value)
+    const g=el<HTMLSelectElement>('group').value,a=el<HTMLSelectElement>('author').value
+    this.shown=this.catalog.filter(s=>(!this.favoritesOnly||this.saved.has(s.id))&&(!g||g===s.group)&&(!a||a===s.source)
+      &&(!query||normal(s.id+' '+s.title+' '+s.model+' '+source(s).title+' '+groups[s.group]).includes(query)))
+    el('count').innerHTML='<b>'+this.shown.length+' von '+this.catalog.length+'</b> Modellen'
+    el('items').innerHTML=this.shown.length?this.shown.map(s=>`<div class="specimen"><button data-read="${s.id}" title="${s.title} · ${source(s).title}">
+      <small>${s.id}</small>${swatch(s)}<span class="spec-name">${s.title}</span></button>
+      <button class="star" data-star="${s.id}" aria-label="${s.title} merken">${icon(Heart,16)}</button></div>`).join(''):
+      `<div class="empty">${icon(Leaf,38)}<h3>${this.favoritesOnly&&!this.saved.size?'Noch keine Favoriten':'Keine Treffer'}</h3>
+        <button class="pill" id="clear-filters">Alle anzeigen</button></div>`
+    if(!this.shown.length)el('clear-filters').onclick=()=>this.resetFilters()
+    el('items').scrollTop=0
+    if(this.shown.length && !this.shown.includes(this.selected) && !this.collection){
+      this.select(this.shown.find(s=>s!==this.paired)??this.shown[0])
+    }
+    this.stars()
+  }
+  resetFilters(){
+    for(const id of ['search','group','author'])el<HTMLInputElement>(id).value=''
+    this.favoritesOnly=false
+    this.filter()
+  }
+  toActive(){
+    const b=el('items').querySelector<HTMLButtonElement>('[data-read="'+this.selected.id+'"]')
+    b?.scrollIntoView({block:'nearest'})
+  }
+  select(s:Specimen){
+    if(s===this.paired)this.paired=this.selected
+    this.collection=false
+    this.selected=s
+    this.update()
+  }
+  next(by:number){
+    const list=this.available
+    const position=list.indexOf(this.selected)
+    const next=list[(position+by+list.length)%list.length]
+    if(this.paired===next && list.length>2)this.select(list[(position+2*by+list.length)%list.length])
+    else this.select(next)
+    this.toActive()
+  }
+  toggle(id:string){
+    if(this.saved.has(id))this.saved.delete(id)
+    else this.saved.add(id)
+    if(!save('natur',[...this.saved]))this.toast('Nur in dieser Sitzung gespeichert. Lade die Liste als Text herunter.')
+    if(this.favoritesOnly)this.filter()
+    if(this.collection){
+      if(!this.saved.size)this.collection=false
+      this.update()
+    }
+    this.stars()
+  }
+  text(){
+    return 'Marea · Meine Naturauswahl\n\n'+this.list.map(s=>s.id+' · '+s.title+' · '+source(s).title+' ('+s.model+')').join('\n')
+  }
+  async share(copy:boolean){
+    if(!this.saved.size){this.toast('Mit dem Herz merkst du dir Modelle.');return}
+    const text=this.text()
+    if(copy){
+      try{
+        await navigator.clipboard.writeText(text)
+        this.toast('Auswahl kopiert')
+      }catch{
+        const dialog=el<HTMLDialogElement>('list')
+        dialog.innerHTML='<header><h2>Auswahl kopieren</h2>'+action('close-list','Schließen',X)+'</header><textarea readonly></textarea>'
+        const box=dialog.querySelector('textarea')!
+        box.value=text
+        el('close-list').onclick=()=>dialog.close()
+        dialog.showModal()
+        box.select()
+      }
+    }else download(new Blob([text],{type:'text/plain;charset=utf-8'}),'marea-auswahl.txt')
+  }
+  async export(){
+    const s=this.selected
+    const mesh=this.stage.models.at(-1)!.clone()
+    mesh.position.set(0,0,0)
+    mesh.scale.setScalar(1)
+    mesh.rotation.set(0,0,0)
+    mesh.name=s.model
+    mesh.userData={title:s.title,credit:source(s).title,url:source(s).url,id:s.id}
+    const { GLTFExporter }=await import('three/addons/exporters/GLTFExporter.js')
+    const data=await new GLTFExporter().parseAsync(mesh,{binary:true}) as ArrayBuffer
+    download(new Blob([data],{type:'model/gltf-binary'}),'marea-'+s.id+'-'+s.model+'.glb')
+  }
+  listen(){
+    const signal=this.controller.signal
+    const listen=(id:string,fn:()=>void)=>{el(id).onclick=fn}
+    el('search').oninput=()=>this.filter()
+    el('group').onchange=el('author').onchange=()=>this.filter()
+    listen('bookmarks',()=>{this.favoritesOnly=!this.favoritesOnly;this.filter()})
+    listen('like',()=>this.toggle(this.selected.id))
+    listen('prev',()=>this.next(-1))
+    listen('next',()=>this.next(1))
+    listen('copy',()=>this.share(true))
+    listen('download',()=>this.share(false))
+    listen('model-download',()=>this.export().catch(()=>this.toast('Export fehlgeschlagen')))
+    listen('selection',()=>{
+      if(!this.saved.size){this.toast('Tippe auf ein Herz, um deine Insel zu bepflanzen.');return}
+      this.paired=undefined
+      this.collection=true
+      this.stage.fit()
+      this.update()
+    })
+    listen('compare',()=>{
+      if(this.paired||this.collection){this.paired=undefined;this.collection=false;this.update();return}
+      this.paired=this.selected
+      if(this.available.length===1)this.resetFilters()
+      this.next(1)
+      this.toast('Links bleibt das erste Modell. Wähle das zweite im Katalog.')
+    })
+    listen('larger',()=>this.zoom(1.15))
+    listen('smaller',()=>this.zoom(1/1.15))
+    listen('reset-view',()=>{this.stage.fit();this.update()})
+    listen('turn',()=>{
+      this.stage.turn=!this.stage.turn
+      el('turn').setAttribute('aria-pressed',String(this.stage.turn))
+    })
+    el('ui').addEventListener('click',ev=>{
+      const button=(ev.target as Element).closest('button')
+      if(!button)return
+      const {light,read,star}=button.dataset
+      if(read)this.select(this.catalog[Number(read)-1])
+      if(star)this.toggle(star)
+      if(light!==undefined&&Number(light)!==this.light) {
+        this.light=Number(light)
+        const {angle,zoom,tilt,turn}=this.stage
+        this.stage.dispose()
+        this.stage=new Stage(this.engine,this.light)
+        this.update()
+        Object.assign(this.stage,{angle,zoom,tilt,turn})
+        el('turn').setAttribute('aria-pressed',String(turn))
+        this.resize()
+      }
+    },{signal})
+    const canvas=this.renderer.domElement
+    let x=0,y=0,id=-1
+    canvas.addEventListener('pointerdown',ev=>{
+      x=ev.clientX;y=ev.clientY;id=ev.pointerId
+      canvas.setPointerCapture(id)
+      this.stage.turn=false
+      el('turn').setAttribute('aria-pressed','false')
+    },{signal})
+    canvas.addEventListener('pointermove',ev=>{
+      if(id!==ev.pointerId||!canvas.hasPointerCapture(id))return
+      this.stage.angle+=(ev.clientX-x)*.012*(this.collection?-1:1)
+      this.stage.tilt=clamp(this.stage.tilt+(ev.clientY-y)*.007,-.009,1.31)
+      x=ev.clientX;y=ev.clientY
+    },{signal})
+    canvas.addEventListener('wheel',ev=>{ev.preventDefault();this.zoom(Math.exp(-ev.deltaY*.0012))},{signal,passive:false})
+    window.addEventListener('keydown',ev=>{
+      if(el<HTMLDialogElement>('list').open||ev.target instanceof HTMLInputElement||ev.target instanceof HTMLSelectElement||ev.metaKey||ev.ctrlKey)return
+      if(ev.key==='ArrowRight')this.next(1)
+      if(ev.key==='ArrowLeft')this.next(-1)
+      if(ev.key==='Escape')el('leave').click()
+      if(ev.code==='KeyF')this.toggle(this.selected.id)
+      if(ev.key==='+')this.zoom(1.1)
+      if(ev.key==='-')this.zoom(.91)
+    },{signal})
+  }
+  zoom(amount:number){this.stage.zoom=clamp(this.stage.zoom*amount,.61,2.7)}
+  frame(t:number){
+    if(t-this.last<.024&&!this.stage.stale)return
+    this.last=t
+    this.stage.draw(this.renderer,t)
+  }
+  dispose(){
+    clearTimeout(this.timer)
+    this.controller.abort()
+    this.stage.dispose()
+    el('ui').replaceChildren()
+    const c=this.renderer.domElement
+    c.style.left=c.style.top=''
+  }
+}

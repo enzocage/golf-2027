@@ -36,6 +36,12 @@ Die Bilder stammen aus dem WebGL-Renderer des Spiels. Auf Bahn 9 teilen sich Bal
 
 ## Naturmodelle
 
+Im Menü **Naturatelier** öffnen oder lokal [direkt ins Atelier](http://localhost:5173/#natur) springen. Ziehen dreht, das Mausrad zoomt, die Symbole oben wechseln das Licht. Bei **Vergleich** bleibt das erste Modell links stehen. Rechts erscheint jedes neu gewählte Modell. Alle Modelle sind für den Größenvergleich auf die längste Achse normiert.
+
+Mit dem Herz oder F Favoriten merken. **Meine Auswahl** zeigt bis zu 20 davon gemeinsam. Die vollständige Liste lässt sich kopieren und als Text speichern. Das Dateisymbol neben **Merken** exportiert ein Modell als GLB mit Herkunftshinweis. Die Favoriten ändern die Bepflanzung der Bahnen nicht.
+
+![Silberolive und Zitronenbaum im Vergleich bei Morgenlicht](docs/screenshots/naturatelier.png)
+
 32 eigene Modelle und 112 ausgewählte Arbeiten von Kenney, Quaternius, sjolle und FabinhoSC wachsen und liegen in unterschiedlichen Gruppen auf den 18 Bahnen. Die [Bepflanzung](src/world/planting.ts) folgt Gelände und Wasserlinie. Die Grafik wechselt mit der Entfernung zwischen drei Detailstufen. [Alle 144 in der Bildübersicht](docs/natur.png) · [Quellen, Lizenzen und Aufbereitung](docs/NATUR.md) · [Katalog](public/nature/catalog.json)
 
 ## Technik
@@ -51,6 +57,7 @@ npm test
 npm run build
 npm run test:file
 npm run test:play
+npm run test:studio
 ```
 
 Die Gegner planen in [Blood](engine/opponents.blood) mit 40 Kandidaten und je 30 Streuproben. Erst nach der Wahl erhält der Schlag seine eigene Abweichung. Für reproduzierbare Testrunden ohne Grafik dient `node --experimental-strip-types scripts/rounds.mjs 1`. Weitere Argumente wählen die Spielstärke (1–3) und den ersten Startwert.
