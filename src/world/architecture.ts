@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { aqueduct } from './ruin'
 import { Engine, FixtureKind as Kind, type Hole, type Fixture } from '../engine'
 import { Batch, TAU, random, tint, v } from './geometry'
 import { cream, gold, ink, type Sun } from './sun'
@@ -9,20 +10,15 @@ const terracotta = 0xe48b58, clay = 0xcb684d, wood = 0x835546, blue = 0x3a7289, 
 // collision routine uses, so a low shot can thread any opening.
 function vault(batch:Batch,o:Fixture,sun:Sun) {
   const {x,y,z,rx,rz,height} = o, stone=sun.pal.stone
-  const natural=o.kind===Kind.arch
   const r=rx*.79, spring=y+height-3.4-r
-  const count=natural?9:15
-  const color=natural ? stone.clone().lerp(new T.Color(0xe4ba89),.55) : stone
+  const count=9
+  const color=stone.clone().lerp(new T.Color(0xe4ba89),.55)
   for (const sign of [-1,1]) {
     const px=x+sign*(r+rx)*.5
     // Footings extend down through the cliff edge and to the sea bed.
     batch.box(px,(spring-3)*.5,z,rx-r,spring+3,rz*2,color)
     batch.box(px,spring+r*.5,z,rx-r,r,rz*2,color)
-    if(!natural){
-      batch.box(px,spring,z,rx-r+.46,.43,rz*2+.49,tint(stone,.83))
-      batch.box(px,y+7,z,rx-r+.59,1.3,rz*2+.58,tint(stone,.8))
-    }
-    else batch.blob(px,spring-.61,z,(rx-r)*1.23,r*.93,rz*1.17,color,1,.08)
+    batch.blob(px,spring-.61,z,(rx-r)*1.23,r*.93,rz*1.17,color,1,.08)
   }
   for(let i=0;i<count;i++){
     const a= Math.PI*i/count, b=Math.PI*(i+1)/count
@@ -32,21 +28,12 @@ function vault(batch:Batch,o:Fixture,sun:Sun) {
     for(const side of [-1,1]){
       const f=z+side*rz
       batch.quad(v(l,low,f),v(right,high,f),v(right,top,f),v(l,top,f),tint(color,1-.045*(i%3)))
-      if(!natural){
-        const edge=(t:number,d:number)=>v(x+(r+d)*Math.cos(t),spring+(r+d)*Math.sin(t),f+.055*side)
-        batch.quad(edge(a,0),edge(b,0),edge(b,.67),edge(a,.67),tint(color,(i%2===0?.81:.91)))
-      }
     }
     batch.quad(v(l,low,z-rz),v(right,high,z-rz),v(right,high,z+rz),v(l,low,z+rz),tint(color,.73))
   }
   batch.box(x,y+height-1.7,z,2*rx,3.4,rz*2,color)
-  if(natural) {
-    for(let i=-3;i<=3;i++)
-      batch.blob(x+i*rx*.29,y+height-1.1,z,rx*.26,3.2-.17*i,rz*1.32,tint(color,1+i*.047),1,.09)
-  } else {
-    batch.box(x,y+height-.41,z,2*rx,.84,rz*2+.84,tint(stone,1.05))
-    batch.box(x,y+height-1.13,z,2*rx,.33,rz*2+.32,tint(stone,.75))
-  }
+  for(let i=-3;i<=3;i++)
+    batch.blob(x+i*rx*.29,y+height-1.1,z,rx*.26,3.2-.17*i,rz*1.32,tint(color,1+i*.047),1,.09)
 }
 
 function sailboat(hull:number, stripe:number) {
@@ -141,8 +128,9 @@ export function landmarks(world:T.Group,e:Engine,h:Hole,sun:Sun,items:Fixture[])
   const rng = random(h.n*447)
   const updates:Animate[]=[]
   const n=h.n, pal=sun.pal
+  if(n===9)aqueduct(masonry,e,items.filter(o=>o.kind===Kind.arcade),sun)
   for(const o of items) {
-    if(o.kind===Kind.arcade || o.kind===Kind.arch) vault(masonry,o,sun)
+    if(o.kind===Kind.arch) vault(masonry,o,sun)
     if(o.kind===Kind.wall) {
       for(let i=0;i<22;i++){
         const z=o.z-o.rz+4*i+2

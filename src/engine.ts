@@ -73,6 +73,7 @@ export class Engine {
     return { y: d[0], lie: d[1], inland: d[2], lateral: d[3] }
   }
   route(n: number, z: number) { return this.api.mare_route(n, z) }
+  ruin(x: number, upper: boolean) { return this.api.mare_ruin(x, +upper) }
   width(n: number, z: number) { return this.api.mare_width(n, z) }
   slope(n: number, x: number, z: number): Point {
     this.api.mare_slope(n, x, z, this.ptr, SIZE)

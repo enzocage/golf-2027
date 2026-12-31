@@ -81,7 +81,7 @@ priv fn fixtures(h: Hole) -> Vec<Fixture> {
     if h.n == 9 || h.n == 14 {
         let aqua = h.n == 9
         let z = if aqua { 193.0 } else { 139.0 }
-        let mx = if aqua { route(h, z) } else { -19.0 }
+        let mx = if aqua { 25.0 } else { -19.0 }
         let step = if aqua { 16.0 } else { 25.0 }
         let floor = sample(h, mx, z).y - 7.0
         let count = if aqua { 9u64 } else { 1u64 }
@@ -90,8 +90,67 @@ priv fn fixtures(h: Hole) -> Vec<Fixture> {
             items.push(Fixture { kind: if aqua { ARCADE } else { ARCH }, x, z, y: floor,
                 height: if aqua { 27.0 } else { 29.0 }, rx: step * 0.5, rz: if aqua { 2.2 } else { 4.6 } })
         }
+        if aqua {
+            // A surviving run of narrower arches carried the water channel.
+            for i in 0..4u64 {
+                items.push(Fixture { kind: ARCADE, x: 5.0 + 8.0 * i.to_f64(), z, y: floor + 26.0,
+                    height: 9.6, rx: 4.0, rz: 1.58 })
+            }
+        }
     }
     move items
+}
+
+// Fracture lines in metres above the bed of each tier. The renderer queries
+// this same section when laying the masonry. A missing span has no collider.
+@export("mare_ruin")
+pub fn ruin_profile(x: f64, upper: i32) -> f64 { ruin(x, upper) }
+
+priv fn ruin(x: f64, upper: i32) -> f64 {
+    if upper == 1 {
+        if x < 2.0 { return 7.7 }
+        if x < 4.0 { return 8.2 }
+        if x < 7.0 { return 9.0 }
+        if x < 20.0 { return 9.6 }
+        if x < 23.0 { return 8.8 }
+        if x < 24.5 { return 8.0 }
+        if x < 26.0 { return 6.0 }
+        if x < 28.0 { return 5.4 }
+        if x < 32.0 { return -1.0 }
+        return 2.1
+    }
+    if x < -45.3 { return 7.3 }
+    if x < -34.5 { return -1.0 }
+    if x < -33.0 { return 22.1 }
+    if x < -31.5 { return 23.3 }
+    if x < -29.0 { return 24.9 }
+    if x < -25.0 { return 25.8 }
+    if x < -18.0 { return 26.8 }
+    if x < -15.0 { return 25.7 }
+    if x < -13.6 { return 23.5 }
+    if x < -12.0 { return 22.4 }
+    if x < -2.7 { return -1.0 }
+    if x < -1.7 { return 22.2 }
+    if x < 0.0 { return 24.2 }
+    if x < 1.0 { return 25.3 }
+    if x < 33.0 { return 26.0 }
+    if x < 36.0 { return 25.6 }
+    if x < 42.0 { return 26.4 }
+    if x < 45.0 { return 27.0 }
+    if x < 49.0 { return 25.9 }
+    if x < 51.0 { return 24.3 }
+    if x < 53.0 { return 22.9 }
+    if x < 63.0 { return -1.0 }
+    if x < 64.5 { return 20.3 }
+    if x < 66.0 { return 23.2 }
+    if x < 68.0 { return 24.4 }
+    if x < 71.0 { return 25.3 }
+    if x < 77.0 { return 26.1 }
+    if x < 81.0 { return 25.3 }
+    if x < 82.4 { return 23.5 }
+    if x < 84.2 { return 21.9 }
+    if x < 95.3 { return -1.0 }
+    return 15.2
 }
 
 @export("mare_objects")

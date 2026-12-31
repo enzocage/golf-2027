@@ -17,11 +17,11 @@ npm ci
 npm run dev
 ```
 
-[Loch 3](http://localhost:5173/?loch=3) · [Loch 9 im Anflug](http://localhost:5173/?loch=9&blick=flug) · [Loch 18](http://localhost:5173/?loch=18)
+[Loch 3](http://localhost:5173/?loch=3) · [Ruinen an Loch 9](http://localhost:5173/?loch=9&blick=ruine) · [Loch 18](http://localhost:5173/?loch=18)
 
 ![Das Aquädukt zur Mittagszeit auf Loch 9](docs/screenshots/aquaedukt.png)
 
-Die Bilder stammen aus dem WebGL-Renderer des Spiels.
+Die Bilder stammen aus dem WebGL-Renderer des Spiels. Auf Bahn 9 teilen sich Ball und Renderer das Bruchprofil eines zweistöckigen Aquädukts. Flach durch den Bogen oder über die eingestürzten Mauerreste spielen ist beides möglich.
 
 ## Naturmodelle
 

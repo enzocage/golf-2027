@@ -14,6 +14,10 @@ const h = island.h
 function render() {
   const t = performance.now() * .001
   island.address(origin,0,t,address)
+  if (view === 'ruine') {
+    island.view(v(-23,h.tee+6,115),v(10,21,193),37)
+    island.sun.focus(16,20,193,66)
+  }
   if (view === 'flug') {
     island.view(v(0,h.tee+15,-13),v(0,h.tee+8,10),42)
   }

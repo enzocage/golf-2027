@@ -52,3 +52,18 @@ test "the limestone bank reflects incoming shots and grass dissipates energy" {
     assert friction(SAND) > friction(ROUGH) && friction(ROUGH) > friction(GREEN)
     assert lie_effect(LAVENDER).0 == 0.70 && lie_effect(FAIRWAY).0 == 1.0
 }
+
+priv fn ruin_strike(x: f64, y: f64) -> i32 {
+    let list = fixtures(hole(9))
+    let floor = sample(hole(9), 25.0, 193.0).y - 7.0
+    let ball = Ball { p: math.DVec3.new(x, floor + y, 190.95), v: math.DVec3.Z, spin: math.DVec3.ZERO, drag: 0.0 }
+    collide(mut ball, math.DVec3.new(x, floor + y, 190.5), list)
+}
+
+test "the ruined spans are open, the intact vault and piers still deflect" {
+    assert ruin_strike(25.0, 14.0) == 0
+    assert ruin_strike(25.0, 25.5) == EVENT_WALL
+    assert ruin_strike(57.0, 25.5) == 0
+    assert ruin_strike(-7.0, 25.0) == 0
+    assert ruin_strike(17.0, 13.0) == EVENT_WALL
+}

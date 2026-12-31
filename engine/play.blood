@@ -72,12 +72,14 @@ priv fn collide(mut b: Ball, prev: math.DVec3, objects: [Fixture]) -> i32 {
             return if tree { EVENT_TREE } else { EVENT_WALL }
         }
         let arch = o.kind == ARCADE || o.kind == ARCH
+        let top = if o.kind == ARCADE { ruin(b.p.x, if o.rx < 5.0 { 1 } else { 0 }) } else { o.height }
+        if up > top { continue }
         if arch {
             let r = o.rx * 0.79
             let spring = o.height - 3.4 - r
             if std.f64.abs(dx) < r && up < spring + std.f64.sqrt(r * r - dx * dx) { continue }
         }
-        let normal = if prev.y > o.y + o.height {
+        let normal = if prev.y > o.y + top {
             math.DVec3.Y
         } else if std.f64.abs(prev.z - o.z) > o.rz {
             math.DVec3.Z.scale(std.f64.signum(prev.z - o.z))
