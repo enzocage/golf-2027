@@ -32,7 +32,7 @@ export async function paint(skip=0) {
   for(const s of specimens) {
     const mesh=new T.Mesh(s.mesh,mat)
     scene.add(mesh)
-    const a=s.size.y<.52?.54:.27
+    const a=s.model==='swallowtail'?1.36:s.size.y<.52?.54:.27
     camera.position.set(1.11,3.8*a,3.45)
     camera.lookAt(0,0,0)
     camera.updateMatrixWorld()

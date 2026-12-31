@@ -8,6 +8,7 @@ import { sky, coastline, clouds, gull } from './sky'
 import { garden } from './garden'
 import { foundations } from './antiquity'
 import { planting } from './planting'
+import { Wildlife } from './wildlife'
 import { Woodland } from './woodland'
 import type { Specimen } from '../nature/models'
 import { landmarks, type Animate } from './architecture'
@@ -53,6 +54,7 @@ export class Island {
   private shadowFocus=v(0,-100,0)
 
   woods:Woodland
+  animals:Wildlife
   shelter=v()
 
   constructor(engine:Engine,n:number,catalog:Specimen[]) {
@@ -72,7 +74,8 @@ export class Island {
     const sites=planting(engine,h,objects)
     this.world.add(foundations(engine,h,sites).mesh(sun.solid))
     this.woods=new Woodland(sun,catalog,sites)
-    this.world.add(this.woods.root)
+    this.animals=new Wildlife(sun,catalog,sites)
+    this.world.add(this.woods.root,this.animals.root)
     this.updates.push(...landmarks(this.world,engine,h,sun,objects))
     this.golfer=new Golfer(sun)
     this.goat=new Caddie(sun)
@@ -202,9 +205,11 @@ export class Island {
     this.stick.update(t)
     for (const update of this.updates) update(t)
     this.woods.update(this.camera,this.shelter)
+    this.animals.update(this.camera,t,this.shelter,this.golf.core.position,this.woods.quality)
     renderer.render(this.scene,this.camera)
   }
   dispose() {
+    this.animals.dispose()
     destroy(this.scene)
   }
 }

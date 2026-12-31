@@ -1,4 +1,4 @@
-import type { WebGLRenderer } from 'three'
+import { Mesh, type WebGLRenderer } from 'three'
 import { ChevronLeft, ChevronRight, Download, ExternalLink, Heart, Leaf, Minus, Plus, Search, X, RotateCcw, Sun, Sunset, Sunrise, Moon, Columns2, Clipboard, Trees, Rotate3D, ChevronDown, FileDown } from 'lucide'
 import type { Engine } from '../engine'
 import { assetURL } from '../assets'
@@ -248,7 +248,7 @@ export class Studio {
   }
   async export(){
     const s=this.selected
-    const mesh=this.stage.models.at(-1)!.clone()
+    const mesh=new Mesh(s.mesh,this.stage.sun.actor)
     mesh.position.set(0,0,0)
     mesh.scale.setScalar(1)
     mesh.rotation.set(0,0,0)

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { Batch, v } from '../world/geometry.ts'
+import { fauna } from './fauna.ts'
 import { hellas } from './hellas.ts'
 import { ancient } from './ancients.ts'
 import { grove } from './grove.ts'
@@ -13,7 +14,7 @@ import { assetURL } from '../assets.ts'
 export const groups = {
   baum:'Laubbäume', nadel:'Nadelbäume', palme:'Palmen & Kakteen', busch:'Büsche',
   blume:'Blumen', gras:'Gräser & Farne', fels:'Felsen', ufer:'Ufer & Fundstücke',
-  wiese:'Wiesenblumen',halme:'Windgräser',urbaum:'Baumriesen',ruine:'Griechische Ruinen',
+  wiese:'Wiesenblumen',halme:'Windgräser',urbaum:'Baumriesen',ruine:'Griechische Ruinen',tier:'Tiere',
 }
 export const sources = {
   marea:{title:'Marea',url:'https://github.com/enzocage/marea-golf/tree/main/src/nature'},
@@ -31,7 +32,7 @@ export type Specimen = Entry & {
 export function generate({group,model}:Entry) {
   const b=new Batch()
   const draw={baum:grove,nadel:grove,palme:south,busch:scrub,blume:flowers,gras:field,fels:rocks,ufer:shore,
-    wiese:meadow,halme:grassesInWind,urbaum:ancient,ruine:hellas}
+    wiese:meadow,halme:grassesInWind,urbaum:ancient,ruine:hellas,tier:fauna}
   draw[group](model,b)
   const geo=b.geometry()
   geo.computeBoundingBox()

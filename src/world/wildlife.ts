@@ -1,0 +1,77 @@
+import * as T from 'three'
+import { Animal } from '../nature/fauna.ts'
+import type { Specimen } from '../nature/models.ts'
+import type { Plant } from './planting.ts'
+import type { Sun } from './sun.ts'
+import { contact } from './terrain'
+import { up, v } from './geometry.ts'
+import { wander } from './habitats.ts'
+
+type Den={site:Plant,model:string,normal:T.Quaternion,actor?:Animal,shade?:ReturnType<typeof contact>}
+const rotation=new T.Quaternion()
+
+/** Only nearby animals need skeletons. Their position at any instant is
+ * a function of island time, even while the camera is looking elsewhere. */
+export class Wildlife {
+  root=new T.Group()
+  places:Den[]
+  private sun:Sun
+  private frustum=new T.Frustum()
+  private matrix=new T.Matrix4()
+  private sphere=new T.Sphere()
+  constructor(sun:Sun,catalog:Specimen[],sites:Plant[]){
+    this.sun=sun
+    this.places=sites.filter(p=>p.type==='animal').map(p=>({
+      site:p,model:catalog[p.id-1].model,
+      normal:new T.Quaternion().setFromUnitVectors(up,v(-p.slope!.x,1,-p.slope!.z).normalize())
+    }))
+  }
+  update(camera:T.PerspectiveCamera,t:number,avoid:T.Vector3,ball:T.Vector3,quality:number){
+    this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    const size=.49/Math.tan(camera.fov*Math.PI/360)
+    for(const den of this.places){
+      const p=den.site
+      this.sphere.center.set(p.x,p.y+p.scale*.32,-p.z)
+      this.sphere.radius=1.36+p.scale
+      const d=camera.position.distanceTo(this.sphere.center)
+      const pixel=p.scale*size/Math.max(.5,d)
+      const close=1.07+p.scale*.464
+      const clear=(q:T.Vector3,r:number)=>(p.x-q.x)**2+(p.z-q.z)**2>r*r||Math.abs(q.y-p.y)>4.4
+      const show=pixel*(.69+.31*quality)>.014&&this.frustum.intersectsSphere(this.sphere)&&
+        d>.48+p.scale*.422&&clear(avoid,close+.585)&&clear(ball,close)
+      if(!show){
+        if(den.actor)den.actor.root.visible=false
+        if(den.shade)den.shade.visible=false
+        continue
+      }
+      if(!den.actor){
+        const actor=den.actor=new Animal(den.model,this.sun.actor)
+        actor.root.name='Tier '+p.id+' · '+den.model
+        actor.root.scale.setScalar(p.scale/actor.span)
+        this.root.add(actor.root)
+        if(p.id!==225){
+          const shade=den.shade=contact(.518*p.scale,.387*p.scale,.39)
+          shade.quaternion.copy(den.normal)
+          this.root.add(shade)
+        }
+      }
+      const {actor,shade}=den
+      const {x,y,z,walk,time,yaw,jump,phase}=wander(p,t)
+      actor.root.visible=true
+      actor.root.position.set(x,y,z)
+      actor.root.quaternion.copy(den.normal).multiply(rotation.setFromAxisAngle(up,yaw))
+      actor.mesh.castShadow=pixel>.022
+      actor.animate(time,walk,phase,jump)
+      if(shade){
+        shade.visible=pixel>.023
+        if(shade.visible){
+          shade.position.set(x,y-jump*p.scale*.243+.017,z)
+          shade.material.uniforms.strength.value=.355-.21*jump
+        }
+      }
+    }
+  }
+  dispose(){
+    for(const den of this.places)den.actor?.dispose()
+  }
+}

@@ -111,6 +111,7 @@ export class Woodland {
   constructor(sun:Sun,catalog:Specimen[],plants:Plant[]){
     const groups=new Map<number,Plant[]>()
     for(const p of plants){
+      if(p.type==='animal')continue
       if(!groups.has(p.id))groups.set(p.id,[])
       groups.get(p.id)!.push(p)
     }

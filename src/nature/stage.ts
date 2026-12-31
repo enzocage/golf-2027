@@ -3,6 +3,7 @@ import { Batch, TAU, random, tint, v, destroy, clamp } from '../world/geometry'
 import { Sun } from '../world/sun'
 import { sky, clouds, gull, coastline } from '../world/sky'
 import { contact } from '../world/terrain'
+import { Animal } from './fauna'
 import type { Specimen } from './models'
 import type { Engine } from '../engine'
 
@@ -99,7 +100,8 @@ export class Stage {
   camera=new T.PerspectiveCamera(36,1,.08,2050)
   scene=new T.Scene()
   sun:Sun
-  models:T.Mesh[]=[]
+  models:T.Object3D[]=[]
+  fauna:Animal[]=[]
   land=new T.Group()
   birds:T.Group[]=[]
   distance=10
@@ -150,6 +152,8 @@ export class Stage {
   }
   show(selection:Specimen[],many:boolean){
     this.many=many
+    this.fauna.forEach(a=>a.dispose())
+    this.fauna=[]
     this.models.forEach(m=>m.removeFromParent())
     this.models=[]
     destroy(this.land)
@@ -168,8 +172,12 @@ export class Stage {
       const x=pair?(i===0?-2.02:2.02):many?Math.cos(i*2.4)*Math.sqrt(i/selection.length)*3.49:0
       const z=many?Math.sin(i*2.4)*Math.sqrt(i/selection.length)*2.68:0
       const scale=many?(tree?3.46:s.group==='fels'||s.group==='ruine'?1.93:1.04)*(1-i/selection.length*.23)*Math.min(1,Math.sqrt(20/selection.length)):size
-      const mesh=new T.Mesh(s.mesh,this.sun.actor)
-      mesh.scale.setScalar(scale)
+      const animal=s.group==='tier'&&!many?new Animal(s.model,this.sun.actor):undefined
+      const mesh=animal?.root??new T.Mesh(s.mesh,this.sun.actor)
+      if(animal){
+        animal.onPlinth(scale)
+        this.fauna.push(animal)
+      }else mesh.scale.setScalar(scale)
       mesh.position.set(x,-.013,z)
       mesh.name='Modell '+s.id
       mesh.receiveShadow=mesh.castShadow=true
@@ -191,6 +199,7 @@ export class Stage {
     this.last=t
     if(this.turn)this.angle+=dt*.32
     this.sun.tick(t)
+    this.fauna.forEach((a,i)=>a.animate(t+i*4.68))
     const pair=!this.many&&this.models.length===2
     const side=this.w/this.h
     const mobile=this.h<490
@@ -216,6 +225,8 @@ export class Stage {
     this.stale=false
   }
   dispose(){
+    this.fauna.forEach(a=>a.dispose())
+    this.fauna=[]
     this.models.forEach(m=>m.removeFromParent())
     destroy(this.scene)
   }

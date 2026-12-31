@@ -61,3 +61,30 @@ test('The twenty Greek ruins have upland sites and clear the whole fairway',()=>
   }
   assert.equal(models.size,20)
 })
+test('Animal families stay by the verge, not in play, including the complete hopping cycle',async()=>{
+  const {wander}=await import('../src/world/habitats.ts')
+  const known=new Set()
+  let onFairway=0
+  for(let n=1;n<=18;n++){
+    const h=e.hole(n)
+    const sites=planting(e,h).filter(p=>p.type==='animal')
+    assert.ok(sites.filter(p=>p.id!==225).length>=5)
+    assert.ok(sites.some(a=>a.z<11&&a.id!==225))
+    for(const a of sites){
+      known.add(a.id)
+      if(a.z>12&&e.land(n,a.x,a.z).lie===Lie.fairway)onFairway++
+      for(let t=0;t<34;t+=.25){
+        const {x,y,z,jump,yaw}=wander(a,t)
+        assert.ok(Number.isFinite(x+y+z+jump+yaw))
+        assert.ok(Math.hypot(x-a.x,z-a.z)<.55)
+        assert.ok(Math.hypot(x,z-h.length)>h.radius+1.6)
+        const g=e.land(n,x,z)
+        assert.notEqual(g.lie,Lie.water)
+        assert.notEqual(g.lie,Lie.green)
+        if(z<12)assert.ok(Math.abs(x)>2.7)
+      }
+    }
+  }
+  assert.ok(onFairway<=3)
+  assert.equal(known.size,27)
+})

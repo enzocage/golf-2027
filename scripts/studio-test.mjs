@@ -36,8 +36,9 @@ try {
     await page.locator('#toast').waitFor({state:'hidden',timeout:6500})
     await page.screenshot({path:process.env.SCREENSHOT})
   }
-  for(const id of ['003','005']) {
+  for(const id of ['003','005','212']) {
     await click('[data-read="'+id+'"]')
+    await page.evaluate(()=>window.step())
     const [download]=await Promise.all([page.waitForEvent('download',{timeout:12000}),click('#model-download')])
     const raw=readFileSync(await download.path())
     const {scene}=await new GLTFLoader().parseAsync(new Uint8Array(raw).buffer,'')

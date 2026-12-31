@@ -109,7 +109,7 @@ Mit dem Herz oder F Favoriten merken. **Meine Auswahl** zeigt bis zu 36 davon ge
 
 ![Silberolive und Zitronenbaum im Vergleich bei Morgenlicht](docs/screenshots/naturatelier.png)
 
-95 eigene Modelle und 112 ausgewählte Arbeiten von Kenney, Quaternius, sjolle und FabinhoSC wachsen und liegen in unterschiedlichen Gruppen auf den 18 Bahnen. Die [Bepflanzung](src/world/planting.ts) folgt Gelände und Wasserlinie. Die Grafik wechselt mit der Entfernung zwischen drei Detailstufen. [Alle 207 in der Bildübersicht](docs/natur.png) · [Quellen, Lizenzen und Aufbereitung](docs/NATUR.md) · [Katalog](public/nature/catalog.json)
+Auf den 18 Bahnen findest du 122 eigene Modelle und 112 ausgewählte Arbeiten von Kenney, Quaternius, sjolle und FabinhoSC. Die [Bepflanzung](src/world/planting.ts) folgt Gelände und Wasserlinie. Die Grafik wechselt mit der Entfernung zwischen drei Detailstufen. [Alle 234 in der Bildübersicht](docs/natur.png) · [Quellen, Lizenzen und Aufbereitung](docs/NATUR.md) · [Katalog](public/nature/catalog.json)
 
 ### Blumenwiesen
 
@@ -132,6 +132,16 @@ Zwanzig [eigene Modelle](src/nature/hellas.ts) im Naturatelier, Nummern 188 bis 
 ![Die Sitzreihen am Grün von Bahn 10](docs/screenshots/theater.png)
 
 Die großen Stufen am Grün von Bahn 10 folgen der in Blood berechneten Platzform. Auf Bahn 7 steht ein verwitterter Säulenkranz an der Zisterne.
+
+### Tiere der Insel
+
+![Flamingos und Abendlicht an der Lagune](docs/screenshots/flamingos.png)
+
+[27 Tiermodelle](src/nature/fauna.ts) von 208 bis 234. An der Kleinen Bucht hoppeln Kaninchen zwischen den Blumen. An der Zisterne watscheln Entenküken über die Wiese. Am Waldrand grast Damwild, an der Lagune halten Flamingos das Gleichgewicht. Die [Tiergruppen](src/world/habitats.ts) bewegen sich auf kleinen Flächen am Rand. Die Flugbahn des Balls bleibt frei von Tierkollisionen.
+
+Im Naturatelier die Kategorie **Tiere** wählen. Einzelansicht und Vergleich zeigen die Tiere animiert. Die GLB-Datei enthält die statische Form in Ruheposition.
+
+![Alle Tiermodelle im Atelier](docs/screenshots/tiere.png)
 
 ## Technik
 

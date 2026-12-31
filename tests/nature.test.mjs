@@ -16,6 +16,7 @@ test('Original collection keeps its numbering, additions use their own families'
   assert.equal(of('marea').filter(r=>r.group==='halme').length,6)
   assert.equal(of('marea').filter(r=>r.group==='urbaum').length,7)
   assert.equal(of('marea').filter(r=>r.group==='ruine').length,20)
+  assert.equal(of('marea').filter(r=>r.group==='tier').length,27)
   assert.equal(catalog[128].model,'lily')
   assert.equal(catalog[172].model,'fire-lily')
   assert.equal(new Set(catalog.map(r=>r.source+'/'+r.model)).size,catalog.length)
@@ -61,4 +62,24 @@ test('All hand-built forms have individual geometry and fit their plinth', async
     variants.add(p.count+' '+Array.from(p.array.slice(0,30)).join(','))
   }
   assert.equal(variants.size,of('marea').length)
+})
+test('Grazing brings the muzzle to turf without dipping the head below it',async()=>{
+  const {Animal}=await import('../src/nature/fauna.ts')
+  const {MeshBasicMaterial,Vector3}=await import('three')
+  const v=new Vector3()
+  for (const {model} of catalog.slice(207,214)){
+    const a=new Animal(model,new MeshBasicMaterial())
+    const m=a.mesh,index=m.geometry.getAttribute('skinIndex')
+    const head=m.skeleton.bones.indexOf(a.joints.get('head'))
+    const vertices=[]
+    for(let i=0;i<index.count;i+=3)if(index.getX(i)===head)vertices.push(i)
+    let low=Infinity
+    for(let t=0;t<27;t+=.14){
+      a.animate(t)
+      a.root.updateMatrixWorld(true)
+      for(const i of vertices)low=Math.min(low,m.getVertexPosition(i,v).y)
+    }
+    assert.ok(low>-.006&&low<.033,model+' '+low)
+    a.dispose()
+  }
 })

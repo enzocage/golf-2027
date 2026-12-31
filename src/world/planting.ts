@@ -1,11 +1,12 @@
 import { type Engine, type Fixture, FixtureKind as Kind, type Hole, Lie } from '../engine.ts'
 import { random, TAU } from './geometry.ts'
+import { wildlifeSites } from './habitats.ts'
 import { antiquities } from './antiquity.ts'
 import { weighted } from '../nature/priorities.ts'
 
 export type Plant = {
   id:number, x:number, y:number, z:number, yaw:number, scale:number, tone:number,
-  slope?:{x:number,z:number}, shape:number, type:'fixture'|'grove'|'rough'|'shore'|'bed'|'find'|'meadow'|'ruin'
+  slope?:{x:number,z:number}, shape:number, type:'fixture'|'grove'|'rough'|'shore'|'bed'|'find'|'meadow'|'ruin'|'animal'
 }
 
 // Catalog numbers are also used in the field guide. A small set of dominant
@@ -281,5 +282,5 @@ export function planting(e:Engine,h:Hole,fixtures:Fixture[]=e.objects(h.n)) {
     const k=Math.max(1,Math.hypot(grade.x,grade.z)/.37)
     p.slope={x:grade.x/k,z:grade.z/k}
   }
-  return antiquities(e,h,fixtures,sea,plants)
+  return wildlifeSites(e,h,fixtures,sea,antiquities(e,h,fixtures,sea,plants))
 }
