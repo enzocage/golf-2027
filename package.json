@@ -17,6 +17,7 @@
     "test:players": "node scripts/players-test.mjs",
     "test:fullscreen": "node scripts/fullscreen-test.mjs",
     "test:touch": "node scripts/touch-test.mjs",
+    "test:menu": "node scripts/menu-test.mjs",
     "test:play": "node scripts/play-test.mjs",
     "test:studio": "node scripts/studio-test.mjs",
     "test:audio": "node scripts/audio-test.mjs"

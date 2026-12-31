@@ -56,7 +56,7 @@ try {
   await page.locator('#search').evaluate(el=>{el.value='kaktus';el.dispatchEvent(new Event('input'))})
   assert.ok(await page.locator('[data-read]').count()>=5)
   await click('#leave')
-  await visible('#swing')
+  await visible('#play')
   await page.evaluate(()=>window.step())
   assert.deepEqual(errors,[])
   console.log('Offline collection, comparison, filters, GLB and golf verified')

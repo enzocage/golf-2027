@@ -1,0 +1,49 @@
+#home-screen{position:absolute;inset:0;background:linear-gradient(90deg,#20324d85,#18314e44 37%,transparent 61%)}
+#home-screen header{position:absolute;right:max(var(--edge),env(safe-area-inset-right));top:max(var(--edge),env(safe-area-inset-top))}
+#home-screen>footer{position:absolute;display:flex;justify-content:space-between;align-items:center;bottom:max(var(--edge),env(safe-area-inset-bottom));left:max(var(--edge),env(safe-area-inset-left));right:max(var(--edge),env(safe-area-inset-right))}
+#home-screen #dress{padding:4px 14px 4px 5px}
+#dress .portrait{width:37px;border-radius:22px}
+#home-screen #dress svg{margin-left:3px}
+#home-screen #studio svg{color:var(--jade)}
+.mast{position:absolute;left:6.4%;top:46.5%;transform:translateY(-50%);display:flex;align-items:center;flex-direction:column;gap:clamp(23px,6.6vh,76px);width:max-content}
+.brand{text-align:center;color:#fff9e9;filter:drop-shadow(0 3px 14px #1828464f);font-size:min(12.7vw,21vh,210px)}
+.brand .sun-mark{width:.965em;display:block;margin:auto auto -.015em;color:#ffe492}
+.brand h1{font-size:1em;font-weight:625;font-style:italic;letter-spacing:-.073em;line-height:.96;padding-right:.09em}
+.brand p{font-size:max(.117em,12px);letter-spacing:.156em;text-transform:uppercase;font-weight:800;margin-top:1.04em}
+.start-actions{display:flex;flex-direction:column;align-items:stretch;gap:12px;width:clamp(228px,21.8vw,337px)}
+.start-actions button{height:clamp(45px,6.4vh,62px);border-radius:100px;font-size:clamp(.97rem,1.22vw,1.25rem)}
+.start-actions .embark{height:auto;min-height:clamp(66px,10.05vh,90px);justify-content:space-between;text-align:left;padding:9px 10%;font-size:clamp(1.16rem,1.55vw,1.57rem);line-height:1.28}
+.embark small{display:block;font-size:.69em;font-weight:670;margin-top:2px;letter-spacing:0}
+.itinerary .routes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.routes button{background:#e8eddf;flex-direction:column;gap:5px;border-radius:15px;padding:17px 3px;font-size:.98rem}
+.routes button:hover,.routes button[aria-pressed=true],#practice-menu button[aria-pressed=true]{background:var(--gold)}
+.routes small{font-weight:600;font-size:.76rem}
+#route-description{margin:18px 0;color:#446076;font-size:.96rem}
+#route-totals{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.96rem;margin:14px 0}
+#route-totals b{font:620 1.33rem Fraunces;letter-spacing:-.03em}
+#practice-menu{gap:5px;max-height:47vh;overflow:auto;padding:3px}
+#practice-menu button{font-size:.77rem;display:block;padding:11px 1px}
+#practice-menu b{color:var(--jade);font-weight:850;margin-right:5px}
+#begin{min-width:190px}
+@media(min-aspect-ratio:2/1){.mast{left:10%}}
+@media(max-aspect-ratio:5/4){.mast{left:4%}.brand{font-size:14.5vw}}
+@media(max-width:540px){.routes button{font-size:.8rem;padding:15px 0}.itinerary .routes{gap:4px}.routes small{font-size:.66rem}#practice-menu b{display:block;margin:0}#practice-menu button{font-size:.72rem}#route-totals b{font-size:1.08rem}#route-totals{font-size:.85rem}}
+@media(max-aspect-ratio:99/100){
+ #home-screen{background:linear-gradient(#1b466f8a,#17385746 22%,transparent 40%,transparent 63%,#1d334c5c)}
+ .mast{display:contents}
+ .brand{position:absolute;top:11%;left:50%;transform:translateX(-50%);font-size:min(24vw,12vh);width:max-content}
+ .brand p{margin-top:.62em;font-size:max(.117em,10px)}
+ .brand .sun-mark{width:.78em}
+ .start-actions{position:absolute;bottom:calc(10% + 17px);left:50%;transform:translateX(-50%);width:clamp(234px,66vw,328px);gap:8px}
+ .start-actions button{height:clamp(41px,5.75vh,58px)}
+ .start-actions .embark{min-height:clamp(56px,8vh,78px)}
+ #home-screen #music-box{top:calc(var(--edge) + 52px)}
+}
+@media(max-aspect-ratio:99/100) and (max-height:730px){.brand .sun-mark{display:none}.brand{top:12%;font-size:12.3vh}.start-actions .embark{font-size:1.05rem}.start-actions{bottom:calc(10% + 9px)}}
+@media(max-width:380px){#dress>svg{display:none}#home-screen #studio{font-size:.85rem;padding:0 12px}#home-screen #dress{font-size:.87rem}#home-screen #dress span:not(.portrait){display:none}#home-screen #dress{padding:3px}}
+@media(max-height:500px) and (min-aspect-ratio:1/1){
+ .mast{top:44%;gap:5.7vh;left:7%}.brand{font-size:min(14vw,21.8vh)}.brand p{font-size:.64rem;margin-top:.85em}
+ .brand .sun-mark{width:.8em}.start-actions{gap:7px;width:198px}
+ .start-actions button{font-size:.88rem;min-height:36px;height:36px}.start-actions .embark{font-size:1rem;min-height:52px;padding:7px 10%}
+ #home-screen .round{height:37px;width:37px}#home-screen>footer .pill{height:37px;min-height:37px;font-size:.84rem}#dress .portrait{width:30px}
+}

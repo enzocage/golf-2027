@@ -39,6 +39,10 @@ export const players:Person[]=[
 export function playerId(value:unknown){
   return typeof value==='number'&&Number.isInteger(value)&&players[value]?value:0
 }
-export const selectedPlayer=()=>playerId(read('player',0))
-export function selectPlayer(id:number){save('player',playerId(id))}
+let session:number|undefined
+export const selectedPlayer=()=>session??playerId(read('player',0))
+export function selectPlayer(id:number){
+  session=playerId(id)
+  save('player',session)
+}
 export const opponentId=(level:number)=>[0,5,2,3][level]??0

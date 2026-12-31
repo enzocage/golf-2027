@@ -95,7 +95,9 @@ export function fullscreen(){
       ev.preventDefault()
       ev.stopImmediatePropagation()
       void change()
-    }else if(ev.isTrusted&&document.querySelector('.hud')&&!document.querySelector('dialog[open]')&&
+    }else if(ev.isTrusted&&document.querySelector('#home-screen')&&ev.target===document.body&&
+      (ev.code==='Enter'||ev.code==='Space')&&!document.querySelector('dialog[open]'))begin()
+    else if(ev.isTrusted&&document.querySelector('.hud')&&!document.querySelector('dialog[open]')&&
       ['Space','KeyA','KeyD','KeyR','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(ev.code))begin()
   },true)
   if(navigator.userActivation?.isActive&&!location.hash.startsWith('#natur'))begin()

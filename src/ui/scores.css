@@ -1,0 +1,32 @@
+.scores{font-variant-numeric:tabular-nums}
+.tally{background:#e8eddf;border-radius:20px;display:flex;align-items:center;justify-content:space-between;padding:15px 20px;gap:12px;margin:12px auto}
+.tally .micro{color:var(--jade);font-size:.7rem;letter-spacing:.08em}
+.tally strong{display:flex;align-items:center;gap:10px;font:600 1.33rem/1.26 Fraunces;letter-spacing:-.03em;margin-top:3px}
+.short-summary{margin-top:19px}
+.score-rows{display:flex;gap:24px}
+.scores table{width:100%;border-collapse:collapse;font-size:.95rem;margin-bottom:12px;text-align:center}
+.scores th:first-child{text-align:left;padding-left:9px}
+.scores :is(th,td){padding:6px 5px}
+.scores thead{color:var(--muted);font-size:.8rem}
+.scores tr+tr{border-top:1px solid #2e3a5c12}
+.scores i{display:inline-block;width:28px;color:var(--muted);font-style:normal;font-size:.85em}
+.scores .number{display:inline-block;min-width:27px;padding:3px;font-weight:700;line-height:21px}
+.scores .under{background:#c1e3cc;border-radius:20px;color:#0c6151}
+.scores .over{background:#e7dfd7;border-radius:5px}
+.scores .here{background:#ffdf8a}
+.scores small,.footnote{display:block;color:var(--muted)}
+dialog:has(.scores table+table){max-width:min(94vw,870px)}
+dialog:has(.scores) footer{margin-top:12px}
+#panel footer .pill:not(.primary){box-shadow:none;background:#e8eddf}
+#panel footer .pill:not(.primary):hover{background:#d2e8d4}
+#panel footer:has(#next){gap:8px}
+#panel footer:has(#next) button{padding-inline:16px}
+#panel footer:has(#next) #next{flex:auto}
+@media(max-width:740px){dialog:has(.scores table+table){max-width:min(94vw,550px)}.score-rows{display:block}.scores :is(th,td){padding:4px 3px}}
+@media(max-width:460px){
+  .scores th:first-child{padding-left:4px}.scores i{width:24px}
+  .scores table{font-size:.84rem}.scores thead{font-size:.76rem}
+  .tally{padding:14px;gap:8px}.tally .micro{font-size:.64rem}.tally strong{font-size:1.04rem;gap:6px}
+  #panel footer:has(#next) button{padding-inline:12px;font-size:.91rem}
+}
+@media(max-width:355px){.scores i{display:none}.tally{padding:12px 9px}.tally strong{font-size:.96rem}}

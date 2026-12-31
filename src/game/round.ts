@@ -1,10 +1,10 @@
 import * as T from 'three'
 import { selectedPlayer, selectPlayer, players } from './players'
 import { Dressing } from '../ui/players'
-import { UserRound, Repeat2, Hand, Focus, Bird, ChevronLeft, ChevronRight, Flag, Menu, Mouse, Navigation, Target, Wind, X, Crosshair, SlidersHorizontal, Footprints, RotateCcw, Settings2, CircleHelp, Leaf, Map, ArrowUpRight, ArrowDownRight } from 'lucide'
-import { type Engine, type Point, type Swing, type Shot, PUTTER } from '../engine'
+import { House, NotebookText, UserRound, Repeat2, Hand, Focus, Bird, ChevronLeft, ChevronRight, Flag, Menu, Mouse, Navigation, Target, Wind, X, Crosshair, SlidersHorizontal, Footprints, RotateCcw, Settings2, CircleHelp, Leaf, Map, ArrowUpRight, ArrowDownRight } from 'lucide'
+import { type Engine, type Swing, type Shot, PUTTER } from '../engine'
 import type { Specimen } from '../nature/models'
-import { Island, origin, address } from '../world/island'
+import { Island, address } from '../world/island'
 import { clamp, rad, smooth } from '../world/geometry'
 import { clock, el, icon, fmt, distance, pad, save, score } from '../ui/elements'
 import { clubs, lies, names, holes, total } from './course'
@@ -18,7 +18,9 @@ import { Detail } from './detail'
 import { Survey, planToward } from './vista'
 import { preferences } from './options'
 import { sound } from './sound'
-import { forecast,localWeather } from './weather'
+import { forecast, type Weather } from './weather'
+import { advance, commit, course, finished, recover, start, type Progress } from './progress'
+import { scorecard, showCard, summary } from '../ui/scores'
 import { weatherPanel,bindWeather } from '../ui/weather'
 import { audioControls, bindAudio, mixer, syncAudio } from '../ui/mixer'
 import { fullButton, isFull } from '../ui/fullscreen'
@@ -26,13 +28,11 @@ import { settings, instructions } from '../ui/panels'
 import '../ui/play.css'
 
 type Phase='ready'|'power'|'tempo'|'flight'|'result'
-export type Progress={n:number,point:Point,hits:number,scores:number[]}
-export const start=(n:number):Progress=>({n,point:origin,hits:0,scores:[]})
 
 function hud() {
   return `<section class="hud">
     <div class="corner left"><div>
-      <button id="hole" class="paper hole-card" title="Bahn wählen">
+      <button id="hole" class="paper hole-card" title="Scorekarte (K)">
         <b id="num" class="disc"></b>
         <div><h2 id="name"></h2><small id="facts"></small></div>
       </button>
@@ -93,7 +93,9 @@ export class Round {
   s:Island
   phase:Phase='ready'
   swing:Swing
-  weather=localWeather()
+  weather:Weather
+  home:()=>void
+  stored=true
   record:Progress
   player=selectedPlayer()
   dressing?:Dressing
@@ -119,13 +121,21 @@ export class Round {
   pausedAt=0
   alive=true
   controller=new AbortController()
-  constructor(renderer:T.WebGLRenderer,e:Engine,catalog:Specimen[],progress:Progress){
+  constructor(renderer:T.WebGLRenderer,e:Engine,catalog:Specimen[],progress:Progress,home:()=>void,existing?:Island){
+    this.home=home
+    this.weather=progress.weather
     this.e=e
     this.renderer=renderer
     this.catalog=catalog
     this.record=progress
     e.climate(progress.n,forecast(e.original(progress.n),this.weather))
-    this.s=new Island(e,progress.n,catalog,this.player)
+    if(progress.last)this.lastShot=recover(e,progress.last)
+    this.s=existing??new Island(e,progress.n,catalog,this.player)
+    if(existing){
+      existing.dress(this.player)
+      existing.setWind(e.hole(progress.n))
+      existing.sun.key.shadow.needsUpdate=true
+    }
     sound.hole(this.s.h)
     this.art=new ShotArt(this.s)
     this.swing=e.suggest(progress.n,progress.point)
@@ -140,6 +150,12 @@ export class Round {
     this.bind()
     this.setup()
     this.resize()
+    if(this.record.done){
+      this.s.draw(this.renderer,clock())
+      this.shot=this.lastShot?.shot
+      this.phase='result'
+      this.advance()
+    }
   }
   get h(){return this.s.h}
   get point(){return this.record.point}
@@ -211,7 +227,8 @@ export class Round {
     this.open('Wetter',weatherPanel())
     bindWeather(this.e.original(h.n),this.weather,value=>{
       const w=forecast(this.e.original(h.n),value)
-      this.weather=value
+      this.record.weather=this.weather=value
+      if(this.record.hits||this.record.scores.length)this.stored=commit(this.record)
       save('weather',value)
       this.e.climate(h.n,w)
       this.s.setWind(w)
@@ -256,9 +273,10 @@ export class Round {
     this.gestures.layout()
     if(this.panel.open)this.s.draw(this.renderer,clock())
   }
-  change(n:number,newGame=true){
+  change(progress:Progress,newGame=false){
     this.panel.close()
     this.aimHold=0
+    const n=progress.n
     this.e.climate(n,forecast(this.e.original(n),this.weather))
     if(this.h.n!==n) {
       this.s.dispose()
@@ -266,11 +284,15 @@ export class Round {
       this.art=new ShotArt(this.s)
       this.resize()
     }
-    if(newGame)this.lastShot=undefined
-    this.record={...start(n),scores:newGame?[]:this.record.scores}
+    if(!progress.last)this.lastShot=undefined
+    this.record=progress
     sound.hole(this.h,false,newGame)
     this.setup()
-    save('solo',this.record)
+    this.stored=commit(this.record)
+  }
+  retry(){
+    const clear={...this.record,point:{x:0,z:0},hits:0,last:undefined,done:false,pickedUp:false}
+    this.change(clear,true)
   }
   aim(by:number) {
     if(this.phase!=='ready')return
@@ -302,7 +324,7 @@ export class Round {
     on('shorter',()=>this.club(1))
     on('recenter',()=>{if(this.phase==='ready')this.setup()})
     on('menu',()=>this.menu())
-    on('hole',()=>this.choose())
+    on('hole',()=>this.card())
     for(const dir of [-1,1]){
       const button=el(dir<0?'left':'right')
       button.onpointerdown=(ev)=>{
@@ -339,6 +361,7 @@ export class Round {
       if(ev.code==='KeyQ')this.spin()
       if(ev.code==='KeyP')this.watch()
       if(ev.code==='KeyG')this.figure()
+      if(ev.code==='KeyK')this.card()
     },options)
     window.addEventListener('keyup',ev=>{if(['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(ev.code))this.aimHold=0},options)
     window.addEventListener('blur',()=>{this.aimHold=0},options)
@@ -388,7 +411,8 @@ export class Round {
     },options)
     this.panel.addEventListener('cancel',ev=>{
       ev.preventDefault()
-      if(this.phase!=='result')this.close()
+      if(this.phase!=='result'||!this.record.done)this.close()
+      else this.advance()
     })
   }
   press() {
@@ -448,7 +472,11 @@ export class Round {
     el('meter').hidden=true
     this.record.hits=this.e.strokes(this.h.n,this.record.hits,r.water)
     const p=r.water?r.drop:r.end
-    save('solo',{...this.record,point:{x:p.x,z:p.z},done:r.holed||this.record.hits>=this.h.par+6})
+    const {n,number,at,wind}=this.lastShot
+    this.record.last={n,number,at,wind,player:this.player,point:{...this.point},swing:{...swing}}
+    this.record.done=r.holed||this.record.hits>=this.h.par+6
+    this.record.pickedUp=this.record.done&&!r.holed
+    this.stored=commit({...this.record,point:{x:p.x,z:p.z}})
   }
   result(){
     const r=this.shot!
@@ -461,31 +489,46 @@ export class Round {
     const dir=drift>.7?' · '+distance(drift)+(r.lateral<0?' links':' rechts'):''
     el('notice').hidden=false
     el('notice').innerHTML='<strong>'+(done?(r.holed?total(this.record.hits,h.par):'Aufgenommen'):r.water?'Wasser · +1 Strafschlag':lies[r.lie]+' · '+distance(Math.hypot(r.end.x,r.end.z-h.length))+' zum Loch')+'</strong>'+quality+dir
-    if(!done){
-      const p=r.water?r.drop:r.end
-      this.record.point={x:p.x,z:p.z}
-    }
+    const p=r.water?r.drop:r.end
+    this.record.point={x:p.x,z:p.z}
     el('replay').hidden=false
     this.phase='result'
     this.startTime=clock()
   }
   advance(){
-    const {hits,n,scores}=this.record
-    const done=this.shot!.holed || hits>=this.h.par+6
-    if(!done){this.setup();return}
-    const next=n===18?1:n+1
-    const difference=hits-this.h.par
-    const sum=scores.reduce((a,b)=>a+b,0)+difference
-    this.open(this.shot!.holed?total(hits,this.h.par):'Schlaglimit',
+    const p=this.record
+    if(!p.done){this.panel.close();this.setup();return}
+    const {hits,n}=p
+    const end=finished(p)
+    const next=course(p)[p.scores.length+1]
+    this.open(p.pickedUp?'Schlaglimit':total(hits,this.h.par),
       `<p>Loch ${pad(n)} · ${names[n-1]} · ${hits} ${hits===1?'Schlag':'Schläge'}</p>
-        <p>Nach ${scores.length+1} Loch liegst du bei <b>${score(sum)}</b>.</p>
-        <footer><button class="pill" id="again">Erneut</button>
-        <button class="pill" id="score-film">${icon(Repeat2,17)} Replay</button>
-        <button class="pill primary" id="next">Weiter · ${names[next-1]}</button></footer>`,false)
-    el('score-film').onclick=()=>this.watch()
-    el('next').onclick=()=>{scores.push(difference);this.change(next,scores.length===18)}
-    el('again').onclick=()=>this.change(n)
+       ${summary(this.e,p)}
+       <footer>
+         ${p.route==='practice'||p.route==='open'?'<button class="pill" id="again">Erneut</button>':''}
+         ${this.lastShot?'<button class="pill" id="score-film">'+icon(Repeat2,17)+' Replay</button>':''}
+         ${!end?'<button class="pill" id="scores">'+icon(NotebookText,17)+' Karte</button>':''}
+         <button class="pill primary" id="next">${end?'Ergebnis':'Weiter · '+names[next-1]}</button>
+       </footer>`,false)
+    if(el('score-film'))el('score-film').onclick=()=>this.watch()
+    if(el('scores'))el('scores').onclick=()=>this.card()
+    el('next').onclick=()=>end?this.finish():this.change(advance(this.e,p))
+    if(el('again'))el('again').onclick=()=>this.retry()
     el('next').focus()
+  }
+  finish(){
+    const p=this.record
+    this.open(p.route==='practice'?'Training beendet':'Runde beendet',
+      scorecard(this.e,p)+`<footer>
+        <button class="pill" id="again">${icon(RotateCcw,17)} Noch einmal</button>
+        <button class="pill primary" id="home">${icon(House,18)} Startseite</button></footer>`,false)
+    el('home').onclick=()=>this.home()
+    el('again').onclick=()=>this.change(start(p.route,p.first,this.weather),true)
+    this.panel.scrollTop=0
+  }
+  card(){
+    if(!this.panel.open)this.open('Scorekarte','')
+    showCard(this.panel,this.e,this.record,()=>this.phase==='result'?this.advance():this.close())
   }
 
   watch(){
@@ -512,7 +555,7 @@ export class Round {
       this.startTime+=clock()-at
       this.last=clock()
       this.resize()
-      if(this.phase==='result'){
+      if(this.phase==='result'&&this.shot){
         follow(this.s,film.shot,film.swing,film.shot.time,preferences.reducedMotion)
         this.s.draw(this.renderer,film.at+film.shot.time)
       }else this.redraw()
@@ -537,7 +580,9 @@ export class Round {
   }
   choose(){
     this.open('Bahn wählen','<div class="grid-holes">'+holes.map(n=>`<button data-hole="${n}" class="${this.h.n===n?'current':''}"><b>${pad(n)}</b>${names[n-1]}</button>`).join('')+'</div><footer>Die gewählte Bahn beginnt eine neue Runde.</footer>')
-    this.panel.querySelectorAll<HTMLButtonElement>('[data-hole]').forEach(btn=>{btn.onclick=()=>this.change(Number(btn.dataset.hole))})
+    this.panel.querySelectorAll<HTMLButtonElement>('[data-hole]').forEach(btn=>{
+      btn.onclick=()=>this.change(start('open',Number(btn.dataset.hole),this.weather),true)
+    })
   }
   figure(){
     if(this.dressing||this.replay||this.phase!=='ready'||this.drag)return
@@ -556,16 +601,19 @@ export class Round {
     })
   }
   menu(){
+    if(this.phase==='result'&&this.record.done){this.advance();return}
     this.open('Kleine Pause',`<div class="choices">
       ${this.phase==='ready'?'<button id="climate">'+icon(Wind)+' Wetter</button>':''}
       ${fullButton('menu-screen',true)}
       ${this.phase==='ready'?'<button id="dress">'+icon(UserRound)+' Spielfigur · '+players[this.player].name+'</button>':''}
       <button id="options">${icon(Settings2)} Einstellungen</button>
       <button id="help">${icon(CircleHelp)} Steuerung</button>
+      <button id="scores">${icon(NotebookText)} Scorekarte</button>
       <button id="select">${icon(Map)} Bahn wählen</button>
       <button id="retry">${icon(RotateCcw)} Neu abschlagen</button>
       ${this.phase==='ready'?'<button id="studio">'+icon(Leaf)+' Naturatelier</button>':''}
-      </div><footer><button class="pill primary" id="resume">Weiterspielen</button></footer>`)
+      </div><footer><button class="pill" id="leave-round">${icon(House,18)} Startseite</button><button class="pill primary" id="resume">Weiterspielen</button></footer>
+      ${!this.stored?'<p class="footnote">Der Spielstand bleibt nur bis zum Schließen dieses Fensters erhalten.</p>':''} `)
     el('options').onclick=()=>settings(this.panel,()=>this.menu(),key=>{
       sound.volume()
       syncAudio()
@@ -575,10 +623,11 @@ export class Round {
     if(el('dress'))el('dress').onclick=()=>this.figure()
     if(el('climate'))el('climate').onclick=()=>this.conditions()
     el('help').onclick=()=>this.help()
-    el('retry').onclick=()=>this.change(this.h.n)
+    el('retry').onclick=()=>this.retry()
+    el('scores').onclick=()=>this.card()
+    el('leave-round').onclick=()=>this.home()
     if(el('studio'))el('studio').onclick=()=>{
-      this.controller.abort()
-      this.panel.close()
+      this.close()
       location.hash='natur'
     }
     el('select').onclick=()=>this.choose()
@@ -600,6 +649,7 @@ export class Round {
     if(!this.panel.open&&this.phase==='ready')this.detail.measure(this.renderer,this.s,now,now-this.last)
     this.last=now
     this.pad.update(this,now,dt)
+    if(!this.alive||this.dressing||this.replay)return
     const position=this.s.shelter
     if(!this.panel.open && this.phase==='flight'){
       this.s.weatherAt(clamp(now-this.startTime-(Math.abs(this.swing.timing)<.03?.24:.19),0,this.shot!.time))
@@ -691,6 +741,7 @@ export class Round {
   }
   dispose(){
     this.replay?.close()
+    this.panel.close()
     this.alive=false
     this.controller.abort()
     this.s.dispose()

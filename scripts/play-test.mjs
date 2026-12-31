@@ -11,6 +11,7 @@ try {
   page.on('pageerror',err=>errors.push(String(err)))
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
   await page.evaluate(()=>{
+    location.hash='quick'
     let tick, time=1000
     performance.now=()=>time
     window.requestAnimationFrame=fn=>{tick=fn;return 0}

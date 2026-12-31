@@ -2,7 +2,7 @@
 
 Ein Golftag auf einer Mittelmeerinsel. Das Projekt entsteht mit [Blood](https://github.com/anomalyco/blood) und einem WebAssembly-Build für den Browser.
 
-![Kleine Bucht am Morgen, mit Golferin und Caddie-Ziege am Abschlag](docs/screenshots/bucht.png)
+![Startbildschirm mit Mar und ihrer Ziege über der Bucht](docs/screenshots/marea.png)
 
 ## Neun Spielfiguren
 
@@ -12,7 +12,13 @@ Wähle die [Spielfigur](src/game/players.ts) über das Menü oder mit **G**. Zie
 
 ## Spielen
 
-**[index.html herunterladen](https://github.com/enzocage/marea-golf/raw/refs/heads/main/index.html)** und die gespeicherte Datei in einem aktuellen Browser mit WebGL 2 öffnen. Alle 18 Bahnen, die Naturmodelle, sechs Musikstücke und der Blood-Kern sind enthalten. Das Spiel benötigt nach dem Download keine Verbindung. Die erste Runde beginnt an der Kleinen Bucht. Ein Klick auf den Lochnamen oben links öffnet die Bahnauswahl.
+**[index.html herunterladen](https://github.com/enzocage/marea-golf/raw/refs/heads/main/index.html)** und die gespeicherte Datei in einem aktuellen Browser mit WebGL 2 öffnen. Alle 18 Bahnen, die Naturmodelle, sechs Musikstücke und der Blood-Kern sind enthalten. Das Spiel benötigt nach dem Download keine Verbindung. **Abschlagen** startet die erste Runde an der Kleinen Bucht. Unter **Runde wählen** findest du die drei Inselperlen (3, 8 und 16), die ersten oder letzten neun Bahnen, den ganzen Inseltag über 18 Loch und das Training auf einer einzelnen Bahn.
+
+![Kleine Bucht am Morgen, mit Golferin und Caddie-Ziege am Abschlag](docs/screenshots/bucht.png)
+
+Ein Klick auf den Lochnamen oder **K** öffnet die Scorekarte. Unter **Menü → Bahn wählen** beginnt eine freie Runde an einer beliebigen Bahn. **Menü → Startseite** bringt dich zur Auswahl zurück.
+
+Nach jedem Schlag speichert Marea den Spielstand im aktuellen Browser. **Weiterspielen** stellt auch Wetter und Replay wieder her. Eine neue Runde ersetzt den Spielstand mit dem ersten Schlag. Bei gesperrtem Browserspeicher gilt der Spielstand nur für das aktuelle Fenster. Auf der Startseite lässt sich die zuletzt abgeschlossene Scorekarte über das Notizbuch aufrufen.
 
 | Aktion | Eingabe |
 | --- | --- |
@@ -30,7 +36,7 @@ Wähle die [Spielfigur](src/game/players.ts) über das Menü oder mit **G**. Zie
 | Spielfigur wählen | G oder Menü → Spielfigur |
 | Hilfe und Pause | Menü oder Esc |
 
-Beim ersten Spielzug wechselt Marea automatisch ins Vollbild, sofern der Browser es zulässt. Mit **F**, dem Vollbildsymbol oder im Pausenmenü wechselst du jederzeit zurück. Nach dem Verlassen bleibt die Fensteransicht bis zum nächsten Laden erhalten. Unter **Einstellungen → Spiel → Vollbild beim Start** schaltest du die Automatik aus. Auf manchen Handys und in eingebetteten Ansichten gibt der Browser nur das aktuelle Fenster frei.
+Bei **Abschlagen**, **Weiterspielen** oder dem ersten Spielzug im Direkteinstieg wechselt Marea automatisch ins Vollbild, sofern der Browser es zulässt. Mit **F**, dem Vollbildsymbol oder im Pausenmenü wechselst du jederzeit zurück. Nach dem Verlassen bleibt die Fensteransicht bis zum nächsten Laden erhalten. Unter **Einstellungen → Spiel → Vollbild beim Start** schaltest du die Automatik aus. Auf manchen Handys und in eingebetteten Ansichten gibt der Browser nur das aktuelle Fenster frei.
 
 Probiere beim ersten Schlag die Drei-Klick-Steuerung aus. Die Zahl beim Schläger zeigt die vorgeschlagene Kraft an. Triff im zweiten und dritten Schritt jeweils die grüne Zone. Wasser kostet einen Strafschlag. Bei sechs Schlägen über Par endet das Loch automatisch.
 
@@ -163,6 +169,7 @@ npm test
 npm run build
 npm run test:file
 npm run test:play
+npm run test:menu
 npm run test:players
 npm run test:fullscreen
 npm run test:touch
