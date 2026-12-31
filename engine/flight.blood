@@ -1,0 +1,117 @@
+namespace mare
+
+// Metres, seconds, Y up. +Z runs from the tee to the cup, +X is right.
+priv const DT: f64 = 1.0 / 60.0
+priv const DEG: f64 = std.f64.PI / 180.0
+priv const PUTTER: i32 = 10
+priv const GREEN_DRAG: f64 = 0.94
+
+@derive(Copy)
+priv struct Club {
+    carry: f64
+    speed: f64
+    loft: f64
+    drag: f64
+    lift: f64
+}
+
+// Launch conditions and effective coefficients for 0 and ±6 m/s calibration.
+priv fn calibration(carry: f64, speed: f64, angle: f64, drag: f64, lift: f64) -> Club {
+    Club { carry, speed, loft: angle * DEG, drag, lift }
+}
+
+priv fn club(id: i32) -> Club {
+    match id {
+        0 => calibration(223.0, 76.2279, 8.00, 0.00501827, 0.00355232),
+        1 => calibration(212.0, 69.0975, 8.00, 0.00507900, 0.00447657),
+        2 => calibration(186.0, 58.7682, 10.27, 0.00517291, 0.00553102),
+        3 => calibration(175.0, 54.7408, 12.47, 0.00511783, 0.00574797),
+        4 => calibration(164.0, 52.0986, 14.35, 0.00528189, 0.00594994),
+        5 => calibration(153.0, 49.4740, 16.38, 0.00546018, 0.00617543),
+        6 => calibration(143.0, 46.7500, 19.09, 0.00547589, 0.00619708),
+        7 => calibration(134.0, 44.6041, 20.96, 0.00563476, 0.00647957),
+        8 => calibration(117.0, 40.5749, 26.62, 0.00554053, 0.00572830),
+        9 => calibration(92.0, 34.3271, 31.92, 0.00560106, 0.00602973),
+        _ => calibration(24.0, 0.0, 0.0, 0.0, 0.0),
+    }
+}
+
+@derive(Copy)
+priv struct Swing {
+    id: i32
+    power: f64 = 1.0
+    aim: f64 = 0.0
+    // Seconds early (-) / late (+) and deviation from the intended line (degrees).
+    timing: f64 = 0.0
+    path: f64 = 0.0
+    curve: f64 = 0.0
+    loft: f64 = 0.0
+    putt_range: f64 = 24.0
+}
+
+priv struct Ball {
+    p: math.DVec3
+    v: math.DVec3
+    spin: math.DVec3
+    drag: f64
+}
+
+priv fn tempo(s: Swing) -> f64 {
+    let window = if s.power > 1.0 { 0.030 } else { 0.060 }
+    std.f64.clamp((std.f64.abs(s.timing) / window - 1.0) * 0.65, 0.0, 1.0)
+}
+
+priv fn launch(p: math.DVec3, s: Swing, factor: f64, scatter: f64) -> Ball {
+    let flaw = tempo(s)
+    let side = if s.timing < 0.0 { -1.0 } else { 1.0 }
+    let off = (s.path + side * flaw * 3.35) * scatter
+    let yaw = (s.aim + off) * DEG
+    let f = math.DVec3.new(std.f64.sin(yaw), 0.0, std.f64.cos(yaw))
+    let power = std.f64.clamp(s.power, 0.0, 1.08) * (1.0 - 0.12 * flaw) * factor
+    if s.id == PUTTER {
+        let speed = std.f64.sqrt(2.0 * GREEN_DRAG * s.putt_range * power)
+        return Ball { p, v: f.scale(speed), spin: math.DVec3.ZERO, drag: 0.0 }
+    }
+    let c = club(s.id)
+    let angle = c.loft * (1.0 + 0.32 * s.loft)
+    let speed = c.speed * std.f64.pow(power, 0.57)
+    let v = f.scale(speed * std.f64.cos(angle)).add(math.DVec3.Y.scale(speed * std.f64.sin(angle)))
+    let tilt = std.f64.clamp(s.curve * 0.31 + off * 0.026, -0.65, 0.65)
+    let axis = f.cross(math.DVec3.Y).scale(std.f64.cos(tilt)).add(math.DVec3.Y.scale(std.f64.sin(tilt)))
+    let spin = axis.scale(c.lift * (1.0 + s.loft * 0.115) * (0.8 + 0.2 * factor))
+    Ball { p, v, spin, drag: c.drag }
+}
+
+// Quadratic drag and Magnus lift use air-relative velocity. The wind profile
+// tapers at ground level. Spin decays exponentially at 3.5 percent per second.
+priv fn fly(mut b: Ball, wind: math.DVec3, above: f64) {
+    let air = b.v.sub(wind.scale(0.78 + 0.22 * std.f64.clamp(above / 12.0, 0.0, 1.0)))
+    let a = b.spin.cross(air).sub(air.scale(b.drag)).scale(air.length()).sub(math.DVec3.Y.scale(9.81))
+    b.p = b.p.add(b.v.scale(DT)).add(a.scale(0.5 * DT * DT))
+    b.v = b.v.add(a.scale(DT))
+    b.spin = b.spin.scale(0.99941683677)
+}
+
+@export("mare_carry")
+pub fn carry(id: i32) -> f64 { club(id).carry }
+
+priv fn range_ball(s: Swing, wind: f64) -> (f64, f64, f64) {
+    let b = launch(math.DVec3.ZERO, s, 1.0, 1.0)
+    let peak = 0.0
+    for i in 1..=720u64 {
+        let y = b.p.y
+        fly(mut b, math.DVec3.Z.scale(wind), y)
+        peak = std.f64.max(peak, b.p.y)
+        if b.p.y <= 0.0 {
+            let dt = b.p.y / b.v.y
+            return (b.p.z - dt * b.v.z, peak, i.to_f64() * DT - dt)
+        }
+    }
+    (0.0, 0.0, 0.0)
+}
+
+// Driving range for verifying the same physics in browsers and native tests.
+@export("mare_range")
+pub fn distance_at(id: i32, wind: f64, power: f64) -> f64 {
+    range_ball(Swing { id, power }, wind).0
+}

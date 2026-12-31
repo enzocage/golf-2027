@@ -1,0 +1,32 @@
+{
+  "name": "marea-golf",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Marea • Golf im Mittelmeerlicht – Blood / WebAssembly & Three.js",
+  "scripts": {
+    "engine": "cd engine && blood build mare --target wasm32-unknown-unknown --emit cdylib --release -o ../public/marea.wasm",
+    "check:engine": "cd engine && blood check && blood lint && blood test",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "6.0.2",
+    "@fontsource-variable/fraunces": "6.0.3",
+    "delaunator": "5.1.0",
+    "lucide": "1.98.0",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@types/delaunator": "5.0.3",
+    "@types/three": "0.188.0",
+    "playwright": "1.66.1",
+    "typescript": "6.0.3",
+    "vite": "8.4.6"
+  }
+}

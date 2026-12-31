@@ -1,0 +1,7 @@
+Package {
+    name: "mare"
+    version: "0.1.0"
+    toolchain: "0.0.28"
+    ffi: Ffi { symbols: ["mare_*"] }
+    deps: [Dep { name: "math", source: .Blood }]
+}

@@ -1,0 +1,25 @@
+namespace mare
+
+test "all carries on level ground and the wind penalty" {
+    let head: [f64; 10] = [206.0, 194.0, 169.0, 159.0, 148.0, 137.0, 128.0, 119.0, 105.0, 83.0]
+    let tail: [f64; 10] = [235.0, 223.0, 194.0, 182.0, 171.0, 160.0, 150.0, 141.0, 124.0, 97.0]
+    let time: [f64; 10] = [6.0, 6.3, 6.1, 6.0, 5.85, 5.7, 5.6, 5.5, 5.2, 4.7]
+    for i in 0..10u64 {
+        let s = Swing { id: i.to_i32() }
+        let calm = range_ball(s, 0.0)
+        let into = range_ball(s, -6.0).0
+        let down = range_ball(s, 6.0).0
+        assert std.f64.abs(calm.0 - club(s.id).carry) < 0.3
+        assert std.f64.abs(calm.2 - time[i]) < 0.23
+        assert calm.1 >= 20.0 && calm.1 < 26.0
+        assert std.f64.abs(into - head[i]) < 1.0
+        assert std.f64.abs(down - tail[i]) < 1.0
+        assert calm.0 - into > down - calm.0
+    }
+}
+
+test "overdrive halves the clean impact window" {
+    assert tempo(Swing { id: 0, timing: -0.055 }) == 0.0
+    assert tempo(Swing { id: 0, timing: 0.055, power: 1.08 }) > 0.0
+    assert range_ball(Swing { id: 0, power: 1.08 }, 0.0).0 > 223.0
+}
