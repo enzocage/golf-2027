@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Engine, Lie, type Hole, type Point } from '../engine'
+import { Engine, Lie, type Hole, type Point, type Wind } from '../engine'
 import { Sun } from './sun'
 import { sea } from './sea'
 import { airborne } from './breeze'
@@ -47,6 +47,7 @@ export class Island {
   seaBird:T.Group
   air:ReturnType<typeof airborne>
   calm=false
+  weatherTime=0
   private lastShadow=-1
   private shadowFocus=v(0,-100,0)
 
@@ -57,15 +58,14 @@ export class Island {
     this.e=engine
     const h=this.h=engine.hole(n)
     const sun=this.sun=new Sun(this.scene,h)
+    this.setWind(h)
     this.world.scale.z=-1
     this.scene.add(this.world,sky(sun))
     const cloudbank=clouds(sun)
     this.air=airborne(sun)
     this.world.add(this.air)
     this.world.add(fairway(engine,h,sun),sea(engine,h,sun),coastline(n,h.length,sun),cloudbank)
-    this.updates.push(t=>{
-      cloudbank.position.set(Math.sin(t*.018)*19,0,h.length*.46+Math.cos(t*.012)*12)
-    })
+    cloudbank.position.set(0,0,h.length*.46)
     const objects=engine.objects(n)
     garden(this.world,engine,h,sun)
     this.woods=new Woodland(sun,catalog,planting(engine,h,objects))
@@ -102,6 +102,17 @@ export class Island {
       })
     }
     this.address(origin,0,0,address)
+  }
+
+  setWind({wx,wz,gust,phase}:Wind){
+    Object.assign(this.h,{wx,wz,gust,phase})
+    this.sun.flow.set(wx,wz)
+    this.weatherAt(0)
+  }
+  weatherAt(t:number){
+    this.weatherTime=t
+    const w=this.e.air(this.h,t)
+    this.sun.wind.set(w.x,w.z)
   }
 
   resize(w:number,h:number) {
@@ -173,9 +184,9 @@ export class Island {
   }
 
   draw(renderer:T.WebGLRenderer,t:number) {
-    this.sun.clock.value=t
+    this.sun.tick(t)
     const height=this.camera.position.y-this.e.land(this.h.n,this.camera.position.x,-this.camera.position.z).y
-    this.air.visible=!this.calm&&height<10.5
+    this.air.visible=!this.calm&&height<10.5&&this.sun.wind.lengthSq()>.01
     this.air.material.uniforms.activity.value=clamp(1.34-height*.126,0,1)
     const key=this.sun.key
     key.shadow.autoUpdate=false

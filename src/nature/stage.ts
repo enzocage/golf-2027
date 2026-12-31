@@ -190,7 +190,7 @@ export class Stage {
     const dt=clamp(t-this.last,0,.05)
     this.last=t
     if(this.turn)this.angle+=dt*.32
-    this.sun.clock.value=t
+    this.sun.tick(t)
     const pair=!this.many&&this.models.length===2
     const side=this.w/this.h
     const mobile=this.h<490

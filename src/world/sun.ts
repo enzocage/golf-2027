@@ -36,10 +36,15 @@ export class Sun {
   unlit: T.MeshBasicMaterial
   clock = { value: 0 }
   wind: T.Vector2
+  flow: T.Vector2
+  drift=new T.Vector2()
+  travel={value:0}
+  private last?:number
 
   constructor(scene: T.Scene, h: Hole) {
     const pal = this.pal = palette(h.n)
     this.wind = new T.Vector2(h.wx, h.wz)
+    this.flow = this.wind.clone()
     const evening = pal.part === 3
     scene.background = pal.horizon
     scene.fog = new T.FogExp2(pal.fog, 0.00160)
@@ -65,6 +70,13 @@ export class Sun {
     this.unlit = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide })
   }
 
+  tick(time:number){
+    const dt=this.last===undefined?0:Math.min(.4,Math.max(-.4,time-this.last))
+    this.last=this.clock.value=time
+    this.drift.addScaledVector(this.wind,dt)
+    this.travel.value+=dt*this.wind.length()
+  }
+
   focus(x: number, y: number, z: number, span: number) {
     const c = this.key.shadow.camera
     if (c.right !== span) {
@@ -81,28 +93,37 @@ export class Sun {
     material.customProgramCacheKey = () => 'marea-' + kind
     material.onBeforeCompile = shader => {
       shader.uniforms.uTime = this.clock
+      shader.uniforms.uDrift = { value:this.drift }
+      shader.uniforms.uTravel = this.travel
       shader.uniforms.uWind = { value: this.wind }
       shader.uniforms.uShadow = { value: this.pal.shadow }
-      const code = 'uniform float uTime; uniform vec2 uWind; varying vec3 vIsland;\n'
+      const code = 'uniform float uTime, uTravel; uniform vec2 uWind, uDrift; varying vec3 vIsland;\n'
       shader.vertexShader = code + shader.vertexShader.replace('#include <begin_vertex>', `
         #include <begin_vertex>
         vIsland = position;
         ${kind === 'foliage' ? `
         #ifdef USE_INSTANCING
           vec3 center=instanceMatrix[3].xyz;
-          vec2 dir=normalize(uWind+vec2(.45,.17));
-          float drift=sin(dot(center.xz,dir)*.53-uTime*1.91)+.42*cos(center.y*.34-uTime*3.15);
-          float leaf=sin(position.x*21.+center.z+uTime*3.1)*.26;
+          float speed=length(uWind);
+          vec2 dir=uWind/max(.01,speed);
+          float gustPower=min(2.84,.49*sqrt(speed)+.021*speed);
+          float beat=uTime+uTravel*.037;
+          float drift=sin(dot(center.xz,dir)*.53-beat*1.91)+.42*cos(center.y*.34-beat*3.15);
+          float leaf=sin(position.x*21.+center.z+beat*3.1)*.26;
           float size=length(instanceMatrix[1].xyz);
           float give=mix(.081,.012,smoothstep(.57,3.8,size));
-          transformed.xz+=dir*give*(.31+.114*length(uWind))*(leaf+drift+.28)*position.y*position.y;
+          vec2 localDir=vec2(dot(dir,instanceMatrix[0].xz),dot(dir,instanceMatrix[2].xz))/max(.001,length(instanceMatrix[0].xz));
+          transformed.xz+=localDir*give*gustPower*(leaf+drift*.78+.23+speed*.029)*position.y*position.y;
         #endif
         ` : ''}
         ${kind === 'canopy' || kind === 'grass' ? `
-          vec2 dir=normalize(uWind+vec2(.45,.17));
-          float gust = sin(dot(position.xz,dir)*.53-uTime*1.91) * .64
-                   + sin(position.x*.13 + position.z*.08 - uTime*1.77) * .46;
-          transformed.xz += dir*(.31+.114*length(uWind)) * gust * ${kind === 'grass' ? '.052' : '.099'};
+          float speed=length(uWind);
+          vec2 dir=uWind/max(.01,speed);
+          float gustPower=min(2.84,.49*sqrt(speed)+.021*speed);
+          float beat=uTime+uTravel*.037;
+          float gust = sin(dot(position.xz,dir)*.53-beat*1.91) * .64
+                   + sin(position.x*.13 + position.z*.08 - beat*1.77) * .46;
+          transformed.xz += dir*gustPower * (gust+.034*speed) * ${kind === 'grass' ? '.052' : '.099'};
         ` : ''}
       `)
       shader.fragmentShader = code + 'uniform vec3 uShadow;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', `
@@ -116,11 +137,11 @@ export class Sun {
           outgoingLight += vec3(.115,.12,.028) * rim;
         ` : ''}
         ${kind === 'field' ? `
-          vec2 uv = vIsland.xz - uTime * (vec2(.91,.34) + uWind * .36);
+          vec2 uv = vIsland.xz - (vec2(.12,.05)*uTime + uDrift * .36);
           float drift = sin(uv.x * .071 + uv.y * .062) + sin(uv.x * .107 - uv.y * .037)+
             .25*sin(uv.y*.19+uv.x*.18);
           outgoingLight = mix(outgoingLight,outgoingLight*vec3(.765,.844,.987),smoothstep(.87,1.74,drift));
-          float ripple = sin(dot(uv,normalize(uWind+vec2(.01)))*.68 + sin(uv.y*.43)*.45 - uTime);
+          float ripple = sin(dot(uv,uWind/max(.01,length(uWind)))*.68 + sin(uv.y*.43)*.45 - uTravel*.21);
           outgoingLight += vec3(.035,.035,.01)*smoothstep(.72,1.,ripple)*min(1.0,length(uWind)*.19);
         ` : ''}
         #include <opaque_fragment>

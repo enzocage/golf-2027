@@ -27,19 +27,19 @@ export function airborne(sun:Sun){
   geo.setAttribute('aTint',new T.Float32BufferAttribute(colors,3))
   geo.setAttribute('aSeed',new T.Float32BufferAttribute(traits,4))
   const mat=new T.ShaderMaterial({
-    uniforms:{t:sun.clock,wind:{value:sun.wind},activity:{value:1}},
+    uniforms:{t:sun.clock,wind:{value:sun.wind},offset:{value:sun.drift},activity:{value:1}},
     transparent:true,depthWrite:false,side:T.DoubleSide,
     vertexShader:`
       attribute vec3 aCenter,aTint;
       attribute vec4 aSeed;
       uniform float t,activity;
-      uniform vec2 wind;
+      uniform vec2 wind,offset;
       varying vec4 pigment;
       void main(){
         float phase=aSeed.x+t*aSeed.z;
         vec3 p=aCenter;
-        vec2 drift=normalize(wind+vec2(.45,.17));
-        p.xz+=phase*(vec2(.14,.07)+wind*.39)+
+        vec2 drift=wind/max(.01,length(wind));
+        p.xz+=offset*.39*aSeed.z+phase*vec2(.053,.025)+
           drift*.43*sin(.76*phase)+vec2(sin(phase*.79),cos(phase*.68))*.41;
         p.y-=phase*(.043+.175*aSeed.w);
         p.y+=.34*sin(phase*1.41)+.37*cos(phase*.78+aSeed.x);

@@ -75,9 +75,9 @@ export function clouds(sun: Sun) {
   const material = new T.ShaderMaterial({
     uniforms:{ time:sun.clock, tint:{value:pal.shadow.clone().lerp(pal.horizon,.53)},
       bright:{value:new T.Color(pal.part===3 ? 0xffe6ca : 0xfffdf6)}, key:{value:pal.lightDir},
-      wind:{value:sun.wind},horizon:{value:pal.horizon} },
+      wind:{value:sun.flow},travel:sun.travel,horizon:{value:pal.horizon} },
     vertexShader:`
-      uniform float time;
+      uniform float time,travel;
       uniform vec2 wind;
       attribute vec3 color;
       varying float mist;
@@ -86,10 +86,10 @@ export function clouds(sun: Sun) {
       void main(){
         p=position;
         mist=step(.49,color.r);
-        float speed=(.72+length(wind)*.102)*mix(1.0,1.65,mist);
-        float a=(wind.x<0.?-1.:1.)*.0025*time*speed;
+        float speed=mix(1.0,1.65,mist);
+        float a=(wind.x<0.?-1.:1.)*(.00032*time+.00044*travel)*speed;
         p.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz;
-        p.xz+=wind*4.8*sin(time*.037)+vec2(4.,2.)*sin(position.y*.027+time*.088);
+        p.xz+=wind*2.7*sin(time*.037)+vec2(4.,2.)*sin(position.y*.027+time*.088);
         p.y+=sin(position.x*.033+time*.15)*1.82+sin(position.z*.076-time*.21)*1.07;
         normalV=normal;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);

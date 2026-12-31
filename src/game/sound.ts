@@ -72,7 +72,7 @@ export class Soundscape {
   private lastUpdate=0
   private wasReady=false
   private mode:'aim'|'swing'|'air'|'land'|'win'|'home'='aim'
-  private outdoors=1
+  private gustFilter!:BiquadFilterNode
   private captionTimer=0
   private mutedByView=false
   get active(){return this.ctx?.state==='running'&&!preferences.muted}
@@ -156,7 +156,9 @@ export class Soundscape {
     this.roll=roll.level
     this.turf=roll.tone
     filter(211,.83,this.breeze).level.gain.value=.066
-    filter(840,2.14,this.breeze).level.gain.value=.012
+    const rustle=filter(840,2.14,this.breeze)
+    rustle.level.gain.value=.019
+    this.gustFilter=rustle.tone
     this.wakeAt=ctx.currentTime+3.46
     this.volume()
     const files:Reel[]=['clubs','foley','wind','cala','score']
@@ -209,7 +211,6 @@ export class Soundscape {
     this.pattern=random(h.n*1951+907)
     this.wakeAt=(this.ctx?.currentTime||0)+this.pattern(2.2,4.7)
     this.lastUpdate=0
-    this.outdoors=clamp(Math.hypot(h.wx,h.wz)/6.7,0,1)
     this.silenceFlight()
     this.mix()
     if(course&&!home)this.playlist.begin()
@@ -367,7 +368,7 @@ export class Soundscape {
     this.music=this.sample(slice('score',part*28+start,27.92-start,[1.12,.93,1.24,.74][part]),'music')
     this.lastMusic=t
   }
-  update(heading:number,sea:number){
+  update(heading:number,sea:number,air?:{x:number,y:number}){
     const h=this.details,c=this.ctx
     if(!c||!h||document.hidden||this.mutedByView)return
     const t=c.currentTime
@@ -375,9 +376,12 @@ export class Soundscape {
     this.lastUpdate=t
     const gust=.86+.13*Math.sin(.63*t+h.n)+.067*Math.sin(1.7*t)
     const angle=heading*Math.PI/180
-    ease(this.stereo.pan,clamp((h.wx*Math.cos(angle)-h.wz*Math.sin(angle))*.059,-.57,.57),t,.47)
-    ease(this.breeze.gain,(.62+.81*this.outdoors)*gust,t,.38)
-    ease(this.tide.gain,clamp(1.86-sea*.029,.4,1.67),t,.87)
+    const wx=air?.x??h.wx,wz=air?.y??h.wz
+    const speed=Math.hypot(wx,wz),strength=clamp(speed/24,0,1)
+    ease(this.stereo.pan,clamp((wx*Math.cos(angle)-wz*Math.sin(angle))*.067,-.72,.72),t,.33)
+    ease(this.gustFilter.frequency,490+strength*1200,t,.23)
+    ease(this.breeze.gain,(2.43*Math.sqrt(strength)+strength*.39)*gust,t,.22)
+    ease(this.tide.gain,clamp(1.86-sea*.029,.4,1.67)*(.87+strength*.56),t,.87)
     if(t<this.wakeAt||this.mode==='swing'||!this.samples.has('wind'))return
     const i=this.call++%7
     const inland=sea>28

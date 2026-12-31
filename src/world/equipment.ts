@@ -25,17 +25,19 @@ export function flagstick(sun:Sun) {
   line.geometry.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(perimeter.length*3),3))
   line.frustumCulled=false
   cloth.add(line)
-  const breeze=sun.wind.length()
-  const turn=breeze>0 ? Math.atan2(-sun.wind.y,sun.wind.x) : -.25
   const update=(t:number)=>{
-    cloth.rotation.y=turn+Math.sin(t*1.4)*.17
+    const breeze=sun.wind.length()
+    const turn=breeze>0 ? Math.atan2(-sun.wind.y,sun.wind.x) : -.25
+    const lift=1-Math.exp(-breeze*.42)
+    cloth.rotation.y=turn+Math.sin(t*1.4)*.17*lift
     const points=geo.getAttribute('position')
     const edge=line.geometry.getAttribute('position')
     for(let i=0;i<points.count;i++){
       const u=Math.floor(i/2)/12
-      const w=t*(3.25+breeze*.64)-u*7.7
-      points.setY(i,verts[3*i+1]+(.058*Math.sin(w)-.147/(1+breeze))*u)
-      points.setZ(i,.174*u*Math.cos(w))
+      const w=t*3.25+sun.travel.value*.56-u*7.7
+      points.setX(i,verts[3*i]*(.42+.58*lift))
+      points.setY(i,verts[3*i+1]+(.083*lift*Math.sin(w)-.594/(1+breeze))*u)
+      points.setZ(i,u*(.08+.13*lift)*Math.cos(w+u*1.9)*lift+.046*u*(1-lift))
     }
     perimeter.forEach((id,i)=>edge.setXYZ(i,points.getX(id),points.getY(id),points.getZ(id)))
     points.needsUpdate=edge.needsUpdate=true

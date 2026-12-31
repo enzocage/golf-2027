@@ -13,6 +13,8 @@ import { Detail } from './detail'
 import { Survey, planToward } from './vista'
 import { preferences } from './options'
 import { sound } from './sound'
+import { forecast,localWeather } from './weather'
+import { weatherPanel,bindWeather } from '../ui/weather'
 import { audioControls, bindAudio, mixer, syncAudio } from '../ui/mixer'
 import { settings, instructions } from '../ui/panels'
 import '../ui/play.css'
@@ -31,7 +33,7 @@ function hud() {
       <div><span class="state-tag" id="state"></span></div>
     </div></div>
     <div class="corner right">
-      <div class="paper wind" id="wind"></div>
+      <button class="paper wind" id="wind" title="Sonnenwetter einstellen" aria-label="Wind einstellen"></button>
       ${audioControls()}
       <button id="bird" class="round" title="Möwenblick (V)" aria-label="Möwenblick">${icon(Bird,23)}</button>
       <button id="menu" class="round" aria-label="Menü und Hilfe">${icon(Menu,22)}</button>
@@ -76,6 +78,7 @@ export class Round {
   s:Island
   phase:Phase='ready'
   swing:Swing
+  weather=localWeather()
   record:Progress
   shot?:Shot
   preview?:Shot
@@ -101,6 +104,7 @@ export class Round {
     this.renderer=renderer
     this.catalog=catalog
     this.record=progress
+    e.climate(progress.n,forecast(e.original(progress.n),this.weather))
     this.s=new Island(e,progress.n,catalog)
     sound.hole(this.s.h)
     this.art=new ShotArt(this.s)
@@ -123,6 +127,7 @@ export class Round {
   get remaining(){return Math.hypot(this.point.x,this.point.z-this.h.length)}
 
   setup() {
+    this.s.weatherAt(0)
     sound.aim()
     syncAudio()
     this.stickPower=-1
@@ -153,9 +158,8 @@ export class Round {
     this.redraw()
   }
   redraw(){
-    const {wx,wz}=this.h
-    const s=this.swing,wind=Math.hypot(wx,wz)
-    el('wind').innerHTML=(wind<.1?icon(Wind)+' Windstill':'<span style="transform:rotate('+(Math.atan2(wx,wz)/rad-45-s.aim)+'deg)">'+icon(Navigation,18)+'</span>'+fmt(wind,1)+' m/s')
+    const s=this.swing
+    this.windBadge()
     this.preview=this.e.shoot(this.h.n,this.point,s)
     if(this.putt&&!this.art.flow.length)this.art.contour(this.point)
     const advice=preferences.recommendation?' · '+fmt(s.power*100)+' %':''
@@ -167,6 +171,32 @@ export class Round {
     el('hint').hidden=!preferences.tutorials
     el('hint').innerHTML=this.survey.wanted?'Tippen zum Zielen · Mausrad zum Zoomen':this.putt?'Lichtpunkte fließen bergab':preferences.turn==='tap'?'3× Leertaste · Start, Kraft, Treffer':icon(Mouse,17)+'Ziehen & vorstoßen'+(preferences.turn==='drag'?'':' · oder 3× Leertaste')
     if(!el('spin').hidden)this.shapePanel()
+  }
+  windBadge(){
+    const {x,z}=this.s.e.air(this.h,this.s.weatherTime)
+    const wind=Math.hypot(x,z)
+    const node=el('wind')
+    const label=wind<.05?'Windstill':fmt(wind,1)+' m/s'
+    node.setAttribute('aria-label','Wind einstellen · '+label)
+    node.innerHTML=(wind<.05?icon(Wind):'<span style="transform:rotate('+(Math.atan2(x,z)/rad-45-this.swing.aim)+'deg)">'+icon(Navigation,18)+'</span>')+label
+  }
+  conditions(){
+    if(this.phase!=='ready'||this.drag)return
+    const h=this.h
+    const suggestion=this.e.suggest(h.n,this.point)
+    const edited=this.swing.aim!==suggestion.aim||this.swing.club!==suggestion.club||this.swing.loft||this.swing.curve
+    this.open('Wetter',weatherPanel())
+    bindWeather(this.e.original(h.n),this.weather,value=>{
+      const w=forecast(this.e.original(h.n),value)
+      this.weather=value
+      save('weather',value)
+      this.e.climate(h.n,w)
+      this.s.setWind(w)
+      const plan=this.e.suggest(h.n,this.point,edited?this.swing.club:-1)
+      if(!edited)this.swing=plan
+      else this.swing.power=plan.power
+      this.redraw()
+    },()=>this.close())
   }
   scan(){
     if(this.phase!=='ready'||this.drag)return
@@ -202,6 +232,7 @@ export class Round {
   change(n:number,newGame=true){
     this.panel.close()
     this.aimHold=0
+    this.e.climate(n,forecast(this.e.original(n),this.weather))
     if(this.h.n!==n) {
       this.s.dispose()
       this.s=new Island(this.e,n,this.catalog)
@@ -233,6 +264,7 @@ export class Round {
     const options={signal:this.controller.signal}
     const canvas=this.renderer.domElement
     on('swing',()=>this.press())
+    on('wind',()=>this.conditions())
     bindAudio(this.controller.signal)
     on('bird',()=>this.scan())
     on('shape',()=>this.spin())
@@ -431,6 +463,7 @@ export class Round {
   }
   menu(){
     this.open('Kleine Pause',`<div class="choices">
+      ${this.phase==='ready'?'<button id="climate">'+icon(Wind)+' Wetter</button>':''}
       <button id="options">${icon(Settings2)} Einstellungen</button>
       <button id="help">${icon(CircleHelp)} Steuerung</button>
       <button id="select">${icon(Map)} Bahn wählen</button>
@@ -443,6 +476,7 @@ export class Round {
       if(this.phase==='ready')this.redraw()
       if(key==='quality'||key==='reducedMotion')this.resize()
     })
+    if(el('climate'))el('climate').onclick=()=>this.conditions()
     el('help').onclick=()=>this.help()
     el('retry').onclick=()=>this.change(this.h.n)
     if(el('studio'))el('studio').onclick=()=>{
@@ -463,8 +497,15 @@ export class Round {
     this.last=now
     this.pad.update(this,now,dt)
     const position=this.s.shelter
-    sound.update(this.swing.aim,this.e.land(this.h.n,position.x,position.z).inland)
-    if(this.panel.open)return
+    if(!this.panel.open && this.phase==='flight'){
+      this.s.weatherAt(clamp(now-this.startTime-(Math.abs(this.swing.timing)<.03?.24:.19),0,this.shot!.time))
+      if(this.h.gust)this.windBadge()
+    }
+    sound.update(this.swing.aim,this.e.land(this.h.n,position.x,position.z).inland,this.s.sun.wind)
+    if(this.panel.open){
+      if(el('weather'))this.s.draw(this.renderer,now)
+      return
+    }
     if(this.aimHold && now-this.keyStart>.17)this.aim(dt*this.aimHold*(now-this.keyStart<.76?8:34))
     const elapsed=now-this.startTime
     const s=this.s

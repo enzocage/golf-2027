@@ -10,10 +10,13 @@ priv fn in_wind(n: i32, wx: f64, wz: f64, gust: f64, phase: f64) -> Hole {
 
 priv fn gust_at(h: Hole, seconds: f64) -> math.DVec3 {
     if h.gust <= 0.0 { return h.wind }
+    // The address and first sample agree with the number on the dial.
+    let u = std.f64.clamp(seconds / 1.2, 0.0, 1.0)
+    let gust = h.gust * u * u * (3.0 - 2.0 * u)
     let wave = 0.72 * std.f64.sin(seconds * 1.16 + h.phase) + 0.28 * std.f64.sin(seconds * 2.67 - h.phase * 1.92)
-    let side = 0.30 * h.gust * std.f64.sin(seconds * 0.88 + 1.4 * h.phase)
+    let side = 0.30 * gust * std.f64.sin(seconds * 0.88 + 1.4 * h.phase)
     let across = math.DVec3.new(h.wind.z, 0.0, -h.wind.x)
-    h.wind.scale(1.0 + wave * h.gust).add(across.scale(side))
+    h.wind.scale(1.0 + wave * gust).add(across.scale(side))
 }
 
 @export("mare_air")

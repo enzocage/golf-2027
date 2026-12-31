@@ -17,6 +17,8 @@ Ein Golftag auf einer Mittelmeerinsel. Das Projekt entsteht mit [Blood](https://
 | Kurve und Höhe | Q, dann etwa Draw und flache Flugbahn kombinieren |
 | Schwung | Maus oder Finger nach unten ziehen und durch den Startpunkt zurückschwingen |
 | Drei-Klick | 3× Leertaste oder die gelbe Taste für Start, Kraft und Treffmoment |
+| Wetter und Wind | Windanzeige rechts oben |
+| Lautstärke | Lautsprechersymbol |
 | Hilfe und Pause | Menü oder Esc |
 
 Probiere beim ersten Schlag die Drei-Klick-Steuerung aus. Die Zahl beim Schläger zeigt die vorgeschlagene Kraft an. Triff im zweiten und dritten Schritt jeweils die grüne Zone. Wasser kostet einen Strafschlag. Bei sechs Schlägen über Par endet das Loch automatisch.
@@ -24,6 +26,14 @@ Probiere beim ersten Schlag die Drei-Klick-Steuerung aus. Die Zahl beim Schläge
 ![Ball und Fahne in der Verfolgerperspektive am Aquädukt](docs/screenshots/flug.png)
 
 Nach dem Schlag bleibt die Kamera hinter dem Ball. Sie steigt langsam über die Bahn, hält die Fahne im Blick und folgt der Landung bis zum Ausrollen. Für weniger Bewegung gibt es im Menü unter **Einstellungen → Hilfen** die ruhige Kamera.
+
+## Wetter
+
+![Windrose mit sonnigem Sturm über der Kleinen Bucht](docs/screenshots/wetter.png)
+
+Das Licht bleibt sonnig. Beim **Inseltag** sind die ersten fünf Bahnen windstill. Mittags frischt der Wind auf und lässt gegen Abend wieder nach. **Eigener Wind** erlaubt auf jeder Bahn 0 bis 24 m/s in Schritten von 0,1 m/s. Die Windrose zeigt die Richtung, in die der Wind weht. 0° steht für Rückenwind vom Abschlag zum Loch.
+
+Wähle die Stärke der Böen von 0 bis 45 %. Der Wert beim Zielen ist der Grundwind. Nach dem Abschlag zeigt der Pfeil die aktuelle Strömung. Die [Wetterberechnung in Blood](engine/weather.blood) liefert für Vorschau, Schlag und Gegner dasselbe zeitliche Windprofil. Putts bleiben windunabhängig.
 
 ## Klang
 

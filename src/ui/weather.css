@@ -1,0 +1,31 @@
+.wind:hover{background:#ffdf83}
+#panel:has(#weather){width:432px;padding:22px}
+@media(min-width:900px){#panel:has(#weather){margin-right:var(--edge)}#panel:has(#weather)::backdrop{background:#1b305a10;backdrop-filter:none}}
+#panel:has(#weather) header{margin-bottom:10px}
+#weather .forecast{display:flex;align-items:center;gap:12px;padding:11px 15px;border-radius:20px;margin-bottom:12px;background:linear-gradient(164deg,#a4d8e6,#d7ebdf 57%,#ffe4a0)}
+.sunseal{color:#987023;background:#ffdd73;display:grid;place-items:center;width:50px;height:50px;border-radius:50%}
+#weather small{font-weight:770;font-size:.81rem}
+#weather h3{font-size:1.28rem}
+#beaufort{font-size:.92rem;margin-left:auto;white-space:nowrap}
+#presets{display:flex;gap:5px;margin-bottom:14px}
+#presets button{flex:1;background:#e6eddf;border-radius:13px;font-size:.84rem;padding:9px 2px}
+#presets button[aria-pressed=true]{background:var(--gold)}
+.weather-slider{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px;font-weight:720;font-size:.92rem}
+.weather-slider input{width:100%;margin:0;grid-column:span 2;cursor:pointer}
+.weather-slider output{font-variant-numeric:tabular-nums;color:var(--jade)}
+.compass-row{display:flex;align-items:center;gap:24px;margin:12px 0}
+.compass-row>div+div{flex:1}
+#rose{cursor:crosshair;touch-action:none;width:106px;height:106px;border-radius:50%;display:grid;place-items:center;position:relative;background:radial-gradient(circle,#fff7df 45%,#e0e9da 46%)}
+#rose button{position:absolute;width:26px;height:26px;transform:rotate(var(--bearing)) translateY(-44px)}
+#rose button:after{content:'';border-radius:100%;width:7px;height:7px;background:#769790}
+#rose button:first-of-type:after{width:8px;height:8px;background:var(--ink)}
+#rose button:hover:after,#rose button[aria-pressed=true]:after{background:var(--jade);box-shadow:0 0 0 4px var(--gold)}
+#needle{color:var(--jade);pointer-events:none}
+#needle svg{fill:#51b794}
+#rose.still #needle{opacity:.42}
+#bearing-name{display:block;font-size:.86rem;color:var(--muted);margin-top:5px}
+#weather p{font-size:.86rem;margin:12px 0;color:#53617b;min-height:42px}
+#weather footer{justify-content:space-between;margin-top:8px}
+#weather footer span{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:.84rem}
+@media(max-width:425px){#panel:has(#weather){padding:16px}.compass-row{gap:13px}#presets button{font-size:.76rem}#weather .forecast{padding:10px}#weather h3{font-size:1.16rem}}
+@media(max-width:365px){#weather .tabs svg{display:none}.sunseal{width:37px;height:37px}.sunseal svg{width:24px}#weather h3{font-size:1.01rem}.weather-slider{font-size:.84rem}}

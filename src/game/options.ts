@@ -15,7 +15,7 @@ export function options():Options {
     if(typeof value==='number'&&(!Number.isFinite(value)||value<0||value>1))continue
     Object.assign(out,{[key]:value})
   }
-  if(values && !('wind' in values)&&'voices' in values){
+  if(values && typeof values==='object' && !('wind' in values)&&'voices' in values){
     out.wind=out.ambient
     const voices=Number(values.voices)
     if(voices>=0&&voices<=1)out.ambient=voices

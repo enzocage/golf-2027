@@ -142,7 +142,7 @@ export function landmarks(world:T.Group,e:Engine,h:Hole,sun:Sun,items:Fixture[])
       const sails=tower(masonry,o,sun)
       if(o.kind===Kind.mill) {
         world.add(sails)
-        updates.push(t=>{ sails.rotation.z=t*.19 })
+        updates.push(()=>{ sails.rotation.z=sun.travel.value*.034 })
       } else {
         sails.geometry.dispose()
         lamps.post(o.x,o.y+21.18,o.z,2.86,2.57,2.57,0xffeda9,10)
