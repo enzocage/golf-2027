@@ -4,6 +4,7 @@ import type { Engine } from '../engine'
 import { assetURL } from '../assets'
 import { icon, el, read, save } from '../ui/elements'
 import { clamp } from '../world/geometry'
+import { fullButton, isFull } from '../ui/fullscreen'
 import { Stage } from './stage'
 import { priorityIds } from './priorities'
 import { sources, groups, type Specimen } from './models'
@@ -44,7 +45,7 @@ function page(){
     <section class="viewport" id="stage">
       <div class="stage-head">
         <div id="sunlight" class="paper">${[Sunrise,Sun,Sunset,Moon].map((node,i)=>`<button data-light="${i}" title="${moods[i]}" aria-label="${moods[i]}">${icon(node,19)}<span>${moods[i]}</span></button>`).join('')}</div>
-        <button class="pill" id="leave">${icon(X,18)}<span>Zum Golfplatz</span></button>
+        <div class="flex">${fullButton('studio-screen')}<button class="pill" id="leave">${icon(X,18)}<span>Zum Golfplatz</span></button></div>
       </div>
       <div id="studio-actions">
         ${action('turn','Automatisch drehen',Rotate3D)}
@@ -326,7 +327,7 @@ export class Studio {
       if(el<HTMLDialogElement>('list').open||ev.target instanceof HTMLInputElement||ev.target instanceof HTMLSelectElement||ev.metaKey||ev.ctrlKey)return
       if(ev.key==='ArrowRight')this.next(1)
       if(ev.key==='ArrowLeft')this.next(-1)
-      if(ev.key==='Escape')el('leave').click()
+      if(ev.key==='Escape'&&!isFull())el('leave').click()
       if(ev.code==='KeyF')this.toggle(this.selected.id)
       if(ev.key==='+')this.zoom(1.1)
       if(ev.key==='-')this.zoom(.91)

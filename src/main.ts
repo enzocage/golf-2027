@@ -1,4 +1,5 @@
 import './ui/base.css'
+import { fullscreen } from './ui/fullscreen'
 import { assetURL } from './assets'
 import { loadEngine } from './engine'
 import { models } from './nature/models'
@@ -11,6 +12,7 @@ import { el, clock } from './ui/elements'
 import { sound } from './game/sound'
 
 async function boot() {
+  fullscreen()
   sound.install()
   const renderer=rendererFor(el<HTMLCanvasElement>('island'))
   const [engine,catalog]=await Promise.all([loadEngine(assetURL('marea.wasm')),models(),prepareWoodland()])

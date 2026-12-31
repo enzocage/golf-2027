@@ -19,6 +19,7 @@ import { sound } from './sound'
 import { forecast,localWeather } from './weather'
 import { weatherPanel,bindWeather } from '../ui/weather'
 import { audioControls, bindAudio, mixer, syncAudio } from '../ui/mixer'
+import { fullButton, isFull } from '../ui/fullscreen'
 import { settings, instructions } from '../ui/panels'
 import '../ui/play.css'
 
@@ -40,6 +41,7 @@ function hud() {
       <button class="paper wind" id="wind" title="Sonnenwetter einstellen" aria-label="Wind einstellen"></button>
       ${audioControls()}
       <button id="bird" class="round" title="Möwenblick (V)" aria-label="Möwenblick">${icon(Bird,23)}</button>
+      ${fullButton()}
       <button id="menu" class="round" aria-label="Menü und Hilfe">${icon(Menu,22)}</button>
     </div>
     <div id="pin"></div>
@@ -312,7 +314,7 @@ export class Round {
       if(ev.ctrlKey||ev.altKey||ev.metaKey)return
       if(ev.target instanceof HTMLInputElement)return
       if(ev.code==='Space'){ev.preventDefault();if(!ev.repeat)this.press()}
-      if(ev.code==='Escape'){
+      if(ev.code==='Escape'&&!isFull()){
         if(!el('spin').hidden)el('spin').hidden=true
         else if(this.survey.wanted)this.scan()
         else if(this.phase==='power'||this.phase==='tempo')this.setup()
@@ -532,6 +534,7 @@ export class Round {
   menu(){
     this.open('Kleine Pause',`<div class="choices">
       ${this.phase==='ready'?'<button id="climate">'+icon(Wind)+' Wetter</button>':''}
+      ${fullButton('menu-screen',true)}
       <button id="options">${icon(Settings2)} Einstellungen</button>
       <button id="help">${icon(CircleHelp)} Steuerung</button>
       <button id="select">${icon(Map)} Bahn wählen</button>

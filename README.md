@@ -20,7 +20,10 @@ Ein Golftag auf einer Mittelmeerinsel. Das Projekt entsteht mit [Blood](https://
 | Wetter und Wind | Windanzeige rechts oben |
 | Lautstärke | Lautsprechersymbol |
 | Letzter Schlag | Replay oder P |
+| Vollbild ein oder aus | F oder das Vollbildsymbol, im Naturatelier Umschalt + F |
 | Hilfe und Pause | Menü oder Esc |
+
+Beim ersten Spielzug wechselt Marea automatisch ins Vollbild, sofern der Browser es zulässt. Mit **F**, dem Vollbildsymbol oder im Pausenmenü wechselst du jederzeit zurück. Nach dem Verlassen bleibt die Fensteransicht bis zum nächsten Laden erhalten. Unter **Einstellungen → Spiel → Vollbild beim Start** schaltest du die Automatik aus. Auf manchen Handys und in eingebetteten Ansichten gibt der Browser nur das aktuelle Fenster frei.
 
 Probiere beim ersten Schlag die Drei-Klick-Steuerung aus. Die Zahl beim Schläger zeigt die vorgeschlagene Kraft an. Triff im zweiten und dritten Schritt jeweils die grüne Zone. Wasser kostet einen Strafschlag. Bei sechs Schlägen über Par endet das Loch automatisch.
 
@@ -133,6 +136,7 @@ npm test
 npm run build
 npm run test:file
 npm run test:play
+npm run test:fullscreen
 npm run test:touch
 npm run test:studio
 npm run test:audio

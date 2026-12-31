@@ -10,6 +10,7 @@ import { blend, lens, lenses, orbit, type ReplayData } from './director'
 import { contactPoint, ManualCamera, type Finger } from './touch'
 import type { ShotArt } from './effects'
 import { sound } from './sound'
+import { fullButton, isFull } from '../ui/fullscreen'
 import { preferences } from './options'
 import '../ui/replay.css'
 
@@ -23,7 +24,7 @@ function playerBar(data:ReplayData){
       ${icon(Repeat2)}<div><strong>Replay · ${names[data.n-1]}</strong>
         <span>${data.number}. Schlag · ${clubs[data.swing.club]} · ${fmt(data.swing.power*100)} %</span></div>
     </div>
-    <button class="pill" id="film-exit" title="Zurück zum Spiel (Esc)" aria-label="Zurück zum Spiel">${icon(X,18)}<span>Weiterspielen</span></button>
+    <div class="flex">${fullButton('film-screen')}<button class="pill" id="film-exit" title="Zurück zum Spiel (Esc)" aria-label="Zurück zum Spiel">${icon(X,18)}<span>Weiterspielen</span></button></div>
   </header>
   <div class="timeline paper">
     <div class="angles">
@@ -138,7 +139,7 @@ export class Replay {
     window.addEventListener('keydown',e=>{
       if(e.altKey||e.ctrlKey||e.metaKey)return
       e.stopImmediatePropagation()
-      if(e.code==='Escape'){this.close();return}
+      if(e.code==='Escape'){if(!isFull())this.close();return}
       if(e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement&&e.code!=='Space')return
       if(e.code==='Space'){e.preventDefault();if(!e.repeat)this.toggle()}
       if(e.code==='ArrowRight'||e.code==='ArrowLeft'){
