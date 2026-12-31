@@ -11,9 +11,9 @@ import { ShotArt } from './effects'
 import { Controller } from './pad'
 import { Detail } from './detail'
 import { Survey, planToward } from './vista'
-import { keep, preferences } from './options'
+import { preferences } from './options'
 import { sound } from './sound'
-import { Music, SkipForward, FolderOpen, VolumeX, Volume2 } from 'lucide'
+import { audioControls, bindAudio, mixer, syncAudio } from '../ui/mixer'
 import { settings, instructions } from '../ui/panels'
 import '../ui/play.css'
 
@@ -32,20 +32,12 @@ function hud() {
     </div></div>
     <div class="corner right">
       <div class="paper wind" id="wind"></div>
-      <button id="music" class="round" title="Hintergrundmusik" aria-label="Hintergrundmusik" aria-expanded="false">${icon(Music,19)}</button>
-      <button id="audio" class="round"></button>
+      ${audioControls()}
       <button id="bird" class="round" title="Möwenblick (V)" aria-label="Möwenblick">${icon(Bird,23)}</button>
       <button id="menu" class="round" aria-label="Menü und Hilfe">${icon(Menu,22)}</button>
     </div>
     <div id="pin"></div>
-    <aside id="music-box" class="paper" hidden>
-      <header><span id="track-name"></span>
-        <button id="skip" title="Nächster Titel" aria-label="Nächster Titel">${icon(SkipForward,17)}</button>
-        <button id="load-tracks" title="Eigene MP3s hinzufügen" aria-label="Eigene MP3s hinzufügen">${icon(FolderOpen,18)}</button>
-        <input type="file" id="mp3-files" multiple accept="audio/mpeg,.mp3" hidden>
-      </header>
-      <label>Musik<input id="music-level" type="range" min="0" max="100" step="1" aria-label="Musiklautstärke"><output id="percentage"></output></label>
-    </aside>
+    ${mixer()}
     <div id="acoustic" class="state-tag" hidden></div>
     <div id="forecast" class="state-tag" hidden></div>
     <div id="lift" class="paper" hidden></div>
@@ -132,7 +124,7 @@ export class Round {
 
   setup() {
     sound.aim()
-    this.showAudio()
+    syncAudio()
     this.stickPower=-1
     this.survey.reset()
     this.art.clear()
@@ -241,39 +233,7 @@ export class Round {
     const options={signal:this.controller.signal}
     const canvas=this.renderer.domElement
     on('swing',()=>this.press())
-    const music=el('music-box')
-    on('music',()=>{
-      music.hidden=!music.hidden
-      this.showAudio()
-    })
-    window.addEventListener('pointerdown',e=>{
-      if(!music.hidden && !(e.target as Element)?.closest('#music-box,#music')){
-        music.hidden=true
-        this.showAudio()
-      }
-    },options)
-    window.addEventListener('marea-music',()=>this.showAudio(),options)
-    el<HTMLInputElement>('music-level').oninput=e=>{
-      preferences.music=Number((e.target as HTMLInputElement).value)/100
-      keep()
-      sound.volume()
-      this.showAudio()
-    }
-    on('skip',()=>sound.playlist.begin())
-    const files=el<HTMLInputElement>('mp3-files')
-    on('load-tracks',()=>files.click())
-    files.onchange=()=>{
-      if(files.files?.length)sound.playlist.add(files.files)
-      files.value=''
-    }
-    window.addEventListener('marea-sound',()=>this.showAudio(),options)
-    on('audio',()=>{
-      preferences.muted=sound.active
-      sound.unlock()
-      sound.volume()
-      keep()
-      this.showAudio()
-    })
+    bindAudio(this.controller.signal)
     on('bird',()=>this.scan())
     on('shape',()=>this.spin())
     on('longer',()=>this.club(-1))
@@ -295,7 +255,6 @@ export class Round {
     window.addEventListener('keydown',ev=>{
       if(this.panel.open)return
       if(ev.ctrlKey||ev.altKey||ev.metaKey)return
-      if(ev.code==='Escape'&&!music.hidden){music.hidden=true;this.showAudio();return}
       if(ev.target instanceof HTMLInputElement)return
       if(ev.code==='Space'){ev.preventDefault();if(!ev.repeat)this.press()}
       if(ev.code==='Escape'){
@@ -462,20 +421,6 @@ export class Round {
     if(closable)el('close').onclick=()=>this.close()
     this.panel.showModal()
   }
-  showAudio(){
-    const node=el('audio')
-    if(!node)return
-    node.innerHTML=icon(sound.active?Volume2:VolumeX,19)
-    node.title=sound.active?'Stummschalten':'Ton einschalten'
-    node.setAttribute('aria-label',node.title)
-    node.setAttribute('aria-pressed',String(sound.active))
-    const volume=Math.round(preferences.music*100)
-    el<HTMLInputElement>('music-level').value=String(volume)
-    el('percentage').textContent=volume+' %'
-    el('track-name').textContent=sound.playlist.title
-    el('skip').hidden=sound.playlist.items<2
-    el('music').setAttribute('aria-expanded',String(!el('music-box').hidden))
-  }
   close(){
     this.startTime+=clock()-this.pausedAt
     this.panel.close()
@@ -494,7 +439,7 @@ export class Round {
       </div><footer><button class="pill primary" id="resume">Weiterspielen</button></footer>`)
     el('options').onclick=()=>settings(this.panel,()=>this.menu(),key=>{
       sound.volume()
-      this.showAudio()
+      syncAudio()
       if(this.phase==='ready')this.redraw()
       if(key==='quality'||key==='reducedMotion')this.resize()
     })

@@ -1,0 +1,14 @@
+namespace mare
+
+test "still air, gust strength and a repeatable forecast" {
+    let h = in_wind(9, 0.0, 0.0, 0.45, 1.81)
+    let storm = in_wind(3, -18.0, 0.0, 0.40, 4.1)
+    for i in 0..=600u64 {
+        let t = i.to_f64() * DT
+        let a = gust_at(storm, t)
+        assert gust_at(h, t).length() == 0.0
+        assert a.x < -10.7 && a.x >= -25.21 && std.f64.abs(a.z) <= 2.17
+        assert a.x == gust_at(storm, t).x
+    }
+    assert gust_at(storm, 0.0).x != gust_at(storm, 1.0).x
+}

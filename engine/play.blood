@@ -183,7 +183,7 @@ priv fn simulate(h: Hole, objects: [Fixture], x: f64, z: f64, s: Swing, mut trac
         if rolling {
             stopped = roll(h, mut b, g)
         } else {
-            fly(mut b, h.wind, b.p.y - start.y)
+            fly(mut b, gust_at(h, (i - 1).to_f64() * DT), b.p.y - start.y)
         }
         let event = collide(mut b, prev, objects)
         if event != 0 { res.contact = event }
@@ -229,9 +229,9 @@ priv fn simulate(h: Hole, objects: [Fixture], x: f64, z: f64, s: Swing, mut trac
 
 @export("mare_shot")
 pub fn shot(n: i32, x: f64, z: f64, id: i32, power: f64, aim: f64, timing: f64, path: f64,
-    curve: f64, loft: f64, putt_range: f64, mut out: [f64]) -> i32 {
+    curve: f64, loft: f64, putt_range: f64, wx: f64, wz: f64, gust: f64, phase: f64, mut out: [f64]) -> i32 {
     if out.len() < HEADER { return 0 }
-    let h = hole(n)
+    let h = in_wind(n, wx, wz, gust, phase)
     let list = fixtures(h)
     let s = Swing { id, power, aim, timing, path, curve, loft, putt_range }
     let result = simulate(h, list, x, z, s, mut out)

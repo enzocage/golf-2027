@@ -7,7 +7,7 @@ const assists=[
   ['forecast','Landekreis & Ausrollen'],['recommendation','Kraftempfehlung'],
   ['tutorials','Steuerungshinweise'],['captions','Klanghinweise'],['reducedMotion','Ruhige Kamera'],
 ] as const
-const sound=[['effects','Schläge & Ball'],['ambient','Wind & Wellen'],['voices','Möwen & Tiere'],['music','Musik']] as const
+import { levels as sound } from './mixer'
 
 function select(key:keyof Options,tag:string,choices:Record<string,string>) {
   return `<label class="choice"><span>${tag}</span><div class="select"><select data-set="${key}" aria-label="${tag}">${Object.entries(choices).map(([v,name])=>

@@ -110,8 +110,8 @@ priv fn write_plan(mut out: [f64], s: Swing) {
 }
 
 @export("mare_suggest")
-pub fn advice(n: i32, x: f64, z: f64, wanted: i32, mut out: [f64]) {
-    let h = hole(n)
+pub fn advice(n: i32, x: f64, z: f64, wanted: i32, wx: f64, wz: f64, gust: f64, phase: f64, mut out: [f64]) {
+    let h = in_wind(n, wx, wz, gust, phase)
     let list = fixtures(h)
     write_plan(mut out, suggest(h, list, x, z, wanted))
 }

@@ -10,6 +10,8 @@ priv struct Hole {
     tee: f64
     pin: f64
     wind: math.DVec3
+    gust: f64 = 0.0
+    phase: f64 = 0.0
 }
 
 priv fn layout(n: i32, par: i32, length: f64, bend: f64, width: f64, tee: f64, pin: f64, wx: f64, wz: f64) -> Hole {

@@ -27,9 +27,9 @@ Nach dem Schlag bleibt die Kamera hinter dem Ball. Sie steigt langsam über die 
 
 ## Klang
 
-Ein Klick oder Tastendruck aktiviert die Tonwiedergabe im Browser. Über das Lautsprechersymbol kannst du jederzeit stummschalten. **Einstellungen → Klang** trennt Wind und Wellen, Möwen und Tiere, Ball und Schläge sowie Musik. Unter **Hilfen** lassen sich kurze Klanghinweise einblenden.
+Ein Klick oder Tastendruck aktiviert die Tonwiedergabe im Browser. Das Lautsprechersymbol öffnet vier getrennte Regler für Wind, Hintergrund (Meer, Möwen und Tiere), Musik und Spielgeräusche (Schläger, Ball und Treffer). **Stumm** schaltet alles zusammen aus und erhält die eingestellten Pegel. Die gleichen Regler findest du unter **Einstellungen → Klang**. Unter **Hilfen** lassen sich kurze Klanghinweise einblenden.
 
-Die **Musiknote** öffnet den Regler für die Hintergrundmusik. Er startet bei 20 % und merkt sich Änderungen. Wähle dort eigene MP3s für die laufende Sitzung. Sie bleiben auf deinem Gerät. Beim Start einer Runde und nach Liedende spielt ein zufälliger Titel. Jedes Stück kommt einmal dran, bevor sich die Liste neu mischt. Beim Wechsel zur nächsten Bahn läuft das aktuelle Stück weiter. Der Pfeil springt zum nächsten Lied.
+Der **Musikregler** startet bei 20 % und merkt sich Änderungen. Über das Ordnersymbol im Mixer wählst du eigene MP3s für die laufende Sitzung. Sie bleiben auf deinem Gerät. Beim Start einer Runde und nach Liedende spielt ein zufälliger Titel. Jedes Stück kommt einmal dran, bevor sich die Liste neu mischt. Beim Wechsel zur nächsten Bahn läuft das aktuelle Stück weiter. Der Pfeil springt zum nächsten Lied.
 
 Der Wind folgt der Bahn und der Blickrichtung, die Brandung der Entfernung zum Meer. Die Umgebung tritt vor dem Treffer zurück. Holz, Eisen, Wedges und Putter haben eigene Anschläge. Der Ball pfeift abhängig vom Tempo und trifft hörbar auf Sand, Fels, Baum, Gras oder Wasser. Die musikalischen Akzente wechseln im Laufe des Inseltags. Alle fünf Aufnahmen sind mit Sound für Marea entstanden und in der HTML-Datei enthalten.
 

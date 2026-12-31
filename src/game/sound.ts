@@ -5,7 +5,7 @@ import { preferences } from './options'
 import { CourseMusic } from './playlist'
 
 type Reel='foley'|'cala'|'score'|'wind'|'clubs'
-type Channel='ambient'|'voices'|'effects'|'music'
+type Channel='ambient'|'wind'|'effects'|'music'
 type Sample={reel:Reel,at:number,length:number,level:number}
 const slice=(reel:Reel,at:number,length:number,level=1):Sample=>({reel,at,length,level})
 const clips={
@@ -126,9 +126,9 @@ export class Soundscape {
       mix.connect(scene)
       return mix
     }
-    this.channels={music:bus(),voices:bus(),ambient:bus(),effects:bus()}
+    this.channels={music:bus(),wind:bus(),ambient:bus(),effects:bus()}
     this.stereo=ctx.createStereoPanner()
-    this.stereo.connect(this.channels.ambient)
+    this.stereo.connect(this.channels.wind)
     this.breeze=ctx.createGain()
     this.breeze.connect(this.stereo)
     this.tide=ctx.createGain()
@@ -185,7 +185,7 @@ export class Soundscape {
     if(!c||!this.channels)return
     const t=c.currentTime
     ease(this.master.gain,preferences.muted||this.mutedByView?0:1,t,.029)
-    for(const key of ['effects','ambient','voices'] as const)ease(this.channels[key].gain,preferences[key],t)
+    for(const key of ['effects','ambient','wind'] as const)ease(this.channels[key].gain,preferences[key],t)
     this.mix()
   }
   private mix(){
@@ -193,7 +193,7 @@ export class Soundscape {
     const t=this.ctx.currentTime
     const dip=this.mode==='swing'
     ease(this.channels.ambient.gain,preferences.ambient*(dip?.47:1),t,dip?.042:.18)
-    ease(this.channels.voices.gain,preferences.voices*(dip?.27:1),t,.08)
+    ease(this.channels.wind.gain,preferences.wind*(dip?.27:1),t,.08)
     const musicgain={home:.89,aim:.13,swing:.018,air:.34,land:.38,win:1.04}
     ease(this.channels.music.gain,preferences.music*musicgain[this.mode],t,dip?.07:.45)
   }
@@ -346,9 +346,9 @@ export class Soundscape {
       }else this.play(speed>3.1?'turf':'grass','effects',strength,.84+strength*.23)
     }
   }
-  survey(){this.play('wing','voices',1.04,1.08,.22)}
+  survey(){this.play('wing','ambient',1.04,1.08,.22)}
   goat(bleat=false){
-    this.play(bleat?'bleat':'bell','voices',.81,bleat?.92:1,.45)
+    this.play(bleat?'bleat':'bell','ambient',.81,bleat?.92:1,.45)
     if(bleat)this.caption('Die Ziege meckert')
   }
   landed(done:boolean){
@@ -386,7 +386,7 @@ export class Soundscape {
     const gull=cue==='gull'||cue==='mew'||cue==='flock'
     if(gull&&t-this.lastCry<6&&i>0)return
     if(gull)this.lastCry=t
-    this.play(cue,'voices',this.pattern(.66,1.12)*(inland&&gull?.73:1),
+    this.play(cue,'ambient',this.pattern(.66,1.12)*(inland&&gull?.73:1),
       this.pattern(.86,1.065),this.pattern(-.78,.78))
     if(gull&&this.mode!=='air')this.caption('Möwen in der Ferne',1.52)
     if(i===2&&this.mode==='aim')this.goat()

@@ -147,6 +147,8 @@ priv fn choose(h: Hole, x: f64, z: f64, who: Player, seed: u64, trailing: bool, 
 }
 
 @export("mare_rival")
-pub fn rival(n: i32, x: f64, z: f64, skill: i32, seed: u32, trailing: bool, mut out: [f64]) {
-    write_plan(mut out, choose(hole(n), x, z, opponent(skill), seed.to_u64(), trailing, 30))
+pub fn rival(n: i32, x: f64, z: f64, skill: i32, seed: u32, trailing: bool,
+    wx: f64, wz: f64, gust: f64, phase: f64, mut out: [f64]) {
+    let h = in_wind(n, wx, wz, gust, phase)
+    write_plan(mut out, choose(h, x, z, opponent(skill), seed.to_u64(), trailing, 30))
 }

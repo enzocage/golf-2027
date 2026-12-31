@@ -4,8 +4,9 @@ export type Point = { x: number; z: number }
 export type Position = Point & { y: number }
 export type Land = { y: number; lie: number; inland: number; lateral: number }
 export type Fixture = Position & { kind: number; height: number; rx: number; rz: number }
-export type Hole = {
-  n: number; par: number; length: number; tee: number; pin: number; wx: number; wz: number
+export type Wind = { wx:number; wz:number; gust:number; phase:number }
+export type Hole = Wind & {
+  n: number; par: number; length: number; tee: number; pin: number
   bend: number; width: number; radius: number
 }
 export type Swing = {
@@ -62,10 +63,27 @@ export class Engine {
     return this.values
   }
 
-  hole(n: number): Hole {
+  private winds=new Map<number,Wind>()
+  private native=new Map<number,Hole>()
+  original(n:number):Hole {
+    const cached=this.native.get(n)
+    if(cached)return {...cached}
     this.api.mare_hole(n, this.ptr, SIZE)
     const [par, length, tee, pin, wx, wz, bend, width, radius] = this.data()
-    return { n, par, length, tee, pin, wx, wz, bend, width, radius }
+    const h={ n, par, length, tee, pin, wx, wz, bend, width, radius, gust:0, phase:0 }
+    this.native.set(n,h)
+    return {...h}
+  }
+  hole(n:number):Hole {return {...this.original(n),...this.winds.get(n)}}
+  climate(n:number,wind?:Wind){
+    if(wind)this.winds.set(n,{wx:wind.wx,wz:wind.wz,gust:wind.gust,phase:wind.phase})
+    else this.winds.delete(n)
+  }
+  private wind(n:number) { return this.winds.get(n)??this.original(n) }
+  air(w:Wind, t:number):Point {
+    if(!w.gust)return {x:w.wx,z:w.wz}
+    this.api.mare_air(w.wx,w.wz,w.gust,w.phase,t,this.ptr,SIZE)
+    return {x:this.data()[0],z:this.data()[1]}
   }
   land(n: number, x: number, z: number): Land {
     this.api.mare_land(n, x, z, this.ptr, SIZE)
@@ -92,11 +110,13 @@ export class Engine {
     return { club, power, aim, range, curve, loft, path, timing }
   }
   suggest(n: number, p: Point, wanted = -1): Swing {
-    this.api.mare_suggest(n,p.x,p.z,wanted,this.ptr,SIZE)
+    const w=this.wind(n)
+    this.api.mare_suggest(n,p.x,p.z,wanted,w.wx,w.wz,w.gust,w.phase,this.ptr,SIZE)
     return this.plan()
   }
   rival(n:number,p:Point,skill:number,seed:number,trailing=false): Swing {
-    this.api.mare_rival(n,p.x,p.z,skill,seed>>>0,+trailing,this.ptr,SIZE)
+    const w=this.wind(n)
+    this.api.mare_rival(n,p.x,p.z,skill,seed>>>0,+trailing,w.wx,w.wz,w.gust,w.phase,this.ptr,SIZE)
     return this.plan()
   }
   input(length: number, across: number, elapsed: number, putting: boolean) {
@@ -108,8 +128,9 @@ export class Engine {
   contact(power:number) { return this.api.mare_contact(power) }
   strokes(n:number,before:number,water:boolean) { return this.api.mare_score(n,before,+water) }
   shoot(n: number, { x, z }: Point, s: Swing, trace = true): Shot {
+    const w=this.wind(n)
     const count = this.api.mare_shot(n, x, z, s.club, s.power, s.aim, s.timing, s.path, s.curve,
-      s.loft, s.range, this.ptr, trace ? SIZE : HEADER)
+      s.loft, s.range, w.wx, w.wz, w.gust, w.phase, this.ptr, trace ? SIZE : HEADER)
     const d = this.data()
     return {
       end: { x: d[0], y: d[1], z: d[2] }, lie: d[3], holed: !!d[4], water: !!d[5],
