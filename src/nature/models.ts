@@ -5,11 +5,13 @@ import { grove } from './grove.ts'
 import { south } from './south.ts'
 import { field, flowers, scrub } from './meadow.ts'
 import { shore, rocks } from './shore.ts'
+import { meadow, grassesInWind } from './wildflowers.ts'
 import { assetURL } from '../assets.ts'
 
 export const groups = {
   baum:'Laubbäume', nadel:'Nadelbäume', palme:'Palmen & Kakteen', busch:'Büsche',
   blume:'Blumen', gras:'Gräser & Farne', fels:'Felsen', ufer:'Ufer & Fundstücke',
+  wiese:'Wiesenblumen',halme:'Windgräser',
 }
 export const sources = {
   marea:{title:'Marea',url:'https://github.com/enzocage/marea-golf/tree/main/src/nature'},
@@ -26,7 +28,8 @@ export type Specimen = Entry & {
 }
 export function generate({group,model}:Entry) {
   const b=new Batch()
-  const draw={baum:grove,nadel:grove,palme:south,busch:scrub,blume:flowers,gras:field,fels:rocks,ufer:shore}
+  const draw={baum:grove,nadel:grove,palme:south,busch:scrub,blume:flowers,gras:field,fels:rocks,ufer:shore,
+    wiese:meadow,halme:grassesInWind}
   draw[group](model,b)
   const geo=b.geometry()
   geo.computeBoundingBox()

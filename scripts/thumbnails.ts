@@ -1,8 +1,8 @@
 import * as T from 'three'
 import { models } from '../src/nature/models'
 
-export async function paint() {
-  const specimens=await models()
+export async function paint(skip=0) {
+  const specimens=(await models()).slice(skip)
   const r=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true})
   const side=168, cols=12
   const scene=new T.Scene(), camera=new T.OrthographicCamera(-1,1,1,-1,.1,8)
@@ -12,14 +12,18 @@ export async function paint() {
   const rim=new T.DirectionalLight(0xfff3b4,.91)
   rim.position.set(1,2,-1)
   scene.add(sun,rim,new T.HemisphereLight(0xe4f7ff,0xd3cfea,1.85))
-  r.setSize(side*cols,side*cols)
+  const rows=Math.ceil(specimens.length/cols)
+  r.setSize(side*cols,side*rows)
   r.autoClear=false
   r.setClearColor(0x000000,0)
   r.clear()
   const proof=document.createElement('canvas'), ctx=proof.getContext('2d')!
   const cell=151, row=157, n=9, header=64
   proof.width=n*cell
-  proof.height=16*row+8*header
+  const families=[...new Set(specimens.map(s=>s.group))]
+  const count=families.map(group=>specimens.filter(s=>s.group===group).length)
+  const heights=count.map(total=>Math.ceil(total/n)*row+header)
+  proof.height=heights.reduce((a,b)=>a+b,0)
   ctx.fillStyle='#F9F4E6'
   ctx.fillRect(0,0,proof.width,proof.height)
   ctx.fillStyle='#2e3a5c'
@@ -45,17 +49,18 @@ export async function paint() {
     camera.bottom=p.y-w
     camera.top=p.y+w
     camera.updateProjectionMatrix()
-    const x=s.index%cols,y=Math.floor(s.index/cols)
-    r.setViewport(x*side,(cols-1-y)*side,side,side)
+    const x=(s.index-skip)%cols,y=Math.floor((s.index-skip)/cols)
+    r.setViewport(x*side,(rows-1-y)*side,side,side)
     r.render(scene,camera)
     scene.remove(mesh)
   }
   const {groups}=await import('../src/nature/models')
   for(const s of specimens) {
-    const x=s.index%cols,y=Math.floor(s.index/cols)
-    const section=Math.floor(s.index/18)
-    const left=s.index%n*cell, top=Math.floor(s.index/n)*row+(section+1)*header
-    if(s.index%18===0){
+    const x=(s.index-skip)%cols,y=Math.floor((s.index-skip)/cols)
+    const section=families.indexOf(s.group)
+    const local=s.index-skip-count.slice(0,section).reduce((a,b)=>a+b,0)
+    const left=local%n*cell, top=Math.floor(local/n)*row+header+heights.slice(0,section).reduce((a,b)=>a+b,0)
+    if(local===0){
       ctx.fillStyle=section%2===0?'#dae7d6':'#f9dfae'
       ctx.fillRect(0,top-header,proof.width,header)
       ctx.fillStyle='#2e3a5c'

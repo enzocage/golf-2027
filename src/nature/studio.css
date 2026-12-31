@@ -22,7 +22,7 @@
 .specimen.pinned>button:first-child{border-color:#dc9a15;background:#ffedb9}
 .specimen>button:first-child:hover{box-shadow:0 4px 15px #21304615;background:#e1ecd9}
 .specimen small{position:absolute;top:7px;left:8px;color:#637c70;font-weight:750;font-size:.76rem}
-.thumb{display:block;width:94%;aspect-ratio:1;margin:6px auto 0;background-image:var(--thumbs);background-size:1200% 1200%;background-repeat:no-repeat;filter:drop-shadow(0 3px 1.5px #213c361c)}
+.thumb{display:block;width:94%;aspect-ratio:1;margin:6px auto 0;background-image:var(--thumbs);background-size:1200% var(--rows);background-repeat:no-repeat;filter:drop-shadow(0 3px 1.5px #213c361c)}
 .spec-name{font-weight:680;font-size:.82rem;display:block;width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0 3px}
 .specimen>.star{position:absolute;top:0;right:0;width:33px;height:33px;color:#536c60;background:transparent}
 .star svg{filter:drop-shadow(0 1px 2px #fffffcb3);fill:#fffefa7d}

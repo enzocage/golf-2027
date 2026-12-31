@@ -29,6 +29,8 @@ Nach dem Schlag bleibt die Kamera hinter dem Ball. Sie steigt langsam über die 
 
 Ein Klick oder Tastendruck aktiviert die Tonwiedergabe im Browser. Über das Lautsprechersymbol kannst du jederzeit stummschalten. **Einstellungen → Klang** trennt Wind und Wellen, Möwen und Tiere, Ball und Schläge sowie Musik. Unter **Hilfen** lassen sich kurze Klanghinweise einblenden.
 
+Die **Musiknote** öffnet den Regler für die Hintergrundmusik. Er startet bei 20 % und merkt sich Änderungen. Wähle dort eigene MP3s für die laufende Sitzung. Sie bleiben auf deinem Gerät. Beim Start einer Runde und nach Liedende spielt ein zufälliger Titel. Jedes Stück kommt einmal dran, bevor sich die Liste neu mischt. Beim Wechsel zur nächsten Bahn läuft das aktuelle Stück weiter. Der Pfeil springt zum nächsten Lied.
+
 Der Wind folgt der Bahn und der Blickrichtung, die Brandung der Entfernung zum Meer. Die Umgebung tritt vor dem Treffer zurück. Holz, Eisen, Wedges und Putter haben eigene Anschläge. Der Ball pfeift abhängig vom Tempo und trifft hörbar auf Sand, Fels, Baum, Gras oder Wasser. Die musikalischen Akzente wechseln im Laufe des Inseltags. Alle fünf Aufnahmen sind mit Sound für Marea entstanden und in der HTML-Datei enthalten.
 
 ### Optionale Sprachproben
@@ -65,11 +67,17 @@ Zwei Wolkenschichten ziehen über die Insel. Licht und Schatten wandern über di
 
 Im Menü **Naturatelier** öffnen oder lokal [direkt ins Atelier](http://localhost:5173/#natur) springen. Ziehen dreht, das Mausrad zoomt, die Symbole oben wechseln das Licht. Bei **Vergleich** bleibt das erste Modell links stehen. Rechts erscheint jedes neu gewählte Modell. Alle Modelle sind für den Größenvergleich auf die längste Achse normiert.
 
-Mit dem Herz oder F Favoriten merken. **Meine Auswahl** zeigt bis zu 20 davon gemeinsam. Die vollständige Liste lässt sich kopieren und als Text speichern. Das Dateisymbol neben **Merken** exportiert ein Modell als GLB mit Herkunftshinweis. Die [30 Standardfavoriten](src/nature/priorities.ts) haben in ihren Lebensräumen ein höheres Gewicht. Eigene Merkliste und Kursbepflanzung bleiben unabhängig.
+Mit dem Herz oder F Favoriten merken. **Meine Auswahl** zeigt bis zu 36 davon gemeinsam. Die vollständige Liste lässt sich kopieren und als Text speichern. Das Dateisymbol neben **Merken** exportiert ein Modell als GLB mit Herkunftshinweis. Die [30 Standardfavoriten](src/nature/priorities.ts) haben in ihren Lebensräumen ein höheres Gewicht. Eigene Merkliste und Kursbepflanzung bleiben unabhängig.
 
 ![Silberolive und Zitronenbaum im Vergleich bei Morgenlicht](docs/screenshots/naturatelier.png)
 
-32 eigene Modelle und 112 ausgewählte Arbeiten von Kenney, Quaternius, sjolle und FabinhoSC wachsen und liegen in unterschiedlichen Gruppen auf den 18 Bahnen. Die [Bepflanzung](src/world/planting.ts) folgt Gelände und Wasserlinie. Die Grafik wechselt mit der Entfernung zwischen drei Detailstufen. [Alle 144 in der Bildübersicht](docs/natur.png) · [Quellen, Lizenzen und Aufbereitung](docs/NATUR.md) · [Katalog](public/nature/catalog.json)
+68 eigene Modelle und 112 ausgewählte Arbeiten von Kenney, Quaternius, sjolle und FabinhoSC wachsen und liegen in unterschiedlichen Gruppen auf den 18 Bahnen. Die [Bepflanzung](src/world/planting.ts) folgt Gelände und Wasserlinie. Die Grafik wechselt mit der Entfernung zwischen drei Detailstufen. [Alle 180 in der Bildübersicht](docs/natur.png) · [Quellen, Lizenzen und Aufbereitung](docs/NATUR.md) · [Katalog](public/nature/catalog.json)
+
+### Blumenwiesen
+
+![30 verschiedene Wildblumen und sechs Ziergräser im Spiel](docs/screenshots/blumen.png)
+
+Die [Blumen und Gräser](src/nature/wildflowers.ts) bilden kleine Gemeinschaften. Strandhafer säumt die Küste, leuchtende Blüten stehen in Gruppen und die Halme schwingen im Wind. Im Atelier haben die Neuzugänge die Nummern 145 bis 180.
 
 ## Technik
 

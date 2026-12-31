@@ -72,3 +72,21 @@
  #acoustic{top:auto;bottom:calc(var(--edge) + 120px)}
 }
 @media(max-height:520px){#shape{padding:6px 12px;bottom:64px;font-size:.78rem}#spin{bottom:99px}#ui:has(#spin:not([hidden])) .left{visibility:hidden}}
+#music[aria-expanded=true]{background:var(--gold)}
+#music-box{position:absolute;pointer-events:auto;top:calc(var(--edge) + 56px);right:var(--edge);width:min(335px,92vw);padding:12px 18px 17px;z-index:5}
+#music-box header,#music-box label{display:flex;align-items:center;gap:8px;font-weight:710}
+#music-box label{margin-top:5px;font-size:.88rem}
+#music-box header button{width:32px;height:32px;color:var(--jade)}
+#music-box header button:hover{background:#dce7dc}
+#track-name{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-family:Fraunces,serif;font-size:1.09rem}
+#music-level{flex:1;min-width:60px}
+#music-box output,.option-set output{min-width:47px;font-variant-numeric:tabular-nums;font-size:.84rem;text-align:right}
+@media(max-width:680px){
+ .corner.right{grid-template-columns:repeat(4,auto)}
+ #music-box{top:calc(var(--edge) + 105px)}
+ .corner.right .round{width:35px;height:35px}
+}
+@media(max-width:470px){
+ .corner.right{grid-template-columns:repeat(2,auto)}
+ #music-box{top:calc(var(--edge) + 136px)}
+}

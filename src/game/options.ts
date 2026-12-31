@@ -1,9 +1,9 @@
-import { read, save } from '../ui/elements'
+import { read, save } from '../ui/elements.ts'
 
 export const defaults={
   guide:true, grid:true, pin:true, recommendation:true, captions:false, forecast:true,
   tutorials:true, pace:1, quality:'auto', reducedMotion:false, turn:'both',
-  effects:.86, music:.5, voices:.7, ambient:.7, muted:false, stick:'right'
+  effects:.86, music:.2, voices:.7, ambient:.7, muted:false, stick:'right'
 }
 export type Options=typeof defaults
 export function options():Options {
@@ -16,7 +16,8 @@ export function options():Options {
     Object.assign(out,{[key]:value})
   }
   if(out.pace<.4)out.pace=1
+  if(out.music===.5&&!read('music-control',false))out.music=.2
   return out
 }
 export const preferences=options()
-export function keep(){save('options',preferences)}
+export function keep(){save('music-control',true);save('options',preferences)}

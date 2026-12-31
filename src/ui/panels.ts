@@ -27,7 +27,7 @@ export function settings(panel:HTMLDialogElement,done:()=>void,change:(key:strin
         select('quality','Grafik',{'auto':'Automatisch','full':'Hoch','mid':'Ausgewogen','light':'Sparsam'}),
       ].join(''):tab==='hilfen'?assists.map(([key,name])=>`<label class="choice"><span>${name}</span><input type="checkbox" class="switch" data-set="${key}" ${preferences[key]?'checked':''}></label>`).join(''):
         '<label class="choice"><span>Stummschalten</span><input type="checkbox" class="switch" data-set="muted" '+(preferences.muted?'checked':'')+'></label>'+
-        sound.map(([key,label])=>`<label class="choice"><span>${label}</span><input type="range" min="0" max="1" step=".01" data-set="${key}" value="${preferences[key]}"></label>`).join('')}
+        sound.map(([key,label])=>`<label class="choice"><span>${label}</span><input type="range" min="0" max="1" step=".01" data-set="${key}" value="${preferences[key]}"><output>${Math.round(preferences[key]*100)} %</output></label>`).join('')}
       </div>
       <footer><button class="pill primary" id="opt-finish">${icon(Check,19)} Fertig</button></footer>`
     panel.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(b=>b.onclick=()=>show(b.dataset.tab!))
@@ -37,6 +37,8 @@ export function settings(panel:HTMLDialogElement,done:()=>void,change:(key:strin
         const current=preferences[key]
         const value=typeof current==='boolean'?(input as HTMLInputElement).checked:typeof current==='number'?Number(input.value):input.value
         Object.assign(preferences,{[key]:value})
+        const out=input.parentElement?.querySelector('output')
+        if(out)out.textContent=Math.round(Number(value)*100)+' %'
         keep()
         change(key)
       }

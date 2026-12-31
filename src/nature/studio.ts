@@ -13,7 +13,7 @@ const moods=['Morgen','Mittag','Nachmittag','Abend']
 const normal=(s:string)=>s.toLocaleLowerCase('de').replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u').replace(/ß/g,'ss').trim()
 const source=(item:Specimen)=>sources[item.source]
 const choice=(obj:Record<string,string>)=>Object.entries(obj).map(([id,name])=>'<option value="'+id+'">'+name+'</option>').join('')
-const swatch=(s:Specimen)=>'<span class="thumb" style="background-position:'+(s.index%12)*100/11+'% '+Math.floor(s.index/12)*100/11+'%"></span>'
+const swatch=(s:Specimen,total:number)=>'<span class="thumb" style="background-position:'+(s.index%12)*100/11+'% '+Math.floor(s.index/12)*100/(Math.ceil(total/12)-1)+'%"></span>'
 const action=(id:string,label:string,node:Parameters<typeof icon>[0],cls='round')=>`<button id="${id}" class="${cls}" title="${label}" aria-label="${label}">${icon(node,19)}</button>`
 
 function page(){
@@ -112,6 +112,7 @@ export class Studio {
     el('ui').removeAttribute('data-shot')
     el('leave').querySelector('span')!.textContent=label
     el('catalog').style.setProperty('--thumbs','url("'+assetURL('nature/previews.webp')+'")')
+    el('catalog').style.setProperty('--rows',Math.ceil(catalog.length/12)*100+'%')
     el('leave').onclick=exit
     this.listen()
     this.filter()
@@ -122,7 +123,7 @@ export class Studio {
   get list(){return this.catalog.filter(s=>this.saved.has(s.id))}
   get available(){return this.shown.length?this.shown:this.catalog}
   get preview(){
-    if(this.collection)return this.list.slice(0,20)
+    if(this.collection)return this.list.slice(0,36)
     if(this.paired)return [this.paired,this.selected]
     return [this.selected]
   }
@@ -143,7 +144,7 @@ export class Studio {
     const s=this.selected,src=source(s)
     const group=this.collection,pair=!!this.paired
     this.stage.show(this.preview,this.collection)
-    el('info').innerHTML=group?`<small>Deine Insel · ${this.saved.size} gemerkt</small><h2>Meine Auswahl</h2><span>${this.saved.size>20?'Die ersten 20 Modelle':'Gemeinsame Ansicht'}</span>`:
+    el('info').innerHTML=group?`<small>Deine Insel · ${this.saved.size} gemerkt</small><h2>Meine Auswahl</h2><span>${this.saved.size>36?'Die ersten 36 Modelle':'Gemeinsame Ansicht'}</span>`:
       `<small>${s.id} · ${groups[s.group]}</small><h2>${s.title}</h2><div class="credit"><a href="${src.url}" target="_blank" rel="noopener noreferrer">${src.title}${s.source==='marea'?'':' · CC0'} ${icon(ExternalLink,12)}</a> · ${s.triangles.toLocaleString('de-DE')} Dreiecke</div>`
     el('captions').innerHTML=pair?this.preview.map(s=>`<button data-star="${s.id}" class="paper" aria-pressed="${this.saved.has(s.id)}">${icon(Heart,15)} ${s.id} · ${s.title}</button>`).join(''):''
     el('compare').innerHTML=icon(group||pair?X:Columns2,18)+(group?'Einzelansicht':pair?'Vergleich aus':'Vergleich')
@@ -178,7 +179,7 @@ export class Studio {
       &&(!query||normal(s.id+' '+s.title+' '+s.model+' '+source(s).title+' '+groups[s.group]).includes(query)))
     el('count').innerHTML='<b>'+this.shown.length+' von '+this.catalog.length+'</b> Modellen'
     el('items').innerHTML=this.shown.length?this.shown.map(s=>`<div class="specimen"><button data-read="${s.id}" title="${s.title} · ${source(s).title}">
-      <small>${s.id}</small>${swatch(s)}<span class="spec-name">${s.title}</span></button>
+      <small>${s.id}</small>${swatch(s,this.catalog.length)}<span class="spec-name">${s.title}</span></button>
       <button class="star" data-star="${s.id}" aria-label="${s.title} merken">${icon(Heart,16)}</button></div>`).join(''):
       `<div class="empty">${icon(Leaf,38)}<h3>${this.favoritesOnly&&!this.saved.size?'Noch keine Favoriten':'Keine Treffer'}</h3>
         <button class="pill" id="clear-filters">Alle anzeigen</button></div>`

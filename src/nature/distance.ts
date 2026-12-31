@@ -1,6 +1,7 @@
 import type { Specimen } from './models'
 import { Batch, tint, v } from '../world/geometry'
 import { golden, leaf, offset, grain } from './sculpt'
+import { distantFlowers } from './wildflowers'
 
 // Small silhouettes are purposely redrawn. In particular a voxel reduction
 // merges the stem, petals and leaves of poppies into a single spiky triangle.
@@ -12,7 +13,9 @@ export function distanceModel(s:Specimen,medium:boolean) {
     const a=golden*i, r=i===0?0:Math.sqrt(i/n)
     return v(Math.cos(a)*w*r,0,Math.sin(a)*d*r)
   }
-  if(k>=73 && k<=76){
+  if(s.group==='wiese'||s.group==='halme'){
+    distantFlowers(s.model,b,medium)
+  }else if(k>=73 && k<=76){
     const tones=[0x9b75d1,0xf25550,0xfffae9,0x8065cc]
     const count=medium?(k===73?14:7):4
     for(let i=0;i<count;i++){

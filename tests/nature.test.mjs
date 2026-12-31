@@ -6,12 +6,16 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 const folder = new URL('../public/nature/', import.meta.url)
 const catalog = JSON.parse(await readFile(new URL('catalog.json', folder), 'utf8'))
 const of = (source) => catalog.filter(r => r.source===source)
-test('Eight families with 18 identifiable models each',()=>{
-  assert.equal(new Set(catalog.map(r=>r.group)).size,8)
-  for(const g of new Set(catalog.map(r=>r.group))) {
+test('Original collection keeps its numbering, additions use their own families',()=>{
+  assert.equal(new Set(catalog.slice(0,144).map(r=>r.group)).size,8)
+  for(const g of new Set(catalog.slice(0,144).map(r=>r.group))) {
     assert.equal(catalog.filter(r=>r.group===g).length,18)
     assert.equal(of('marea').filter(r=>r.group===g).length,4)
   }
+  assert.equal(of('marea').filter(r=>r.group==='wiese').length,30)
+  assert.equal(of('marea').filter(r=>r.group==='halme').length,6)
+  assert.equal(catalog[128].model,'lily')
+  assert.equal(catalog[172].model,'fire-lily')
   assert.equal(new Set(catalog.map(r=>r.source+'/'+r.model)).size,catalog.length)
   assert.equal(new Set(catalog.map(r=>r.title)).size,catalog.length)
 })
@@ -37,7 +41,7 @@ for (const [source, count] of Object.entries({kenney:46,quaternius:36,sjolle:22,
   })
 }
 
-test('All 32 hand-built forms have individual geometry and fit their plinth', async()=>{
+test('All hand-built forms have individual geometry and fit their plinth', async()=>{
   const { generate }=await import('../src/nature/models.ts')
   const variants=new Set()
   for (const row of of('marea')){
@@ -54,5 +58,5 @@ test('All 32 hand-built forms have individual geometry and fit their plinth', as
     assert.ok(Math.abs(Math.max(...max.clone().sub(min).toArray())-1)<.00001)
     variants.add(p.count+' '+Array.from(p.array.slice(0,30)).join(','))
   }
-  assert.equal(variants.size,32)
+  assert.equal(variants.size,of('marea').length)
 })

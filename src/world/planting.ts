@@ -4,7 +4,7 @@ import { weighted } from '../nature/priorities.ts'
 
 export type Plant = {
   id:number, x:number, y:number, z:number, yaw:number, scale:number, tone:number,
-  shape:number, type:'fixture'|'grove'|'rough'|'shore'|'bed'|'find'
+  shape:number, type:'fixture'|'grove'|'rough'|'shore'|'bed'|'find'|'meadow'
 }
 
 // Catalog numbers are also used in the field guide. A small set of dominant
@@ -34,6 +34,17 @@ const habitats:Palette[]=[
 const littoral=new Set([127,128,129,130,136,139])
 const floating=new Set([129,130,136,139])
 const seaOnLeft=new Set([2,4,6,7,9,13,15,16,17])
+
+// Warm harbour, white walls, blues along the strait, amber in the orchards.
+// The first two species share most drifts. Others form smaller accents.
+const verges=[
+  [145,146,153,149,164,169],[160,147,152,157,162,165],[147,172,153,146,162,173],
+  [158,159,165,155,168,174],[148,145,164,153,170,146],[149,164,172,147,150,163],
+  [151,152,161,154,166,159],[170,145,156,163,148,174],[172,146,160,169,157,167],
+  [163,171,154,159,164,150],[157,159,160,166,167,168],[166,153,151,154,168,174],
+  [158,150,157,165,152,162],[169,173,148,146,171,172],[155,154,151,157,162,167],
+  [153,173,152,169,168,148],[161,166,158,156,167,171],[170,145,172,168,146,174],
+]
 
 export function planting(e:Engine,h:Hole,fixtures:Fixture[]=e.objects(h.n)) {
   const {n,length}=h, rng=random(n*178377+37951)
@@ -201,6 +212,42 @@ export function planting(e:Engine,h:Hole,fixtures:Fixture[]=e.objects(h.n)) {
       const bx=floatingItem?dx+sea*rng(2.7,6.7):x-sea*.19
       const by=floatingItem?(gift===130?-.39:.226):Math.max(.216,land(bx,z).y)
       sow(gift,bx,by,z,gift===127?rng(1.25,2.84):rng(.64,1.41),'find')
+    }
+  }
+  const flora=verges[n-1]
+  const grass=[175+(n-1)%6,175+(n+2)%6]
+  // Sinuous ribbons hug the contour of the rough. A spiral distribution,
+  // variable density and secondary patches avoid rows of identical plants.
+  for(let i=0;i<length*.21+16;i++){
+    const z=rng(11,length+19)
+    const sign=rng()<.57?-sea:sea
+    const x=e.route(n,z)+sign*(e.width(n,z)+rng(.6,9.3))
+    const flower=flora[Math.floor(rng()**1.7*flora.length)]
+    const fleck=pick(flora), blade=pick(grass)
+    const size=rng(.64,1.48)
+    const count=Math.floor(17*size+4)
+    const height=rng(.42,.93)
+    for(let j=0;j<count;j++){
+      const a=2.39996*j+rng(-.43,.43)
+      const d=Math.sqrt(j)*size
+      const pz=z+Math.sin(a)*d*1.45
+      const px=x+Math.cos(a)*d*.59+.41*Math.sin(pz*.97)
+      const g=land(px,pz)
+      if((g.lie!==Lie.rough&&g.lie!==Lie.lavender)||g.inland<3.6||protectedArea(px,pz))continue
+      const id=j%4===0?blade:j%7===0?fleck:flower
+      const s=height*rng(.57,1.26)*(1-j*.009)
+      sow(id,px,g.y-s*.061,pz,s,'meadow')
+    }
+  }
+  for(const sign of [-1,1]){
+    for(let i=0;i<39;i++){
+      const z=rng(-1.7,13.4)
+      const x=sign*(rng(3.21,4.81)+Math.max(z,0)*.39)
+      const g=land(x,z)
+      if(g.inland<4||g.lie===Lie.water||g.lie===Lie.green)continue
+      const id=i%5===0?pick(grass):i%3===0?pick(flora):flora[sign===1?0:1]
+      const scale=rng(.37,.84)
+      sow(id,x,g.y-.035,z,scale,'meadow')
     }
   }
   return plants

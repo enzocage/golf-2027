@@ -2,6 +2,7 @@ import { assetURL } from '../assets'
 import { FRAME, HZ, Hit, Lie, PUTTER, type Hole, type Shot, type Swing } from '../engine'
 import { clamp, random } from '../world/geometry'
 import { preferences } from './options'
+import { CourseMusic } from './playlist'
 
 type Reel='foley'|'cala'|'score'|'wind'|'clubs'
 type Channel='ambient'|'voices'|'effects'|'music'
@@ -47,6 +48,7 @@ function loopBuffer(ctx:AudioContext,src:AudioBuffer,lo:number,hi:number,cross:n
 }
 
 export class Soundscape {
+  playlist=new CourseMusic()
   ctx?:AudioContext
   private master!:GainNode
   private channels!:Record<Channel,GainNode>
@@ -76,6 +78,10 @@ export class Soundscape {
   get active(){return this.ctx?.state==='running'&&!preferences.muted}
   get ready(){return this.samples.size===5}
   install(){
+    this.playlist.load()
+    window.addEventListener('marea-music',()=>{
+      if(this.playlist.exists&&this.music){this.music.stop();this.music=undefined}
+    })
     // New tabs start silently until a trusted input permits the AudioContext.
     const begin=(e:Event)=>{
       if(!(e.target instanceof Element && e.target.closest('#audio')))this.unlock()
@@ -85,6 +91,7 @@ export class Soundscape {
     window.addEventListener('touchend',begin,true)
     document.addEventListener('visibilitychange',()=>{
       if(!this.ctx)return
+      this.playlist.view(document.hidden||this.mutedByView)
       if(document.hidden){this.wasReady=this.ctx.state==='running';void this.ctx.suspend().catch(()=>{})}
       else if(this.wasReady)this.unlock()
     })
@@ -95,6 +102,7 @@ export class Soundscape {
       try {this.init()} catch {return}
     }
     if(this.ctx&&this.ctx.state!=='running')void this.ctx.resume().catch(()=>{})
+    this.playlist.resume()
   }
   private init(){
     const ctx=this.ctx=new AudioContext({latencyHint:'interactive'})
@@ -109,9 +117,13 @@ export class Soundscape {
     this.master=ctx.createGain()
     this.master.gain.value=0
     this.master.connect(limit)
+    this.playlist.setup(ctx,this.master)
+    const scene=ctx.createGain()
+    scene.gain.value=1.32
+    scene.connect(this.master)
     const bus=()=>{
       const mix=ctx.createGain()
-      mix.connect(this.master)
+      mix.connect(scene)
       return mix
     }
     this.channels={music:bus(),voices:bus(),ambient:bus(),effects:bus()}
@@ -168,10 +180,11 @@ export class Soundscape {
   }
 
   volume(){
+    this.playlist.volume()
     const c=this.ctx
     if(!c||!this.channels)return
     const t=c.currentTime
-    ease(this.master.gain,preferences.muted||this.mutedByView?0:1.32,t,.029)
+    ease(this.master.gain,preferences.muted||this.mutedByView?0:1,t,.029)
     for(const key of ['effects','ambient','voices'] as const)ease(this.channels[key].gain,preferences[key],t)
     this.mix()
   }
@@ -186,9 +199,10 @@ export class Soundscape {
   }
   view(muted:boolean){
     this.mutedByView=muted
+    this.playlist.view(muted)
     this.volume()
   }
-  hole(h:Hole,home=false){
+  hole(h:Hole,home=false,course=true){
     this.details=h
     this.call=0
     this.mode=home?'home':'aim'
@@ -198,6 +212,7 @@ export class Soundscape {
     this.outdoors=clamp(Math.hypot(h.wx,h.wz)/6.7,0,1)
     this.silenceFlight()
     this.mix()
+    if(course&&!home)this.playlist.begin()
     if(home)this.theme()
   }
   private set(mode:typeof this.mode){
@@ -273,7 +288,7 @@ export class Soundscape {
       this.play('sand','effects',.56,1.05)
       this.noiseBurst(710,6190,.54,.67,.062,.64)
     }else if(!putt)this.play('turf','effects',clean?.37:.89,.82)
-    if(clean){
+    if(clean&&!this.playlist.exists){
       const offset=[.91,1.36,1.77,3.95,4.36,7.83,8.35,9.52][this.sequence++%8]
       this.sample(slice('score',offset,.68,.34),'music',.73,1,0,.053)
     }else this.sequence=0
@@ -343,7 +358,7 @@ export class Soundscape {
   }
   private theme(){
     const h=this.details
-    if(!h||!this.ctx||!this.samples.has('score'))return
+    if(!h||!this.ctx||!this.samples.has('score')||this.playlist.exists)return
     const t=this.ctx.currentTime
     if(this.music&&t-this.lastMusic<3.8)return
     const part=h.n<=5?0:h.n<=10?1:h.n<=15?2:3
