@@ -34,6 +34,8 @@ Nach jedem Schlag speichert Marea den Spielstand im aktuellen Browser. **Weiters
 | Letzter Schlag | Replay oder P |
 | Vollbild ein oder aus | F oder das Vollbildsymbol, im Naturatelier Umschalt + F |
 | Spielfigur wählen | G oder Menü → Spielfigur |
+| Scorekarte | K oder Bahnname oben links |
+| Schläge des Gegenübers | T oder das kleine Porträt im Duell |
 | Hilfe und Pause | Menü oder Esc |
 
 Bei **Abschlagen**, **Weiterspielen** oder dem ersten Spielzug im Direkteinstieg wechselt Marea automatisch ins Vollbild, sofern der Browser es zulässt. Mit **F**, dem Vollbildsymbol oder im Pausenmenü wechselst du jederzeit zurück. Nach dem Verlassen bleibt die Fensteransicht bis zum nächsten Laden erhalten. Unter **Einstellungen → Spiel → Vollbild beim Start** schaltest du die Automatik aus. Auf manchen Handys und in eingebetteten Ansichten gibt der Browser nur das aktuelle Fenster frei.
@@ -43,6 +45,18 @@ Probiere beim ersten Schlag die Drei-Klick-Steuerung aus. Die Zahl beim Schläge
 ![Ball und Fahne in der Verfolgerperspektive am Aquädukt](docs/screenshots/flug.png)
 
 Nach dem Schlag bleibt die Kamera hinter dem Ball. Sie steigt langsam über die Bahn, hält die Fahne im Blick und folgt der Landung bis zum Ausrollen. Für weniger Bewegung gibt es im Menü unter **Einstellungen → Hilfen** die ruhige Kamera.
+
+### Gegen Tomeu, Inés oder Alma
+
+![Im Lochspiel zeigt die Rundenauswahl alle drei Schwierigkeitsstufen und die Vorgabe](docs/screenshots/duell.png)
+
+Wähle unter **Runde wählen** eine Strecke und ein Gegenüber. Tomeu riskiert lange Abschläge. Inés wählt sichere Linien. Alma plant mit hoher Präzision und wagt bei Rückstand mehr. Ihre Streuung bleibt dabei gleich. Alle spielen mit derselben Ballphysik. Das Wetter kannst du vor dem ersten Schlag jeder Bahn für beide einstellen.
+
+- Beim **Zählspiel** gewinnt die niedrigere Gesamtschlagzahl nach Vorgabe.
+- Beim **Lochspiel** zählt jedes gewonnene Loch einen Punkt. Geteilte Löcher zählen für niemanden. Die Runde geht über alle gewählten Bahnen.
+- Die **Vorgabe** gilt für dich. Pro markierter Bahn wird ein Schlag abgezogen. Die Reihenfolge folgt der durchschnittlichen Abweichung von Par in 72 simulierten Inselrunden. Die Scorekarte zeigt Bruttoschläge und die angerechnete Vorgabe getrennt.
+
+Die Spielzüge entstehen im Hintergrund. Tippe auf das Porträt oder drücke **T**, um jeden Schlag dieser Bahn mit allen sieben Replay-Kameras anzusehen. Die Offline-Datei enthält den Planer und braucht keinen Server.
 
 ### Auf dem Handy
 
@@ -170,6 +184,7 @@ npm run build
 npm run test:file
 npm run test:play
 npm run test:menu
+npm run test:duel
 npm run test:players
 npm run test:fullscreen
 npm run test:touch

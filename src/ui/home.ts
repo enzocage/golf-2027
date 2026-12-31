@@ -16,6 +16,8 @@ import { audioControls, bindAudio, mixer, syncAudio } from './mixer'
 import { fullButton } from './fullscreen'
 import { Dressing,portrait } from './players'
 import { instructions,settings } from './panels'
+import { challenge, competition } from './duel'
+import { rival, type Rules } from '../game/duel'
 import { showCard } from './scores'
 import './home.css'
 
@@ -68,7 +70,7 @@ export class Home{
     this.controller=new AbortController()
     const {signal}=this.controller
     const saved=this.saved
-    const tag=saved?'Loch '+pad(saved.n)+' · '+names[saved.n-1]:
+    const tag=saved?'Loch '+pad(saved.n)+' · '+(saved.duel?'gegen '+rival(saved.duel).name:names[saved.n-1]):
       label(this.route)+' · '+(this.route==='practice'?names[this.first-1]:routes[this.route])
     const ui=el('ui')
     for(const attr of ['data-shot','data-bird','data-touch','data-tap'])ui.removeAttribute(attr)
@@ -161,6 +163,7 @@ export class Home{
   }
   choose(){
     let route=this.route,first=this.first
+    const rules:Rules={skill:0,format:'strokes',allowance:0}
     this.panel.innerHTML=`<header><h2>Runde wählen</h2>
       <button class="round" id="close" aria-label="Schließen">${icon(X)}</button></header>
       <section class="itinerary">
@@ -169,10 +172,13 @@ export class Home{
         <div id="practice-menu" class="grid-holes">${holes.map(n=>`<button data-hole="${n}"><b>${pad(n)}</b>${names[n-1]}</button>`).join('')}</div>
         <div id="route-totals"></div>
       </section>
+      ${challenge()}
       ${this.saved?'<small class="footnote">Mit dem ersten Schlag ersetzt du die gespeicherte Runde.</small>':''}
       <footer><button class="pill primary" id="begin" data-start-round>Abschlagen ${icon(ArrowRight)}</button></footer>`
+    const setRules=competition(this.panel,rules)
     const update=()=>{
       const list=itinerary(route,first)
+      setRules(list)
       const titles=list.map(n=>names[n-1])
       const info=list.map(n=>this.e.original(n))
       const distance=info.reduce((s,h)=>s+h.length,0).toLocaleString('de')
@@ -193,7 +199,7 @@ export class Home{
     }
     update()
     el('close').onclick=()=>this.panel.close()
-    el('begin').onclick=()=>this.go(start(route,first))
+    el('begin').onclick=()=>this.go(start(route,first,localWeather(),rules))
     this.panel.showModal()
     this.panel.scrollTop=0
   }

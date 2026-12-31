@@ -1,0 +1,53 @@
+.challenge{border-top:1px solid #2e3a5c20;padding-top:15px;margin-bottom:12px}
+.lineup{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.lineup button{padding:9px 5px 11px;gap:4px;flex-direction:column;background:#e8eddf;border-radius:20px}
+.lineup button:hover{background:#ffdf8a}
+.lineup button[aria-pressed=true]{background:var(--gold)}
+.lineup span{display:grid;width:clamp(46px,8.48vh,74px);aspect-ratio:1;border-radius:50%;place-items:center}
+.lineup button:first-child span{background:#fff9e9cf}
+.lineup small{font-weight:550;font-size:.81rem}
+.lineup button:first-child{justify-content:flex-start}
+#rules .footnote,#duel-note{font-size:.87rem;line-height:1.41;margin-top:12px}
+#rules .tabs{margin:11px 0}
+#credit{display:flex;align-items:center;font-size:.95rem;font-weight:690;gap:12px}
+#credit input{flex:1;min-width:50px}
+#credit output{font-size:.92em;min-width:78px;text-align:right}
+#duel-note{display:block;color:var(--muted)}
+.reel-buttons{display:flex;align-items:flex-start;gap:7px;flex-wrap:wrap}
+#rival{margin-top:7px;padding:5px 10px 5px 5px;font-size:.84rem;text-align:left;font-weight:560}
+#rival:hover,.rival-line:hover,.rival-takes button:hover{background:#fff0bf}
+#rival .portrait{width:37px}
+#rival small,.rival-line small,.rival-takes small{display:block;font-weight:650;color:var(--jade)}
+#rival small{font-size:.91em}
+#ui[data-shot] #rival,#ui[data-bird] #rival{display:none}
+.rival-line,#pending-rival{background:#e8eddf;border-radius:20px;display:flex;align-items:center;gap:12px;margin:12px auto;width:100%;padding:10px 16px 10px 10px;justify-content:flex-start;text-align:left}
+.rival-line .portrait,#pending-rival .portrait{width:50px}
+.rival-line svg{margin-left:auto}
+.verdict,.comparison{display:flex;align-items:center;justify-content:space-between;gap:9px;font-size:.91rem;margin:14px 0;flex-wrap:wrap}
+.scores sup{color:var(--jade);font-weight:790}
+.rival-inning>small{color:var(--muted);font-size:.86rem}
+.rival-takes{display:grid;gap:7px;margin:13px 0;font-size:.92rem}
+.rival-takes button{background:#e8eddf;gap:12px;text-align:left;padding:9px 16px 9px 9px;border-radius:16px}
+.rival-takes strong{border-radius:24px;width:33px;height:33px;background:var(--ink);color:var(--paper);display:grid;place-items:center}
+.rival-takes b{margin-left:auto}
+@media(max-width:680px){
+ #rival{font-size:.78rem}#rival .portrait{width:31px}
+ #rival svg{display:none}
+ .reel-buttons{flex-direction:column;gap:0}
+ .challenge{padding-top:10px}.lineup{gap:5px}.lineup button{border-radius:15px;font-size:.9rem}.lineup small{font-size:.75rem}
+ #credit,#duel-note,#rules .footnote{font-size:.84rem}
+ #credit{gap:6px}#credit output{min-width:67px}#rules .tabs{margin-block:8px}
+ .rival-takes button{font-size:.84rem;gap:9px}
+}
+@media(max-width:345px){
+ #credit,#duel-note,#rules .footnote{font-size:.79rem}
+ .lineup .portrait{width:46px}
+ .scores:has(sup) th:first-child{font-size:.78rem}
+ .rival-takes button{gap:5px;padding:8px;font-size:.77rem}
+}
+@media(max-height:570px){
+ .challenge{padding-top:10px}
+ .lineup span{width:40px}.lineup button{font-size:.88rem;padding:6px 5px;gap:2px}
+ .lineup small{font-size:.74rem}
+ #rules .footnote,#duel-note{font-size:.8rem;margin-top:7px}
+}

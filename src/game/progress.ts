@@ -2,6 +2,7 @@ import type { Engine, Point, Swing, Wind } from '../engine.ts'
 import type { ReplayData } from './director.ts'
 import { read, save } from '../ui/elements.ts'
 import { holes } from './course.ts'
+import { createDuel, validateDuel, type Rules, type Duel } from './duel.ts'
 import { playerId } from './players.ts'
 import { localWeather, validWeather, type Weather } from './weather.ts'
 
@@ -22,20 +23,29 @@ export function itinerary(route:Route,first=1){
 export type Stroke={n:number,point:Point,player:number,swing:Swing,number:number,wind:Wind,at:number}
 export type Progress={
   v:1,route:Route,first:number,n:number,point:Point,hits:number,scores:number[],
-  weather:Weather,last?:Stroke,done:boolean,pickedUp:boolean
+  weather:Weather,last?:Stroke,done:boolean,pickedUp:boolean,duel?:Duel
 }
 
-export function start(route:Route='short',first=1,weather=localWeather()):Progress{
+export function start(route:Route='short',first=1,weather=localWeather(),rules?:Rules):Progress{
   const n=itinerary(route,first)[0]
-  return {v:1,route,first:n,n,weather,point:{x:0,z:0},hits:0,scores:[],done:false,pickedUp:false}
+  const fresh:Progress={v:1,route,first:n,n,weather,point:{x:0,z:0},hits:0,scores:[],done:false,pickedUp:false}
+  if(rules?.skill&&route!=='practice')fresh.duel=createDuel(rules)
+  return fresh
 }
 export const course=(p:Progress)=>itinerary(p.route,p.first)
-export const finished=(p:Progress)=>p.done&&p.scores.length+1===course(p).length
+export const finished=(p:Progress)=>p.done&&p.scores.length+1===course(p).length&&(!p.duel||!!p.duel.live)
+export function posted(e:Engine,p:Progress):Duel|undefined{
+  const d=p.duel
+  if(!d)return
+  return p.done&&d.live?{...d,scores:[...d.scores,d.live.hits-e.original(p.n).par]}:d
+}
 export const card=(e:Engine,p:Progress)=>p.done?[...p.scores,p.hits-e.original(p.n).par]:p.scores.slice()
 export function advance(e:Engine,p:Progress):Progress{
-  if(!p.done||finished(p))throw new Error('Bahn noch offen oder Runde beendet')
+  if(!p.done||finished(p)||p.duel&&!p.duel.live)throw new Error('Bahn noch offen oder Runde beendet')
   const scores=card(e,p)
-  return {...p,scores,n:course(p)[scores.length],hits:0,done:false,pickedUp:false,point:{x:0,z:0}}
+  const next={...p,scores,n:course(p)[scores.length],hits:0,done:false,pickedUp:false,point:{x:0,z:0}}
+  if(p.duel)next.duel={...posted(e,p)!,live:undefined}
+  return next
 }
 export function recover(e:Engine,s:Stroke):ReplayData{
   const current=e.hole(s.n)
@@ -75,6 +85,11 @@ export function validate(e:Engine,value:unknown):Progress|undefined{
   if(list[scores.length]!==n||!scores.every((x,i)=>Number.isInteger(x)&&x>=1-e.original(list[i]).par&&x<=6))return
   const done=!!p.done||hits===e.original(n).par+6
   if(done&&!hits)return
+  if(p.duel){
+    const checked=validateDuel(e,p.duel,current.weather,list,scores)
+    if(!checked)return
+    current.duel=checked
+  }
   const last=validLast(p.last)
   if(last&&last.n!==n&&last.n!==list[scores.length-1])return
   return {...current,n,point:{x:lie.x,z:lie.z},scores:[...scores],hits,last,done,pickedUp:done&&!!p.pickedUp}
