@@ -2,11 +2,13 @@ import test from 'node:test'
 import { strict as assert } from 'node:assert'
 import { MeshLambertMaterial,Vector3 } from 'three'
 import { Animal } from '../src/nature/fauna.ts'
+import { pond } from '../src/nature/creatures/pond.ts'
+import { tide } from '../src/nature/creatures/tide.ts'
 import { neighbours } from '../src/nature/creatures/neighbours.ts'
 import { grazing } from '../src/nature/creatures/pasture.ts'
 
 const fur=new MeshLambertMaterial()
-const characters=[...grazing,...neighbours]
+const characters=[...tide,...pond,...grazing,...neighbours]
 test('Each creature keeps the same joints, normalised bone influences and finite geometry at all three distances',()=>{
   for(const name of characters){
     const a=new Animal(name,fur)
@@ -84,4 +86,25 @@ test('Noses, jaws and the dog’s tongue stay above the turf during a sniff',()=
     assert.ok(low>=-.002&&low<.051,name+' '+low)
     a.dispose()
   }
+})
+test('The tortoise retreats, the frog calls, a claw closes and the swallowtail relaxes after landing',()=>{
+  const shell=new Animal('tortoise',fur,1)
+  const frog=new Animal('tree-frog',fur,1)
+  const crab=new Animal('shore-crab',fur,1)
+  const wing=new Animal('swallowtail',fur,1)
+  function read(a,t,bone,f,rest=0){
+    a.animate(t,0,0,0,0,rest)
+    a.root.updateMatrixWorld(true)
+    return f(a.joints.get(bone))
+  }
+  const face=j=>j.getWorldPosition(new Vector3()).x
+  assert.ok(read(shell,6,'head',face)<read(shell,0,'head',face)-.11)
+  const samples=(a,key,f,rest=0)=>Array.from({length:97},(_,i)=>read(a,2.4+i/32,key,f,rest))
+  const span=s=>Math.max(...s)-Math.min(...s)
+  assert.ok(span(samples(frog,'pouch',j=>j.scale.y))>.27)
+  assert.ok(span(samples(crab,'thumb1',j=>j.rotation.x))>.45)
+  const active=span(samples(wing,'fore1',j=>j.rotation.x))
+  const landed=span(samples(wing,'fore1',j=>j.rotation.x,1))
+  assert.ok(landed>0&&active>landed)
+  for(const a of [shell,crab,frog,wing])a.dispose()
 })

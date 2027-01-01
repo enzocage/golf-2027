@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { v } from '../world/geometry.ts'
 import { Anatomy, animate, profile, temperament, type Tier, type Plan } from './creatures/rig.ts'
+import { lacustrine, pond } from './creatures/pond.ts'
+import { shore, tide } from './creatures/tide.ts'
 import { companion, neighbours } from './creatures/neighbours.ts'
 import { grazing, pasture } from './creatures/pasture.ts'
 import { Animal as Previous, sculpture, skin } from './legacy.ts'
@@ -16,6 +18,12 @@ function planFor(key:string,tier:Tier):Plan{
     plan=b.bake()
   }else if(neighbours.includes(key)){
     companion(b)
+    plan=b.bake()
+  }else if(pond.includes(key)){
+    lacustrine(b)
+    plan=b.bake()
+  }else if(tide.includes(key)){
+    shore(b)
     plan=b.bake()
   }else{
     const old=sculpture(key)

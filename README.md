@@ -244,6 +244,8 @@ Die großen Stufen am Grün von Bahn 10 folgen der in Blood berechneten Platzfor
 
 Der [Hirtenhund](https://marea-golf-2027.enzo-cage.chatgpt.site/#natur-215) zieht die Zunge ein, bevor er am Boden schnuppert. Der Kater blinzelt und lässt seine Schwanzspitze kreisen. Hase und Kaninchen spitzen die Ohren. Das [Eichhörnchen](https://marea-golf-2027.enzo-cage.chatgpt.site/#natur-219) dreht eine Eichel zwischen den Pfoten. Beim Igel stellen sich die hell und dunkel gebänderten Stacheln auf.
 
+Die [Landschildkröte](https://marea-golf-2027.enzo-cage.chatgpt.site/#natur-221) zieht den Kopf unter den Panzer, die Smaragdeidechse züngelt und der Laubfrosch bläht seine Schallblase auf. Am Ufer winkt eine [Strandkrabbe](https://marea-golf-2027.enzo-cage.chatgpt.site/#natur-224) mit den Scheren. Der Schwalbenschwanz bewegt seine vier Flügel beim Landen auf Brisas Nase langsamer als auf den Wiesen.
+
 Im Naturatelier die Kategorie **Tiere** wählen. Die Tiere bewegen sich in der Einzelansicht, im Vergleich und in der Favoritenübersicht. Die GLB-Datei enthält die statische Form in Ruheposition.
 
 ![Alle Tiermodelle im Atelier](docs/screenshots/tiere.png)

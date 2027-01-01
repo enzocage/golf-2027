@@ -11,13 +11,13 @@ function make(key:string) {
   const dog=key==='dog',cat=key==='tabby',rabbit=key==='bunny',hare=key==='hare'
   const red=key==='squirrel',hog=key==='hedgehog',hop=rabbit||hare
   const h=dog?.463:cat?.379:hare?.339:rabbit?.292:red?.186:.351
-  const y=dog?.481:cat?.377:hare?.324:rabbit?.252:red?.301:.189
+  const y=dog?.481:cat?.377:hare?.324:rabbit?.252:red?.324:.209
   const d=dog?.193:cat?.133:hare?.173:rabbit?.185:red?.177:.165
   const w=d*(dog?.87:cat?.855:hop?.891:red?.793:1.074)
   const base=dog?0x3c3540:cat?0xeb8b39:hare?0xab7143:rabbit?0xfff9f0:red?0xcc5824:0x9d6947
   const mark=dog?0xcb7037:cat?0x9a4325:hare?0x542d22:rabbit?0xc68a7a:red?0x8c331d:0x47312a
   const neck=v(h*.559,y+(red?.643:.17)*d,0)
-  const head=v(h*(hop?.978:hog?.971:red?.816:.956),y+(red?1.538:dog?1.03:cat?.979:hop?.892:.091)*d,0)
+  const head=v(h*(hop?.978:hog?.971:red?.816:.956),y+(red?1.538:dog?1.03:cat?.979:hop?.892:-.021)*d,0)
   const k=dog?1.135:cat?.984:hog?.781:red?.826:hare?.968:.947
   const snout=dog?.345:cat?.174:red?.212:hog?.281:hare?.238:.191
   return {key,dog,cat,rabbit,hare,red,hog,hop,h,y,d,w,base,mark,neck,head,k,snout}
@@ -26,7 +26,7 @@ type Fur=ReturnType<typeof make>
 
 function mantle(b:Anatomy,a:Fur) {
   const {h,y,d,w,dog,cat,hog,red,hop,base,mark,head,neck}=a
-  const center=(x:number)=>y+(red?x*.926:hop?-.071*x:.047*x)
+  const center=(x:number)=>y+(red?x*.926:hop?.014-.071*x:.047*x)
   const skin=surface([
     [-h,d*.069,w*.035,center(-h)],[-.91*h,d*.628,w*.63,center(-.91*h)],
     [-.72*h,d*.919,w*.946,center(-.72*h)],[-.5*h,d*1.028,w*1.021,center(-.5*h)],
@@ -160,9 +160,9 @@ function features(b:Anatomy,a:Fur) {
       for(let i=0;i<count;i++){
         const p=muzzle.clone().add(v(.016*(i%3),.008*(i%4),s*width*.496))
         const q=i/count-.5
-        const len=(cat?.217:dog?.087:.121)*k*(1+.167*Math.sin(i*7))
+        const len=(cat?.199:dog?.087:.121)*k*(1+.167*Math.sin(i*7))
         const end=p.clone().add(v(len*q,len*q*.686,s*len))
-        b.tube(t=>p.clone().lerp(end,t).add(v(.014*Math.sin(t*3.14),.025*Math.sin(t*3.14),0)),
+        b.tube(t=>p.clone().lerp(end,t).add(v(.014*Math.sin(t*3.14),.027*Math.sin(t*3.14)+(cat?.027:0)*t,0)),
           t=>k*lerp(.00172,.00022,t),i%4?milk:mark,5,9)
         if(b.near)b.oval(p.x,p.y,p.z,.0029,.003,.003,mark,7,5)
       }
@@ -193,11 +193,11 @@ function features(b:Anatomy,a:Fur) {
 }
 function brush(b:Anatomy,a:Fur) {
   const {h,y,d,dog,cat,red,hog,base,mark}=a
-  const root=v(-h*.831,y+(red?-.71:.45)*d,0)
+  const root=v(-h*.831,y+(red?-.523:.45)*d,0)
   const length=red?.861:cat?.706:dog?.756:hog?.083:.126
   const radius=red?.136:dog?.094:cat?.042:hog?.024:.078
   const curve=(t:number)=>{
-    if(red)return root.clone().add(v(-.414*Math.sin(t*2.821)-.065*t,length*(.53*t-.21*Math.sin(t*5.794)+t*.13),-.083*Math.sin(t*4.411)))
+    if(red)return root.clone().add(v(-.414*Math.sin(t*2.821)-.065*t,length*(.55*t-.159*Math.sin(t*5.794)+t*.13),-.083*Math.sin(t*4.411)))
     if(cat)return root.clone().add(v(-.197*Math.sin(2.774*t)-.059*Math.cos(8*t)*t,
       length*(t-.076*Math.sin(t*5.7)),.101*t*Math.sin(t*6.283)))
     if(dog)return root.clone().add(v(-length*.771*t,.242*t-.146*Math.sin(4.62*t),.081*t))
@@ -308,7 +308,7 @@ export function companion(b:Anatomy){
     const sniff=(1-walk)*(red?interval(t,7.86,.63,4.14,.526):interval(t,13.55,.97,4.199,.83))
     const bite=(.48+.52*Math.cos(t*(red?12.193:7.84)))*sniff
     const breath=Math.sin(t*(dog?4.7:hop?4.1:3.18))
-    body.position.y+=.004*breath+.014*walk*Math.sin(2*phase)-(hog?.004:.026)*sniff
+    body.position.y+=.004*breath+.009*walk*Math.sin(2*phase)-(hog?.004:hop?.016:.026)*sniff
     body.rotation.z=.018*breath+.069*alert-(hog?.018:.112)*sniff+.183*jump*Math.cos(phase)
     body.rotation.y=.048*walk*Math.cos(phase)
     n.rotation.z=lerp(.071*breath+.091*alert,red?-.362:hog?-.091:dog?-.688:cat?-1.071:-.617,sniff)-.117*jump

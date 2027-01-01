@@ -58,7 +58,7 @@ export class Beach extends Cove {
       b.root.position.lerp(nose,settle)
       b.root.rotation.set(.15*Math.cos(4.09*t),angle+Math.PI-.321+.19*Math.sin(t*5.13),.18)
       b.root.scale.setScalar(scale*.103)
-      b.animate(elapsed*.865)
+      b.animate(elapsed*.865,0,0,0,0,settle)
     }
     const ratio=this.camera.aspect
     const amount=this.zoom
