@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { Engine, Lie, type Hole, type Point, type Wind } from '../engine'
+import { landmark, type Location } from '../game/ambience'
 import { Sun } from './sun'
 import { Patches } from './patches'
 import { sea } from './sea'
@@ -35,6 +36,7 @@ export class Island {
   camera=new T.PerspectiveCamera(44,1,.04,2250)
   e:Engine
   h:Hole
+  landmark?:Location
   sun:Sun
   golfer:Golfer
   goat:Caddie
@@ -75,6 +77,7 @@ export class Island {
     this.world.add(terrain,sea(engine,h,sun,this.patches),coastline(n,h.length,sun),cloudbank)
     cloudbank.position.set(0,0,h.length*.46)
     const objects=engine.objects(n)
+    this.landmark=landmark(h,objects)
     for(const mesh of garden(engine,h,sun)){
       this.world.add(mesh)
       this.patches.push(Patches.grid(mesh,11,0,1.08))

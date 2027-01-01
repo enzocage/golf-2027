@@ -115,7 +115,9 @@ Die [Musik der Runde](public/music) besteht aus zwei Versionen von **Sunny Green
 
 Der **Musikregler** startet bei 20 % und merkt sich Änderungen. Über das Ordnersymbol im Mixer wählst du eigene MP3s für die laufende Sitzung. Sie bleiben auf deinem Gerät. Beim Start einer Runde und nach Liedende spielt ein zufälliger Titel. Jedes Stück kommt einmal dran, bevor sich die Liste neu mischt. Beim Wechsel zur nächsten Bahn läuft das aktuelle Stück weiter. Der Pfeil springt zum nächsten Lied.
 
-Der Wind folgt der Bahn und der Blickrichtung, die Brandung der Entfernung zum Meer. Die Umgebung tritt vor dem Treffer zurück. Holz, Eisen, Wedges und Putter haben eigene Anschläge. Der Ball pfeift abhängig vom Tempo und trifft hörbar auf Sand, Fels, Baum, Gras oder Wasser. Schritte begleiten die Figur nach dem Schlag und beim Gang zum Loch. Die sechs Klangdateien für Effekte, Umgebung und die Ersatzmusik bei fehlender MP3-Wiedergabe sind mit Sound für Marea entstanden.
+Der Wind folgt der Bahn und der Blickrichtung, die Brandung der Entfernung zum Meer. Die Umgebung tritt vor dem Treffer zurück. Holz, Eisen, Wedges und Putter haben eigene Anschläge. Der Ball pfeift abhängig vom Tempo und trifft hörbar auf Sand, Fels, Baum, Gras oder Wasser. Schritte begleiten die Figur nach dem Schlag und beim Gang zum Loch. Die sieben Klangdateien für Effekte, Umgebung und die Ersatzmusik bei fehlender MP3-Wiedergabe sind mit Sound für Marea entstanden.
+
+In der Mittagssonne hörst du Zikaden, auf den letzten drei Bahnen Grillen. Aus der Nähe knarrt die Windmühle auf Bahn 6 im Takt der Flügel. Bei Flaute bleibt sie still. In der Zisterne auf Bahn 7 hallen einzelne Tropfen, am Grün von Bahn 16 summt der Leuchtturm. Wenn du die Kamera drehst, wandern die Geräusche im Stereobild mit. Der Regler **Hintergrund** steuert die Lautstärke dieser Klänge.
 
 ### Optionale Sprachproben
 
@@ -222,6 +224,7 @@ npm run test:controls
 npm run test:touch
 npm run test:studio
 npm run test:audio
+npm run test:landmarks
 ```
 
 Die Gegner planen in [Blood](engine/opponents.blood) mit 40 Kandidaten und je 30 Streuproben. Erst nach der Wahl erhält der Schlag seine eigene Abweichung. Für reproduzierbare Testrunden ohne Grafik dient `node --experimental-strip-types scripts/rounds.mjs 1`. Weitere Argumente wählen die Spielstärke (1–3) und den ersten Startwert.

@@ -229,7 +229,7 @@ export class Home{
     const t=now-this.born
     welcome(this.s,preferences.reducedMotion?0:t)
     this.s.draw(this.renderer,t)
-    sound.update(9,8,this.s.sun.wind)
+    sound.update(this.s,8)
   }
   dispose(keepIsland=false){
     this.active=false

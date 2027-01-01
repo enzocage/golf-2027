@@ -779,7 +779,7 @@ export class Round {
     if(this.replay){
       this.replay.frame(this.renderer,now)
       const scene=this.replay.s
-      sound.update(this.replay.data.swing.aim,this.e.land(scene.h.n,scene.shelter.x,scene.shelter.z).inland,scene.sun.wind)
+      sound.update(scene)
       return
     }
     if(this.portAt!==undefined){
@@ -787,12 +787,11 @@ export class Round {
       this.s.draw(this.renderer,now)
       return
     }
-    const position=this.s.shelter
     if(!this.panel.open && this.phase==='flight'){
       this.s.weatherAt(clamp(now-this.startTime-(Math.abs(this.swing.timing)<.03?.24:.19),0,this.shot!.time))
       if(this.h.gust)this.windBadge()
     }
-    sound.update(this.swing.aim,this.e.land(this.h.n,position.x,position.z).inland,this.s.sun.wind)
+    sound.update(this.s)
     if(this.panel.open){
       if(el('weather'))this.s.draw(this.renderer,now)
       return

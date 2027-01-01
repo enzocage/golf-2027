@@ -3,12 +3,17 @@ import { FRAME, HZ, Hit, Lie, PUTTER, type Hole, type Shot, type Swing } from '.
 import { clamp, random } from '../world/geometry'
 import { preferences } from './options'
 import { CourseMusic } from './playlist'
+import { accent, insects, spatial } from './ambience'
+import type { Island } from '../world/island'
 
-type Reel='motions'|'foley'|'cala'|'score'|'wind'|'clubs'
+type Reel='fields'|'motions'|'foley'|'cala'|'score'|'wind'|'clubs'
 type Channel='ambient'|'wind'|'effects'|'music'
 type Sample={reel:Reel,at:number,length:number,level:number}
 const slice=(reel:Reel,at:number,length:number,level=1):Sample=>({reel,at,length,level})
 const clips={
+  creak:slice('fields',16.022,1.79),wooden:slice('fields',18.028,1.73,1.1),
+  drip1:slice('fields',20.15,1.27),drip2:slice('fields',21.711,1.34,1.12),
+  drip3:slice('fields',23.28,1.1,1.55),
   step:slice('motions',.82,.31,4.2), foot:slice('motions',2.03,.39,6.1),
   sprint:slice('motions',4.13,1.44,4.3), plop:slice('motions',10.08,.32,1.38),
   sigh:slice('motions',14.025,.58,11.9), breath:slice('motions',16.68,.56,7.37),
@@ -68,6 +73,15 @@ export class Soundscape {
   private pattern=random(43011)
   private details?:Hole
   private sequence=0
+  private taps=0
+  private fields?:{cicadas:GainNode,crickets:GainNode,beacon:GainNode,place:GainNode,pan:StereoPannerNode}
+  private heardAt=0
+  private when=0
+  private drop=0
+  private vane=-1
+  private announced=false
+  private lastWind?:number
+  private nextWind=0
   private wakeAt=0
   private lastCry=0
   private lastMusic=-50
@@ -78,9 +92,9 @@ export class Soundscape {
   private mode:'aim'|'swing'|'air'|'land'|'win'|'home'='aim'
   private gustFilter!:BiquadFilterNode
   private captionTimer=0
+  private priority=-1
   private mutedByView=false
   get active(){return this.ctx?.state==='running'&&!preferences.muted}
-  get ready(){return this.samples.size===6}
   install(){
     this.playlist.load()
     window.addEventListener('marea-music',()=>{
@@ -165,7 +179,7 @@ export class Soundscape {
     this.gustFilter=rustle.tone
     this.wakeAt=ctx.currentTime+3.46
     this.volume()
-    const files:Reel[]=['clubs','foley','wind','cala','score','motions']
+    const files:Reel[]=['clubs','foley','wind','cala','score','motions','fields']
     for(const file of files)void this.load(ctx,file).catch(()=>console.warn('Klang fehlt',file))
   }
   private async load(ctx:AudioContext,file:Reel){
@@ -181,6 +195,22 @@ export class Soundscape {
       loop.connect(fade).connect(sea?this.tide:this.breeze)
       ease(fade.gain,1,ctx.currentTime,.58)
       loop.start()
+    }
+    if(file==='fields'){
+      const pan=ctx.createStereoPanner()
+      const place=ctx.createGain()
+      place.gain.value=0
+      place.connect(pan).connect(this.channels.ambient)
+      const strand=(lo:number,hi:number,cross:number,dest:AudioNode=this.channels.ambient)=>{
+        const source=ctx.createBufferSource(),gain=ctx.createGain()
+        source.buffer=loopBuffer(ctx,buffer,lo,hi,cross)
+        source.loop=true
+        gain.gain.value=0
+        source.connect(gain).connect(dest)
+        source.start()
+        return gain
+      }
+      this.fields={pan,place,cicadas:strand(.25,7.28,1.34),crickets:strand(7.84,15.77,1.13),beacon:strand(24.77,29.8,.85,place)}
     }
     if(file==='score' && (this.mode==='home'||this.mode==='win'))this.theme()
   }
@@ -198,7 +228,7 @@ export class Soundscape {
     if(!this.ctx||!this.channels)return
     const t=this.ctx.currentTime
     const dip=this.mode==='swing'
-    ease(this.channels.ambient.gain,preferences.ambient*(dip?.47:1),t,dip?.042:.18)
+    ease(this.channels.ambient.gain,preferences.ambient*(dip?.47:1),t,preferences.ambient===0?.025:dip?.042:.18)
     ease(this.channels.wind.gain,preferences.wind*(dip?.27:1),t,.08)
     const musicgain={home:.89,aim:.13,swing:.018,air:.34,land:.38,win:1.04}
     ease(this.channels.music.gain,preferences.music*musicgain[this.mode],t,dip?.07:.45)
@@ -210,6 +240,7 @@ export class Soundscape {
   }
   hole(h:Hole,home=false,course=true){
     this.details=h
+    this.priority=-1
     this.call=0
     this.mode=home?'home':'aim'
     this.pattern=random(h.n*1951+907)
@@ -233,16 +264,16 @@ export class Soundscape {
     this.set('swing')
     this.play('fabric','effects',.74,.94,-.13)
   }
-  private sample(clip:Sample,channel:Channel,amp=1,speed=1,pan=0,delay=0){
+  private sample(clip:Sample,channel:Channel,amp=1,speed=1,pan=0,delay=0,output?:AudioNode){
     const ctx=this.ctx,buffer=this.samples.get(clip.reel)
     if(!ctx||!buffer)return
     const s=ctx.createBufferSource(),level=ctx.createGain(),position=ctx.createStereoPanner()
     s.buffer=buffer
     s.playbackRate.value=speed
     position.pan.value=clamp(pan,-1,1)
-    s.connect(level).connect(position).connect(this.channels[channel])
+    s.connect(level).connect(position).connect(output??this.channels[channel])
     const t=ctx.currentTime+delay,d=clip.length/speed
-    const edge=channel==='music'||clip.reel==='wind'?Math.min(.13,d*.19):.004
+    const edge=channel==='music'||clip.reel==='wind'||clip.reel==='fields'?Math.min(.13,d*.19):.004
     level.gain.setValueAtTime(0,t).linearRampToValueAtTime(amp*clip.level,t+edge)
       .setValueAtTime(amp*clip.level,t+d-edge).linearRampToValueAtTime(0,t+d)
     s.start(t,clip.at,clip.length)
@@ -264,10 +295,14 @@ export class Soundscape {
     source.connect(filter).connect(gain).connect(this.channels.effects)
     source.start(t,this.pattern(0,1),length)
   }
-  private caption(text:string,delay=1.23){
+  private caption(text:string,delay=1.23,priority=2){
     if(!preferences.captions)return
     const label=document.getElementById('acoustic')
     if(!label||label.parentElement?.closest('[hidden]'))return
+    // A passing gull may coincide with impact or a nearby building.
+    // Keep the most informative message visible until it has been read.
+    if(!label.hidden&&priority<this.priority)return
+    this.priority=priority
     label.hidden=false
     label.textContent=text
     clearTimeout(this.captionTimer)
@@ -283,16 +318,17 @@ export class Soundscape {
     const putt=s.club===PUTTER
     const clean=Math.abs(s.timing)<(s.power>1?.03:.06)&&Math.abs(s.path)<.88
     const power=clamp(s.power,.06,1.05)
-    const sound:Cue=putt?(this.sequence%2?'putter':'putter2'):
+    const colour=accent(this.taps++)
+    const sound:Cue=putt?(colour.soft?'putter':'putter2'):
       s.club===0?'driver':s.club===1?'wood':s.club<=7?'iron':'wedge'
-    const rate=(.91+power*.102+s.club*.012)*(clean?1:.86)
-    this.play(sound,'effects',(.52+power*.58)*(clean?1:.76),rate)
+    const rate=(.91+power*.102+s.club*.012)*(clean?1:.86)*colour.rate
+    this.play(sound,'effects',(.52+power*.58)*(clean?1:.76)*colour.body,rate)
     if(!this.samples.has('clubs'))this.noiseBurst(3200,362,.76,.119,.003,.7)
     if(!putt&&s.club>1)this.play('steel','effects',clean?.86:.22,rate*.92)
     if(lie===Lie.sand){
-      this.play('sand','effects',.56,1.05)
+      this.play('sand','effects',.56*colour.turf,1.05*colour.rate)
       this.noiseBurst(710,6190,.54,.67,.062,.64)
-    }else if(!putt)this.play('turf','effects',clean?.37:.89,.82)
+    }else if(!putt)this.play('turf','effects',(clean?.37:.89)*colour.turf,.82*colour.rate)
     if(clean&&!this.playlist.exists){
       const offset=[.91,1.36,1.77,3.95,4.36,7.83,8.35,9.52][this.sequence++%8]
       this.sample(slice('score',offset,.68,.34),'music',.73,1,0,.053)
@@ -375,17 +411,79 @@ export class Soundscape {
     this.music=this.sample(slice('score',part*28+start,27.92-start,[1.12,.93,1.24,.74][part]),'music')
     this.lastMusic=t
   }
-  update(heading:number,sea:number,air?:{x:number,y:number}){
-    const h=this.details,c=this.ctx
-    if(!c||!h||document.hidden||this.mutedByView)return
+  private landscape(scene:Island,t:number,speed:number,sea:number,side:number){
+    const layers=this.fields
+    if(!layers)return
+    const n=scene.h.n
+    const changed=n!==this.heardAt
+    if(changed){
+      this.heardAt=n
+      this.when=t+.52
+      this.vane=-1
+      this.announced=false
+      this.lastWind=undefined
+      this.nextWind=t+1.6
+    }
+    const m=scene.camera.matrixWorld.elements
+    const right={x:m[0],z:-m[2]}
+    const p=scene.camera.position
+    const eye={x:p.x,y:p.y,z:-p.z}
+    const height=eye.y-scene.e.land(n,eye.x,eye.z).y
+    const field=insects(n,sea,speed,height,t)
+    ease(layers.cicadas.gain,field.cicadas,t,changed?.12:.49)
+    ease(layers.crickets.gain,field.crickets,t,changed?.12:.5)
+    const site=scene.landmark
+    const {volume,pan}=spatial(site,eye,right,speed)
+    ease(layers.beacon.gain,site?.kind==='lamp'?1:0,t,.09)
+    ease(layers.place.gain,volume,t,changed?.043:.16)
+    ease(layers.pan.pan,pan,t,.19)
+    if(this.mode==='aim'&&t>=this.nextWind&&
+      (this.lastWind===undefined||Math.abs(this.lastWind-speed)>=2.5)){
+      if(speed>3.1){
+        this.caption((this.lastWind!==undefined&&speed>this.lastWind+2?'Wind frischt auf':'Wind')+
+          (Math.abs(side)<speed*.39?'':side>0?' von links':' von rechts'),1.64,0)
+        this.nextWind=t+9
+      }
+      this.lastWind=speed
+    }
+    if(!site||volume<.025||this.mode==='swing')return
+    const local=(cue:Cue,rate:number)=>this.sample(clips[cue],'ambient',1,rate,0,0,layers.place)
+    let ringing=false
+    if(site.kind==='mill'){
+      // Four timber strains per full turn, in phase with the visible sail.
+      const vane=Math.floor(scene.sun.travel.value*.034*2/Math.PI)
+      if(this.vane!==vane&&t>=this.when){
+        local(vane%2?'wooden':'creak',.78+Math.min(.48,speed*.031))
+        ringing=true
+        this.when=t+1.6
+        this.vane=vane
+      }
+    }else if(site.kind==='cistern'&&t>=this.when){
+      const i=this.drop++%3
+      local(i===0?'drip1':i===1?'drip2':'drip3',this.pattern(.82,1.08))
+      this.when=t+this.pattern(2.4,6.6)
+      ringing=true
+    }else if(site.kind==='lamp')ringing=true
+    if(ringing&&!this.announced&&this.mode==='aim'){
+      this.announced=true
+      this.caption(site.kind==='mill'?'Die Windmühle knarrt':site.kind==='cistern'?'Tropfen in der Zisterne':'Der Leuchtturm summt',1.72,1)
+    }
+  }
+  update(scene:Island,shore?:number){
+    const h=scene.h,c=this.ctx
+    if(!c||document.hidden||this.mutedByView)return
     const t=c.currentTime
     if(t<this.lastUpdate+.083)return
     this.lastUpdate=t
+    const {x,z}=scene.shelter
+    const sea=shore??scene.e.land(h.n,x,z).inland
     const gust=.86+.13*Math.sin(.63*t+h.n)+.067*Math.sin(1.7*t)
-    const angle=heading*Math.PI/180
-    const wx=air?.x??h.wx,wz=air?.y??h.wz
+    const {x:wx,y:wz}=scene.sun.wind
+    const m=scene.camera.matrixWorld.elements
+    const side=wx*m[0]-wz*m[2]
     const speed=Math.hypot(wx,wz),strength=clamp(speed/24,0,1)
-    ease(this.stereo.pan,clamp((wx*Math.cos(angle)-wz*Math.sin(angle))*.067,-.72,.72),t,.33)
+    this.landscape(scene,t,speed,sea,side)
+    ease(this.stereo.pan,clamp(-side*.067,-.72,.72),t,.33)
     ease(this.gustFilter.frequency,490+strength*1200,t,.23)
     ease(this.breeze.gain,(2.43*Math.sqrt(strength)+strength*.39)*gust,t,.22)
     ease(this.tide.gain,clamp(1.86-sea*.029,.4,1.67)*(.87+strength*.56),t,.87)
@@ -399,7 +497,7 @@ export class Soundscape {
     if(gull)this.lastCry=t
     this.play(cue,'ambient',this.pattern(.66,1.12)*(inland&&gull?.73:1),
       this.pattern(.86,1.065),this.pattern(-.78,.78))
-    if(gull&&this.mode!=='air')this.caption('Möwen in der Ferne',1.52)
+    if(gull&&this.mode!=='air')this.caption('Möwen in der Ferne',1.52,0)
     if(i===2&&this.mode==='aim')this.goat()
     this.wakeAt=t+this.pattern(7.46,14.72)
   }

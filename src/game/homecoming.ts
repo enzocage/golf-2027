@@ -44,5 +44,5 @@ export function arrive(s:Island,elapsed:number){
   s.shelter.copy(to)
   s.sun.focus(54,4,z-6,32)
   s.view(v(x,y,z-dist),to,fov)
-  sound.update(90,1,s.sun.wind)
+  sound.update(s,1)
 }

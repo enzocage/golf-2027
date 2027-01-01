@@ -2,6 +2,7 @@ import * as T from 'three'
 import { simplify } from './woodland'
 import { homePort } from './harbor'
 import { islet, villageSite } from './islet'
+import { cisternSite } from '../game/ambience'
 import { theater, cistern } from '../nature/hellas'
 import { aqueduct } from './ruin'
 import { Engine, FixtureKind as Kind, type Hole, type Fixture } from '../engine'
@@ -128,7 +129,10 @@ export function landmarks(world:T.Group,e:Engine,h:Hole,sun:Sun,items:Fixture[],
   }
 
   if(n===1||n===18)updates.push(homePort(world,e,h,sun,camera))
-  if(n===7)cistern(masonry,-23,h.length-11,2.37)
+  if(n===7){
+    const p=cisternSite(h)
+    cistern(masonry,p.x,p.z,p.y)
+  }
   if(n===10)theater(masonry,h.length,h.pin,(x,z)=>e.land(n,x,z).inland>4.5)
   if(n===8) {
     for(let j=0;j<5;j++){
