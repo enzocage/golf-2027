@@ -3,7 +3,8 @@ import { mix, shade } from '../../world/golf/sculpt.ts'
 import { fibre, surface } from '../../world/caddie/coat.ts'
 import { Anatomy, axisZ, interval, sides } from './rig.ts'
 import { eyes, black } from './expression.ts'
-import { link, stepAt } from './limbs.ts'
+import { link } from './limbs.ts'
+import { footfall } from './stride.ts'
 
 export const pond=['tortoise','lizard','tree-frog']
 const ivory=0xffe6a3,leaf=0x9ea749,moss=0x747239,umber=0x513231
@@ -114,18 +115,17 @@ function reptileLeg(b:Anatomy,s:number,front:boolean,skin:Paint) {
   const order=(front?1:0)+(s<0?2:0)
   b.actions.push((j,m)=>{
     const body=j.get('body')!
-    const a=stepAt(m.phase,order),turn=stepAt(m.t*4.65,order)
-    const shift=a.x*m.walk*(slow?.124:.306)
-    const lift=Math.max(a.up*m.walk,turn.up*m.turn)
+    const {pos,lift,twist}=footfall(foot,m,order,slow?.124:.306)
+    const shift=pos.x-foot.x
     const start=root.clone().sub(b.parts[0].at).applyQuaternion(body.quaternion).add(body.position)
     const jump=m.jump
-    const end=foot.clone().add(v(shift+jump*(front?.118:-.203),.064*lift+.046*jump,-s*jump*.042))
+    const end=pos.add(v(jump*(front?.118:-.203),.064*lift+.046*jump,-s*jump*.042))
     const elbow=knee.clone().add(v(shift*.64-jump*(front?-.11:.214),lift*.042+jump*(front?.041:-.095),s*lift*.017))
     link(j.get(id+'Upper')!,start,elbow,root,knee)
     link(j.get(id+'Lower')!,elbow,end,knee,foot)
     const toes=j.get(id+'Toes')!
     toes.position.copy(end)
-    toes.rotation.y=s*.212*lift
+    toes.rotation.y=twist+s*.212*lift
     toes.rotation.z=.173*lift+.236*jump
   })
 }
@@ -252,20 +252,20 @@ export function lacustrine(b:Anatomy) {
   }
   b.actions.unshift((j,m)=>{
     const {t,walk,jump,phase,breath,glance}=m
-    const rest=1-walk
+    const rest=(1-m.notice)*(1-walk)*(1-m.turn)
     const hide=slow?interval(t,20.44,4.11,9.3,.89)*rest:0
     const lick=slow?0:Math.max(interval(t,8.17,2.32,2.82,.149),frog?0:interval(t,8.17,3.11,3.46,.159))*rest
     const body=j.get('body')!,n=j.get('neck')!,h=j.get('head')!
     body.rotation.y=walk*Math.sin(phase)*(frog?.073:slow?.031:.124)
     body.rotation.z=.021*breath+walk*.033*Math.cos(phase)+jump*.263*Math.sin(phase)
-    body.position.y+=.005*breath-.01*walk+.016*jump
+    body.position.y+=.005*breath-.01*walk+.016*jump-.014*(m.stride?.crouch??0)
     n.rotation.z=.093*breath-.117*hide-.077*lick+.158*m.listen
     n.rotation.y=.244*glance*(1-hide)
     n.position.x-=.081*hide
     h.position.x-=.112*hide
     h.position.y-=.036*hide
     h.rotation.y=(frog?.241:.352)*glance*(1-hide)
-    h.rotation.z=.095*Math.sin(2.13*t)+.148*m.listen-.045*lick
+    h.rotation.z=.095*Math.sin(2.13*t)+.148*m.listen+.088*m.rise-.045*lick
     j.get('jaw')!.rotation.z=-.143*lick-.017*(1+Math.sin(4.713*t))
     if(!slow){
       const tongue=j.get('tongue')!

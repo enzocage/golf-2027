@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { footfall } from './stride.ts'
 import { v, clamp, smooth, TAU, type Paint } from '../../world/geometry.ts'
 import { hinge } from '../../world/golf/anatomy.ts'
 import { mix, shade, type Vec } from '../../world/golf/sculpt.ts'
@@ -60,14 +61,6 @@ function sole(b:Anatomy,p:Limb){
   }
 }
 
-// Return to precisely the same contact at the end of each cycle.
-export function stepAt(phase:number,order:number){
-  const t=(phase/TAU+10)%1
-  const shift=order*.168
-  const swing=clamp((t-shift)/.496,0,1)
-  return {x:smooth(swing,0,1)-t,up:Math.sin(Math.PI*swing)**2}
-}
-
 export function leg(b:Anatomy,p:Limb) {
   const {front,side:s,start,foot,ankle,mass,fur,sock,sole:kind}=p
   const toe=kind==='toe',soft=kind==='paw'||kind==='pad'||toe
@@ -115,16 +108,15 @@ export function leg(b:Anatomy,p:Limb) {
   const trunk=b.parts[body].at
   b.actions.push((j,m)=>{
     const body=j.get('body')!
-    const a=stepAt(m.phase,order)
-    const beat=stepAt(m.t*6.28,order)
+    const contact=footfall(foot,m,order,p.step)
     const f=front?1:-1
     const jump=m.jump
     const flex=Math.sin(jump*Math.PI)
-    const tap=front&&s<0?interval(m.t,29.3,12.11,12.92,.337)*(1-m.walk):0
-    const lift=Math.max(a.up*m.walk,beat.up*m.turn,tap)
+    const tap=front&&s<0?interval(m.t,29.3,12.11,12.92,.337)*(1-smooth(m.walk+m.turn,0,.26)):0
+    const lift=Math.max(contact.lift,tap)
     const open=jump*(p.tuck??.75)
-    const pos=foot.clone().add(v(
-      p.step*(a.x*m.walk+.143*tap+beat.x*m.turn*s*.48)-f*open*mass*.296,
+    const pos=contact.pos.add(v(
+      p.step*.143*tap-f*open*mass*.296,
       lift*p.step*.314+open*mass*(front?.513:.729)+flex*mass*.112,
       s*mass*.086*open))
     const local=(q:Vec)=>q.clone().sub(trunk).applyQuaternion(body.quaternion).add(body.position)
@@ -137,6 +129,6 @@ export function leg(b:Anatomy,p:Limb) {
     for(let i=0;i<3;i++)link(j.get(name+i)!,pose[i],pose[i+1],points[i],points[i+1])
     const paw=j.get(name+3)!
     paw.position.copy(pos)
-    paw.rotation.set(0,-s*.058,-.274*lift-(front?.49:.081)*open)
+    paw.rotation.set(0,contact.twist-s*.058,-.274*lift-(front?.49:.081)*open)
   })
 }

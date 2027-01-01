@@ -359,7 +359,7 @@ export function pasture(b:Anatomy){
   b.actions.unshift((j,m)=>{
     const {t,walk,breath}=m
     const action=Math.max(interval(t,17.74,.65,6.17,1.27),interval(t,23.71,12.41,16.33,1.44))
-    const graze=action*(1-smooth(walk,0,.237))*(1-smooth(m.turn,0,.23))
+    const graze=action*(1-m.notice)*(1-smooth(walk,0,.237))*(1-smooth(m.turn,0,.23))
     const chew=(.68+.32*Math.sin(t*1.526))*Math.sin(t*8.46)
     const hold=1-graze
     const body=j.get('body')!,head=j.get('head')!,n=j.get('neck')!
@@ -373,7 +373,7 @@ export function pasture(b:Anatomy){
     const pad=k*(slope*Math.cos(tip)-length*Math.sin(tip)+radius*.829)
     const wanted=(cow||mule?.014:.018)+.009*chew+pad-at.y
     const deep=Math.asin(Math.max(-.998,Math.min(.919,wanted/reach)))-incline-body.rotation.z
-    n.rotation.z=lerp(.044*breath+.049*walk*Math.sin(m.phase+.2)+.087*m.listen,deep,graze)
+    n.rotation.z=lerp(.044*breath+.049*walk*Math.sin(m.phase+.2)+.087*m.listen+.148*m.rise,deep,graze)
     n.rotation.y=.183*m.glance*hold+.088*graze*Math.sin(t*1.67)
     head.rotation.z=lerp(.061*Math.cos(t*.919)+.047*m.listen-.071*walk,tip-n.rotation.z-body.rotation.z,graze)
     head.rotation.y=.374*m.glance*hold+.031*Math.sin(t*1.288)

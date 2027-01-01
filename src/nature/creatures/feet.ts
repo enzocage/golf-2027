@@ -2,7 +2,8 @@ import { v, smooth, TAU, lerp } from '../../world/geometry.ts'
 import { mix, shade } from '../../world/golf/sculpt.ts'
 import { hinge } from '../../world/golf/anatomy.ts'
 import { Anatomy, axisZ, interval, sides } from './rig.ts'
-import { link, stepAt } from './limbs.ts'
+import { link } from './limbs.ts'
+import { footfall } from './stride.ts'
 import { type Bird, cream, ochre, umber } from './plumage.ts'
 
 export function avianLeg(b:Anatomy,a:Bird,s:number) {
@@ -56,15 +57,14 @@ export function avianLeg(b:Anatomy,a:Bird,s:number) {
   }
   const hi=knee.distanceTo(ankle),lo=ankle.distanceTo(foot)
   b.actions.push((j,m)=>{
-    const {t,walk,jump,phase,turn}=m
-    const step=stepAt(phase,s>0?0:3),pivot=stepAt(5.44*t,s>0?0:3)
-    const lift=Math.max(walk*step.up,turn*pivot.up)
+    const {t,walk,jump}=m
+    const stride=wader?.319:perch?.146:duck?.19:.209
+    const {pos,lift,twist}=footfall(foot,m,s>0?0:3,stride)
     const balance=flamingo&&s===1?crane(t)*(1-walk):0
     const body=j.get('body')!
     const orient=(p:typeof foot)=>p.clone().sub(v(0,y,0)).applyQuaternion(body.quaternion).add(body.position)
     const start=orient(root)
-    const stride=wader?.319:perch?.146:duck?.19:.209
-    const end=foot.clone().add(v(stride*(step.x*walk+.26*pivot.x*turn*s)-.161*balance-.055*jump,
+    const end=pos.add(v(-.161*balance-.055*jump,
       .608*balance+stride*.361*lift+.082*jump,-s*.066*balance))
     const thigh=orient(knee)
     thigh.x+=.347*(end.x-foot.x)+.084*balance
@@ -74,7 +74,7 @@ export function avianLeg(b:Anatomy,a:Bird,s:number) {
     for(let i=0;i<3;i++)link(j.get(name+i)!,points[i],points[i+1],chain[i],chain[i+1])
     const toes=j.get(name+'Foot')!
     toes.position.copy(end)
-    toes.rotation.y=s*.148*lift
+    toes.rotation.y=twist+s*.148*lift
     toes.rotation.z=.242*lift+balance*1.841-.411*jump
   })
 }
@@ -88,7 +88,7 @@ export function walkCycle(b:Anatomy,a:Bird) {
     const tilt=(a.duck?.224:.073)*walk*Math.sin(phase)
     const body=j.get('body')!
     body.position.x+=.021*lean+.011*step
-    body.position.y+=a.h*(.029*breath-.04*step-.071*walk)+.006*lean
+    body.position.y+=a.h*(.029*breath-.04*step-.071*walk)+.006*lean-.026*(m.stride?.crouch??0)
     body.position.z+=a.w*(tilt-.373*lean)
     body.rotation.set(tilt+.046*lean,.083*walk*Math.sin(phase),sway+.133*jump*Math.sin(phase))
   })

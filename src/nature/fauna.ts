@@ -1,5 +1,7 @@
 import * as T from 'three'
 import { v } from '../world/geometry.ts'
+import type { Attention } from './creatures/attention.ts'
+import type { Stride } from './creatures/stride.ts'
 import { Anatomy, animate, profile, temperament, type Tier, type Plan } from './creatures/rig.ts'
 import { lacustrine, pond } from './creatures/pond.ts'
 import { shore, tide } from './creatures/tide.ts'
@@ -106,8 +108,18 @@ export class Animal {
     next.users++
     this.mesh.geometry=this.plan.geo
   }
-  animate(t:number,walk=0,phase=0,jump=0,wind=0,turn=0){
-    animate(this.plan,this.joints,temperament(t,walk,phase,jump,wind,turn))
+  animate(t:number,walk=0,phase=0,jump=0,wind=0,turn=0,stride?:Stride,attention?:Attention){
+    const mood=temperament(t,walk,phase,jump,wind,turn)
+    mood.stride=stride
+    if(attention){
+      const {interest,look,rise}=attention
+      mood.notice=interest
+      mood.rise=interest*rise
+      mood.listen=Math.max(mood.listen,interest)
+      mood.glance+=(look-mood.glance)*interest
+      mood.focus+=(look-mood.focus)*interest
+    }
+    animate(this.plan,this.joints,mood)
   }
   dispose(){
     if(this.released)return

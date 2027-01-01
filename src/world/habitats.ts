@@ -119,31 +119,59 @@ export function wildlifeSites(e:Engine,h:Hole,fixtures:Fixture[],sea:number,gard
   return [...wild,...animals]
 }
 
+/** Mobile/flying visitors follow bounded paths in their original clearings.
+ * Distances are integrated first, so a foot can cancel every bit of travel
+ * between planting and lifting. Pauses differ even for members of one herd. */
 export function wander(p:Plant,t:number){
   const u=t*p.shape+p.tone*7
-  const flutter=p.id===225
-  const hop=[217,218,223,232,233].includes(p.id)
-  const rest=[219,230,234].includes(p.id)
-  const crab=p.id===224
-  const loop=u%27
-  const duration=hop?1.39:3.21
-  const start=3.4,end=16.2
-  const back=loop>=end
-  const progress=clamp((loop-(back?end:start))/duration,0,1)
-  const stride=hop?progress*2:progress*2.5
-  const beat=stride%1
-  const jump=hop?Math.sin(beat*Math.PI)**1.39:0
-  const steps=hop?(Math.floor(stride)+smooth(beat,0,1))*.5:smooth(progress,0,1)
-  const distance=rest?0:p.id===221?.175:hop?.707:p.id===222?.454:Math.min(.635,p.scale*.454)
-  const along=distance*((back?1-steps:steps)-.5)
-  const turn=rest||crab?0:smooth(loop,11.44,14.31)-smooth(loop,23.141,26.35)
-  const turning=rest||crab?0:Math.sin(Math.PI*turn)
-  const yaw=p.yaw+Math.PI*turn+.047*Math.sin(u*.39)
+  const flutter=p.id===225,hop=[217,218,223,232,233].includes(p.id)
+  const rest=[219,230,234].includes(p.id),crab=p.id===224,slow=p.id===221
+  const frog=p.id===223
+  const tiny=p.id===222||p.id===220||p.id===227||p.id===229
+  const seed=Math.sin(p.tone*7.13+p.yaw)
+  const cycle=(slow?37.1:tiny?20.3:hop?23.09:28.27)+1.62*seed
+  const loop=((u%cycle)+cycle)%cycle
+  const back=loop>=cycle*.5
+  const half=loop-(back?cycle*.5:0)
+  const time=half-2.61-.513*seed-(back?.839:0)
+  const count=hop?(frog?1:p.id>=232?3:2):slow?2:crab||tiny?4:p.id===215?3:2
+  const rate=slow?2.54:hop?(frog?.917:p.id>=232?.429:.683):tiny?.566:crab?.702:1.393
+  const duration=count*rate
+  const progress=clamp(time/duration,0,1)
+  const steps=progress*count,beat=steps%1
+  const run=clamp((beat-.139)/.702,0,1)
+  const arc=4*run*(1-run)
+  const jump=hop?arc:0
+  const crouch=hop&&steps>0&&steps<count?Math.sin(Math.PI*(beat<.139?beat/.139:
+    beat>.841?(1-beat)/.159:0))**2:0
+  const fraction=hop?(Math.floor(steps)+smooth(run,0,1))/count:smooth(progress,0,1)
+  const distance=rest?0:slow?.186:frog?.44:hop?.707:p.id===222?.454:Math.min(.635,p.scale*.454)
+  const along=distance*((back?1-fraction:fraction)-.5)
+  const edge=cycle*.5-.53
+  const turn=rest||crab||flutter?0:smooth(half,edge-(slow?4.1:tiny?1.87:2.81),edge)
+  const pivot=turn>0&&turn<1
+  const sign=back?-1:1
+  const spin=pivot?sign*Math.PI/3:0
+  const turning=Math.sin(Math.PI*turn)
+  const walk=rest||pivot?0:hop?jump:Math.sin(progress*Math.PI)
+  let yaw=p.yaw+(crab||rest?0:Math.PI*(back?1-turn:turn))
   const heading=p.yaw+(crab?Math.PI*.5:0)
-  const dx=flutter?.43*Math.cos(u*1.117):Math.cos(heading)*along
-  const dz=flutter?.32*Math.sin(u*1.28):-Math.sin(heading)*along
-  const height=flutter?.223*Math.cos(u*2.49)+.084*Math.sin(u*3.48):jump*p.scale*.243
+  let dx=Math.cos(heading)*along,dz=-Math.sin(heading)*along
+  let height=jump*p.scale*(frog?.554:p.id>=232?.299:.254)
+  if(flutter){
+    // Align the wings to the tangent of an ellipse instead of flying sideways.
+    const a=1.106*u+.381*Math.sin(.63*u),k=.31+.076*Math.sin(.381*u)
+    const x=.425*Math.cos(a),z=k*Math.sin(a)
+    const ca=Math.cos(p.yaw),sa=Math.sin(p.yaw)
+    dx=ca*x+sa*z
+    dz=-sa*x+ca*z
+    const speed=1.106+.24*Math.cos(.63*u)
+    const vx=-.425*Math.sin(a)*speed,vz=k*Math.cos(a)*speed+.029*Math.cos(.381*u)*Math.sin(a)
+    yaw=p.yaw+Math.atan2(-vz,vx)
+    height=.201*Math.cos(u*2.49)+.084*Math.sin(u*3.48)
+  }
   const y=p.y+height+p.slope!.x*dx+p.slope!.z*dz
-  const walk=rest?0:Math.sin(progress*Math.PI)
-  return {x:p.x+dx,y,z:p.z+dz,yaw:flutter?yaw+.86*Math.sin(u*1.56):yaw,walk,jump,turning,phase:stride*TAU,time:u}
+  const phase=pivot?turn*3*TAU:fraction*count*TAU
+  return {x:p.x+dx,y,z:p.z+dz,yaw,walk,jump,turning,phase,time:u,height,
+    stride:pivot?0:distance/count/p.scale*(crab?sign:1),spin,crouch,hop,crab}
 }

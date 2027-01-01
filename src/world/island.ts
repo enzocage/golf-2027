@@ -44,6 +44,7 @@ export class Island {
   sun:Sun
   golfer:Golfer
   goat:Caddie
+  private attention?:Flight
   private pasture?:Spot
   private lie={x:NaN,z:NaN}
   stick:ReturnType<typeof flagstick>
@@ -202,6 +203,7 @@ export class Island {
     const h=this.h, a=aim*rad
     const ground=this.e.land(h.n,x,z)
     const ball=v(x,ground.y,z)
+    this.attention=this.calm?undefined:flight
     this.shelter.copy(ball)
     const side=v(Math.cos(a),0,-Math.sin(a)),forward=v(Math.sin(a),0,Math.cos(a))
     const stance=this.golfer.stance(state.club)
@@ -276,7 +278,7 @@ export class Island {
     const wind=Math.min(1,this.sun.flow.length()/22)
     for(const mesh of this.patches)mesh.update(this.camera,t,wind,this.sun.travel.value,key)
     this.woods.update(this.camera,this.shelter)
-    this.animals.update(this.camera,t,this.shelter,this.golf.core.position,this.woods.quality)
+    this.animals.update(this.camera,t,this.shelter,this.golf.core.position,this.woods.quality,this.attention)
     renderer.render(this.scene,this.camera)
   }
   dispose() {

@@ -3,7 +3,8 @@ import { mix, shade } from '../../world/golf/sculpt.ts'
 import { fibre } from '../../world/caddie/coat.ts'
 import { Anatomy, interval, sides } from './rig.ts'
 import { eyes, black } from './expression.ts'
-import { link, stepAt } from './limbs.ts'
+import { link } from './limbs.ts'
+import { stepAt } from './stride.ts'
 
 export const tide=['shore-crab','swallowtail']
 const shell=0xf16437,red=0xb73329,sand=0xffce7d
@@ -30,8 +31,8 @@ function crabLeg(b:Anatomy,s:number,i:number) {
     }
   }
   b.actions.push((j,m)=>{
-    const a=stepAt(m.phase+(i%2===1?Math.PI:0),s>0?0:3)
-    const stride=m.walk*a.x*.201
+    const a=stepAt(m.phase,(i%2)+(s>0?0:2))
+    const stride=a.x*(m.stride?.side??(.201*m.walk))
     const lift=.055*m.walk*a.up
     const hand=root.clone().sub(v(0,.174,0))
     const body=j.get('body')!

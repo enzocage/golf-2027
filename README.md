@@ -240,6 +240,8 @@ Die großen Stufen am Grün von Bahn 10 folgen der in Blood berechneten Platzfor
 
 [27 Tiermodelle](src/nature/fauna.ts) von 208 bis 234. An der Kleinen Bucht hoppeln Kaninchen zwischen den Blumen. An der Zisterne watscheln Entenküken über die Wiese. Am Waldrand grast Damwild, an der Lagune halten Flamingos das Gleichgewicht. Die [Tiergruppen](src/world/habitats.ts) bewegen sich auf kleinen Flächen am Rand. Die Flugbahn des Balls bleibt frei von Tierkollisionen.
 
+Hufe, Pfoten und Schwimmfüße setzen bei jeder Drehung neu auf. Tiere mit Blick auf einen vorbeifliegenden Ball heben für einen Moment den Kopf. Im Replay folgen sie derselben Spur wie beim Schlag. Bei reduzierter Bewegung entfällt diese Reaktion.
+
 [Wollschaf, Lamm, Esel, Kuh und Damwild](https://marea-golf-2027.enzo-cage.chatgpt.site/#natur-208) haben einzeln bewegliche Ohren, Lider, Kiefer und Gelenke. Beim Grasen treibt die Höhe der Schnauze die Halsbewegung. Die Hufe behalten unabhängig davon Bodenkontakt.
 
 Der [Hirtenhund](https://marea-golf-2027.enzo-cage.chatgpt.site/#natur-215) zieht die Zunge ein, bevor er am Boden schnuppert. Der Kater blinzelt und lässt seine Schwanzspitze kreisen. Hase und Kaninchen spitzen die Ohren. Das [Eichhörnchen](https://marea-golf-2027.enzo-cage.chatgpt.site/#natur-219) dreht eine Eichel zwischen den Pfoten. Beim Igel stellen sich die hell und dunkel gebänderten Stacheln auf.

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import type { Stride } from './stride.ts'
 import { Sculpt, type Vec } from '../../world/golf/sculpt.ts'
 import { TAU, clamp, smooth, v } from '../../world/geometry.ts'
 
@@ -6,7 +7,7 @@ export type Tier=0|1|2
 export type Joint={key:string,parent?:string,at:Vec}
 export type Control=Map<string,T.Bone>
 export type Mood={t:number,walk:number,phase:number,jump:number,wind:number,breath:number,
-  focus:number,blink:number,glance:number,listen:number,turn:number}
+  focus:number,blink:number,glance:number,listen:number,turn:number,notice:number,rise:number,stride?:Stride}
 export type Action=(j:Control,m:Mood)=>void
 export type Plan={parts:Joint[],offsets:Vec[],actions:Action[],geo:T.BufferGeometry,span:number,center:Vec,size:Vec,users:number}
 export const sides=[-1,1] as const
@@ -80,7 +81,7 @@ export function temperament(t:number,walk:number,phase:number,jump:number,wind:n
   const glance=interval(time,17.2,2.41,5.97,.712)-interval(time,17.2,8.35,12.57,.79)
     +.18*Math.sin(t*.8+.17)*Math.sin(t*1.52)
   const listen=interval(t,16.9,4.11,6.51,.59)+interval(t,21.88,16.8,19,.49)
-  return {t,walk,phase,jump,wind,turn,blink,glance,listen,
+  return {t,walk,phase,jump,wind,turn,blink,glance,listen,notice:0,rise:0,
     focus:.76*glance+.19*Math.sin(1.7*t),breath:Math.sin(2.42*t+.24*Math.sin(t*.9))}
 }
 

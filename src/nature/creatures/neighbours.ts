@@ -272,7 +272,7 @@ function acorn(b:Anatomy,a:Fur) {
     }
   }
   b.actions.push((j,m)=>{
-    const chew=(1-m.walk)*interval(m.t,7.86,.63,4.14,.526)
+    const chew=(1-m.notice)*(1-m.walk)*interval(m.t,7.86,.63,4.14,.526)
     const tug=.014*chew*Math.sin(m.t*12.193)+.033*chew
     for(const key of ['nut','wrist1','wrist-1']){
       const q=j.get(key)!
@@ -305,15 +305,15 @@ export function companion(b:Anatomy){
     const {t,walk,jump,glance,listen,phase}=m
     const body=j.get('body')!,head=j.get('head')!,n=j.get('neck')!
     const alert=interval(t,10.67,4.96,7.79,.641)
-    const sniff=(1-walk)*(red?interval(t,7.86,.63,4.14,.526):interval(t,13.55,.97,4.199,.83))
+    const sniff=(1-m.notice)*(1-m.turn)*(1-walk)*(red?interval(t,7.86,.63,4.14,.526):interval(t,13.55,.97,4.199,.83))
     const bite=(.48+.52*Math.cos(t*(red?12.193:7.84)))*sniff
     const breath=Math.sin(t*(dog?4.7:hop?4.1:3.18))
-    body.position.y+=.004*breath+.009*walk*Math.sin(2*phase)-(hog?.004:hop?.016:.026)*sniff
+    body.position.y+=.004*breath+.009*walk*Math.sin(2*phase)-.022*(m.stride?.crouch??0)-(hog?.004:hop?.016:.026)*sniff
     body.rotation.z=.018*breath+.069*alert-(hog?.018:.112)*sniff+.183*jump*Math.cos(phase)
     body.rotation.y=.048*walk*Math.cos(phase)
     n.rotation.z=lerp(.071*breath+.091*alert,red?-.362:hog?-.091:dog?-.688:cat?-1.071:-.617,sniff)-.117*jump
     n.rotation.y=(red?.164:.227)*glance*(1-sniff)
-    head.rotation.z=.081*Math.sin(t*1.72)+.081*listen-.152*jump-(red?.141:hog?.041:dog?.113:.216)*sniff
+    head.rotation.z=.081*Math.sin(t*1.72)+.081*listen+.159*m.rise-.152*jump-(red?.141:hog?.041:dog?.113:.216)*sniff
     head.rotation.y=(dog?.526:cat?.459:.364)*glance*(1-.91*sniff)
     head.rotation.x=(dog?.246:.117)*Math.sin(t*1.74)*alert+.041*Math.sin(t*2.25)
     const chew=.039*bite+.019*Math.sin(t*2.28)

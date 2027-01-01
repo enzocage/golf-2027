@@ -5,6 +5,9 @@ import type { Plant } from './planting.ts'
 import type { Sun } from './sun.ts'
 import { contact } from './terrain'
 import { up, v } from './geometry.ts'
+import type { Flight } from './caddie/behaviour.ts'
+import { notice } from '../nature/creatures/attention.ts'
+import { travel } from '../nature/creatures/stride.ts'
 import { wander } from './habitats.ts'
 
 type Den={site:Plant,model:string,normal:T.Quaternion,actor?:Animal,shade?:ReturnType<typeof contact>}
@@ -26,7 +29,7 @@ export class Wildlife {
       normal:new T.Quaternion().setFromUnitVectors(up,v(-p.slope!.x,1,-p.slope!.z).normalize())
     }))
   }
-  update(camera:T.PerspectiveCamera,t:number,avoid:T.Vector3,ball:T.Vector3,quality:number){
+  update(camera:T.PerspectiveCamera,t:number,avoid:T.Vector3,ball:T.Vector3,quality:number,flight?:Flight){
     this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     const size=.49/Math.tan(camera.fov*Math.PI/360)
     for(const den of this.places){
@@ -56,18 +59,19 @@ export class Wildlife {
         }
       }
       const {actor,shade}=den
-      const {x,y,z,walk,time,yaw,jump,phase,turning}=wander(p,t)
+      const {x,y,z,walk,time,yaw,jump,phase,turning,stride,crab,spin,crouch,hop,height}=wander(p,t)
       actor.root.visible=true
       actor.root.position.set(x,y,z)
       actor.root.quaternion.copy(den.normal).multiply(rotation.setFromAxisAngle(up,yaw))
       actor.mesh.castShadow=pixel>.022
       const view=pixel*(.72+.28*quality)
       actor.detail(view>(actor.tier===2?.158:.206)?2:view>(actor.tier>=1?.047:.065)?1:0)
-      actor.animate(time,walk,phase,jump,Math.min(1,this.sun.wind.length()/17),turning)
+      actor.animate(time,walk,phase,jump,Math.min(1,this.sun.wind.length()/17),turning,
+        travel(actor.span,stride,crab,spin,crouch,hop),p.id===225?undefined:notice(actor.root.position,yaw,p.scale,flight))
       if(shade){
         shade.visible=pixel>.023
         if(shade.visible){
-          shade.position.set(x,y-jump*p.scale*.243+.017,z)
+          shade.position.set(x,y-height+.017,z)
           shade.material.uniforms.strength.value=.355-.21*jump
         }
       }

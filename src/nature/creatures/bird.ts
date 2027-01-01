@@ -63,14 +63,14 @@ function neck(b:Anatomy,a:Bird,{start,head,r,len}:Land) {
     const body=j.get('body')!
     const h=j.get('head')!
     const x=hen||young||duck
-    const snack=x?interval(t,10.47,1.33,4.54,.6)*(1-walk):0
+    const snack=x?(1-m.notice)*(1-m.turn)*interval(t,10.47,1.33,4.54,.6)*(1-walk):0
     const peck=.47+.53*Math.cos((hen?9.32:6.11)*t+.741)
     const probe=snack*(.813+.187*peck)
     const check=perch?interval(t,9.33,3.98,5.86,.351):0
-    const tuck=wader?interval(t,17.51,7.23,11.76,1.218)*(1-walk):0
+    const tuck=wader?(1-m.notice)*interval(t,17.51,7.23,11.76,1.218)*(1-walk):0
     const nod=.024*Math.cos(phase*2+.512)*walk+.009*breath
     const yaw=glance*(wader?.541:.697)*(1-probe)+tuck*1.41
-    const tilt=(.074*Math.sin(t*2.016)+.092*listen)*(1-probe)-.451*check
+    const tilt=(.074*Math.sin(t*2.016)+.092*listen+.211*m.rise)*(1-probe)-.451*check
     const pitch=lerp(tilt,duck?-.796:-.986,probe)-.684*tuck
     const home=v(0,a.y,0)
     const live=(p:Vec)=>p.clone().sub(home).applyQuaternion(body.quaternion).add(body.position)
