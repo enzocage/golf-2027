@@ -11,7 +11,7 @@ import { Golfer } from './player'
 import { ball } from './equipment'
 import { firstGuest } from '../game/collections'
 import { followThrough } from '../game/moment'
-import { lead, previewBack, strikeDelay } from '../game/swing-time'
+import { lead, previewBack, previewTimes } from '../game/swing-time'
 import { preferences } from '../game/options'
 
 // White daisies, sea thrift and dwarf lavender make a low frame.
@@ -42,14 +42,18 @@ function shore(sun:Sun){
   return b.mesh(sun.grass,false,true)
 }
 
+// The course reflects Z (positive Blood distances run towards the flag).
+// Keep the glove on the same hand in the wardrobe, including close-ups.
+const neutral=1.118
+const faceOn=Math.PI/2-neutral
 export const swingAngles=[
   {name:'Schräg',yaw:0},
-  {name:'Frontal',yaw:1.118-Math.PI/2},
-  {name:'Ziellinie',yaw:1.118-Math.PI},
-  {name:'Vom Grün',yaw:1.118},
+  {name:'Frontal',yaw:faceOn},
+  {name:'Ziellinie',yaw:Math.PI-neutral},
+  {name:'Vom Grün',yaw:-neutral},
   {name:'Gesicht',yaw:0},
-  {name:'Griff',yaw:1.118-1.42},
-  {name:'Ball',yaw:1.118-1.85},
+  {name:'Griff',yaw:1.42-neutral},
+  {name:'Ball',yaw:1.85-neutral},
 ]
 
 /** One shared WebGL context. This scene owns its lights, golfer and ground,
@@ -112,11 +116,12 @@ export class Fitting {
   get duration(){return lead+1.018}
   get phase(){
     const t=this.frame-lead
-    if(t< -1.169)return 'Ansprechen'
-    if(t< -strikeDelay(straight(this.club)))return 'Ausholen'
+    const {start,down,finish}=previewTimes(straight(this.club),this.model.tempo)
+    if(t<start)return 'Ansprechen'
+    if(t<down)return 'Ausholen'
     if(t<-.021)return 'Abschwung'
     if(t<.023)return 'Treffmoment'
-    return t<.441?'Durchschwung':'Finish'
+    return t<finish?'Durchschwung':'Finish'
   }
   practice(t:number){
     this.previous=t
@@ -179,7 +184,9 @@ export class Fitting {
     const classic=id<firstGuest
     const settle=calm||this.training?0:.133*(1-smooth(elapsed,0,.639))
     this.sun.tick(t)
-    actor.root.rotation.y=-1.118+this.yaw+settle
+    actor.root.rotation.y=neutral-Math.PI+this.yaw-settle
+    actor.root.scale.z=-actor.persona.size
+    const toStage=(p:T.Vector3)=>p.setZ(-p.z).applyQuaternion(actor.root.quaternion)
     const wave=this.training||this.closeUp||calm?0:hello
     const u=this.frame-lead,putt=this.club===PUTTER,tee=this.club<2
     const r=putt?.04:.059
@@ -195,17 +202,17 @@ export class Fitting {
       if(state.follow===1)state.through=swing.power
       actor.update(now,{...state,ball:point.clone().divideScalar(actor.persona.size),tee,radius:r})
     }else{
-      actor.update(t,{club:0,back:0,through:0,putt:false,rest:1,look:0,wave,tee:true})
+      actor.update(t,{club:0,back:0,through:0,putt:false,portrait:true,rest:1,look:0,wave,tee:true})
       if(classic)actor.head.rotation.y+=.248+(calm?0:.081*Math.sin(t*.63+id))
     }
     const {core,peg}=this.golf
     core.visible=this.shade.visible=this.training&&u<(putt?.48:.1)
     peg.visible=this.training&&tee
-    peg.position.copy(point).setY(0).applyQuaternion(actor.root.quaternion)
+    toStage(peg.position.copy(point).setY(0))
     if(core.visible){
       point.z+=Math.max(0,u)*(putt?3.46:32)
       if(!putt&&u>0)point.y+=u*(tee?6:11)-4.9*u*u
-      core.position.copy(point).applyQuaternion(actor.root.quaternion)
+      toStage(core.position.copy(point))
       core.scale.setScalar(r)
       this.shade.position.copy(core.position).setY(.006)
     }
@@ -226,7 +233,7 @@ export class Fitting {
       actor.stick.shaft.getWorldPosition(center)
       height=(classic?.78:.581)*size
     }else if(detail===6){
-      center.set(stance.side,r+(tee?.059:0),stance.forward).applyQuaternion(actor.root.quaternion)
+      toStage(center.set(stance.side,r+(tee?.059:0),stance.forward))
       center.y+=.043
       height=putt?.393:.485
     }

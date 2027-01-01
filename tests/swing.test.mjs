@@ -135,7 +135,7 @@ test('Joint reach, shaft clearance and recovery stay bounded throughout the whol
 test('Idle gestures are distinct, and celebrations and walks respect each person’s reach',()=>{
   const greetings=new Set()
   for(const p of people){
-    const pose=swingPose(p,1,{club:0,back:0,through:0,rest:1,putt:false,look:0,wave:1})
+    const pose=swingPose(p,1,{club:0,back:0,through:0,portrait:true,rest:1,putt:false,look:0,wave:1})
     checkLimbs(p,pose)
     greetings.add(pose.club.hello.target.toArray().map(x=>x.toFixed(2)).join(','))
     for(const action of ['walk','ace','cup','birdie','water','close','nudge']){

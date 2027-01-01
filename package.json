@@ -15,6 +15,7 @@
     "test:file": "node scripts/check-file.mjs",
     "icons": "node scripts/app-icons.mjs",
     "portraits": "node scripts/portraits.mjs",
+    "pairs": "node scripts/portraits.mjs --pairs",
     "thumbnails": "node scripts/thumbnails.mjs",
     "test:players": "node scripts/players-test.mjs",
     "test:fullscreen": "node scripts/fullscreen-test.mjs",

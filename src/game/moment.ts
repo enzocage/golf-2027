@@ -2,7 +2,7 @@ import type { Engine, Hole, Shot, Swing, Point } from '../engine.ts'
 import { Hit, Lie, PUTTER } from '../engine.ts'
 import { rad, clamp, smooth, v } from '../world/geometry.ts'
 import { distance } from '../ui/elements.ts'
-import { releaseAt, strikeDelay } from './swing-time.ts'
+import { finishTime, releaseAt, strikeDelay } from './swing-time.ts'
 import type { Motion } from '../world/player.ts'
 
 export type Mood='ace'|'birdie'|'cup'|'close'|'water'|'nudge'|'walk'|'watch'
@@ -122,7 +122,7 @@ export function followThrough(swing:Swing,time:number,back:number,moving:boolean
   const steps=moving&&!putt?smooth(time,.71,1.41):0
   const walk=steps*(1-smooth(time,2.38,2.975))
   const relax=smooth(time,putt?.66:.815,putt?1.27:1.55)
-  const duration=(putt?.294:.565)*tempo
+  const duration=finishTime(swing,tempo)
   const timeRatio=duration/strikeDelay(swing)
   const follow=clamp(time/duration,0,1)
   // Pendulum speed is continuous through contact even with a long finish.

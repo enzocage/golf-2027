@@ -1,4 +1,4 @@
-// Render the headshots with the same WebGL meshes as the live viewer.
+// Render either the playable roster or the README with the real meshes.
 import { createServer } from 'vite'
 import { chromium } from 'playwright'
 import { existsSync } from 'node:fs'
@@ -14,9 +14,13 @@ try {
   page.on('pageerror',e=>console.error(e))
   await page.route('**/__studio__',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><title>Studio</title>'}))
   await page.goto(server.resolvedUrls.local[0]+'__studio__')
-  const [webp,proof]=await page.evaluate(async ()=>(await import('/scripts/portraits.ts')).shoot())
-  await writeFile('public/players.webp',Buffer.from(webp.split(',')[1],'base64'))
-  if(process.env.PROOF)await writeFile(process.env.PROOF,Buffer.from(proof.split(',')[1],'base64'))
+  const pairs=process.argv.includes('--pairs')
+  const [webp,proof]=await page.evaluate(async pairs=>pairs?
+    [(await (await import('/scripts/island-pairs.ts')).shoot())]:
+    (await import('/scripts/portraits.ts')).shoot(),pairs)
+  const dest=pairs?'docs/screenshots/inselpaare.webp':'public/players.webp'
+  await writeFile(dest,Buffer.from(webp.split(',')[1],'base64'))
+  if(proof&&process.env.PROOF)await writeFile(process.env.PROOF,Buffer.from(proof.split(',')[1],'base64'))
 } finally {
   await browser.close()
   await server.close()

@@ -180,6 +180,7 @@ export class Island {
     const down=state.fall??0
     playerShade.scale.set(1+.74*down,1,.96-.11*down)
     if(down)playerShade.rotation.y+=yaw*down
+    return state
   }
 
   address(point:Point,aim:number,t:number,state:Motion) {
@@ -194,7 +195,7 @@ export class Island {
     const tee=this.golf.peg.visible=ground.lie===Lie.tee&&x===0&&z===0
     const radius=state.putt?.04:.059
     const center=ball.clone().addScaledVector(up,radius+(tee?.059:0))
-    this.pose(foot,a,t,{...state,tee,radius},center)
+    const addressed=this.pose(foot,a,t,{...state,tee,radius},center)
     if(!this.pasture||this.lie.x!==x||this.lie.z!==z){
       this.pasture=findPasture(this.e,h,point)
       this.lie={x,z}
@@ -205,6 +206,7 @@ export class Island {
       ball.clone().addScaledVector(up,1.48),44)
     this.placeBall(ball,0,state.putt)
     this.sun.focus(x+forward.x*12,ground.y,z+forward.z*12,40)
+    return addressed
   }
 
   placeGoat(p:Point,a:number,t:number,walk:number,down:number,graze=0,nudge=0) {

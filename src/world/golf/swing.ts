@@ -2,7 +2,7 @@ import * as T from 'three'
 import { clamp, lerp, smooth, v } from '../geometry.ts'
 import type { Motion } from '../player.ts'
 import { ankle, forearm, hinge, hipSpacing, kneeAt, ori, place, upperArm } from './anatomy.ts'
-import { greeting } from './gestures.ts'
+import { greeting, posture } from './gestures.ts'
 import type { Design } from './design.ts'
 import type { Vec } from './sculpt.ts'
 
@@ -61,8 +61,10 @@ function silhouette(p:Design,t:number,state:Motion,k:Stage){
   const time=t*p.stride+p.i*.83
   const life=Math.sin(time*1.877)
   const stride=walk*(state.stride??Math.sin(time*9.5))
-  const height=-.025*stride*stride+joy*.15-.082*curl-.458*sit-.24*sit*(state.perch?1:0)-.647*fall
-  const poise=[.048,-.037,-.047,.042,.034,-.018,.027,-.039,.044,.036][p.i]
+  const style=posture(p)
+  const casual=state.portrait?rest:0
+  const height=-.01*casual-.025*stride*stride+joy*.15-.082*curl-.458*sit-.24*sit*(state.perch?1:0)-.647*fall
+  const poise=style.weight
   const sway=rest*(.013*Math.sin(time*1.08)+poise)*(1-walk)
   const base=v(lerp(-.071+.048*finish,-.004,rest)+miss*.123,
     p.leg+height-lerp(.048+.021*strike-.025*Math.min(1,finish),.015,rest)+.003*life,
@@ -71,9 +73,9 @@ function silhouette(p:Design,t:number,state:Motion,k:Stage){
   const pitch=ready*(-.071-.084*strike-(state.putt?0:.114*loading)-.122*finish+roll)+lean*.24+rest*(.023*life-.727*poise-.055*wave)
   const bend=lerp(tilt,.05+.027*life-.264*nod*wave,rest)+.176*sad+.218*curl-1.42*fall+.051*miss
   const hips=ori(ready*(.036*loading-.071*finish)-.026*stride,
-    -(waist*ready+rest*.079*Math.sin(time*.7)+stride*.154),-.158*ready-.14*curl+.74*fall)
-  const trunk=ori(pitch*.64,-ready*(waist*.39+shoulders*.61)-.08*rest,-bend*.877)
-  const rib=ori(pitch,-shoulders*ready-rest*(.147+.069*life)-.11*stride,-bend)
+    -(waist*ready+rest*.079*Math.sin(time*.7)+stride*.154-casual*.39*style.turn),-.158*ready-.14*curl+.74*fall)
+  const trunk=ori(pitch*.64,-ready*(waist*.39+shoulders*.61)-.08*rest-.51*casual*(style.turn-.147),-bend*.877)
+  const rib=ori(pitch,-shoulders*ready-rest*(.147+.069*life)-casual*(style.turn-.147)-.11*stride,-bend)
   // The axis of the spine is independent of shoulder rotation. The lead
   // shoulder descends under the chin on the way back and rises through it.
   const spine=place(base,ori(pitch*.433,0,-bend),0,p.high-p.leg+.004*life,0)
@@ -87,7 +89,7 @@ function silhouette(p:Design,t:number,state:Motion,k:Stage){
     lerp(state.putt?-.819+.624*track:-.69+.768*track,.027+.028*life+nod*wave,rest)+.12*joy-.27*sad-.24*curl+.91*fall,
     'YXZ')
   const shouldersAt=(s:number)=>place(spine,rib,.008,0,p.shoulder*s)
-  return {time,life,stride,base,hips,trunk,rib,spine,middle,neck,gaze,shouldersAt}
+  return {time,life,stride,casual,style,base,hips,trunk,rib,spine,middle,neck,gaze,shouldersAt}
 }
 type Frame=ReturnType<typeof silhouette>
 
@@ -96,13 +98,14 @@ function lowerBody(p:Design,s:number,state:Motion,k:Stage,f:Frame){
   const {rest,finish,strike}=k
   const {stance}=setup(p,state.club)
   const step=s*f.stride
+  const {style,casual}=f
   const back=s<0
   const lift=back?smooth(finish+.22*strike,.088,.9)*(1-rest):0
   const hip=place(f.base,f.hips,0,0,hipSpacing(p)*s)
-  const yaw=s*(state.putt?.1:back?.13:.315)*(1-walk)+lift*1.33
+  const yaw=s*(state.putt?.1:back?.13:.315)*(1-walk)+lift*1.33+casual*(style.turn-.107)
   const foot=ori(0,-yaw,-lift*1.02-leap*.43+fall*.84+.35*step,'YXZ')
-  const origin=v(.015-.023*s+step*.21-leap*.072,
-    ankle+Math.max(0,step)*.101+leap*.222+fall*.045,s*lerp(stance,.156,rest)-walk*.039*s)
+  const origin=v(.015-.023*s+step*.21-leap*.072+casual*(style.step+.023)*s,
+    ankle+Math.max(0,step)*.101+leap*.222+fall*.045,s*(lerp(stance,.156,rest)+casual*(style.stance-.156)-walk*.039))
   if(back){
     // Pivot around the toe. The heel rises without sliding the shoe.
     const tip=v(.18,-ankle,0)
@@ -182,10 +185,13 @@ function clubPose(p:Design,state:Motion,k:Stage,f:Frame){
     q.premultiply(ori(-.647*wrap,.825*wrap,0,'YXZ'))
     q.multiply(ori(0,-1.03*smooth(u,0,.84)+1.28*smooth(finish,0,.87),0))
   }
-  const carry=ori(.143+.037*f.life+.303*leap,0,.346+walk*.33+.088*f.stride,'ZXY')
+  const {style,casual}=f
+  const forward=lerp(.346,style.tilt,casual)
+  const across=lerp(.143,style.roll,casual)
+  const carry=ori(across+.029*f.life+.303*leap,0,forward+walk*.33+.088*f.stride,'ZXY')
   const normal=carry.multiply(ori(Math.PI,0,0))
-  const idle=v(.231+.13*f.stride-.06*walk+.022*Math.sin(f.time*1.17),
-    Math.max(.761,p.high-p.arm+.05)+.019*f.life+.033*f.stride,-.339)
+  const idle=v(lerp(.231,style.x,casual)+.13*f.stride-.06*walk+.017*Math.sin(f.time*1.17),
+    Math.max(.761,p.high-p.arm+.05)+.019*f.life+.033*f.stride,lerp(-.339,style.z,casual))
   normal.premultiply(ori(0,0,-.54*fall))
   idle.y+=.17*leap-.064*(state.curl??0)
   idle.lerp(v(.335,.618,-.159),sit)
@@ -219,13 +225,19 @@ function clubPose(p:Design,state:Motion,k:Stage,f:Frame){
   const low=place(pivot,q,toe,length,0).y
   if(low<.061&&rest>0)pivot.y+=(.061-low)*smooth(rest,.13,.69)
   const sweet=place(pivot,q,toe,length,0)
-  const hello=rest>0?greeting(p,f,state.wave??0,leap,state.joy!==undefined):undefined
+  const hello=rest>0?greeting(p,f,state.wave??0,leap,state.joy!==undefined,casual):undefined
   const arm=(s:number,shoulder:Vec,wrist:Vec)=>{
     const {wave=0,lean=0,toss=0}=state
     const trail=s<0
     const free=place(f.spine,f.rib,.068-f.stride*.187,-p.arm*.891,p.shoulder+.109)
     free.x+=.033*f.life
     if(!trail&&hello){
+      if(style.free==='grip'&&casual>0){
+        // Rest the palm on the end cap even as the shaft sways.
+        const cap=place(pivot,q,0,-.157,0)
+        free.lerp(cap.sub(v(.018,.064,.002).applyQuaternion(hello.q)),casual)
+      }
+      if(style.free==='belt')free.lerp(place(f.base,f.hips,.083,.108,p.waist+.043),casual)
       free.lerp(hello.target,hello.lift)
       const curve=4*hello.lift*(1-hello.lift)
       free.x+=curve*.183
@@ -247,7 +259,11 @@ function clubPose(p:Design,state:Motion,k:Stage,f:Frame){
     pole.y-=.38*(hands+finish)
     pole.z+=s*.31
     pole.lerp(v(-.87,-.33,.71*s),smooth(rest,0,.62))
-    if(!trail)pole.lerp(v(.093,-.78,.74),wave)
+    if(!trail){
+      if(style.free==='grip')pole.lerp(v(-.28,-.48,.65),casual)
+      if(style.free==='belt')pole.lerp(v(-.29,-.269,1),casual)
+      pole.lerp(v(.093,-.78,.74),wave)
+    }
     const elbow=hinge(shoulder,wrist,pole,upperArm(p),forearm(p))
     return {s,shoulder,elbow,wrist}
   }

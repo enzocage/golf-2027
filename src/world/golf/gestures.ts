@@ -13,11 +13,35 @@ function palm(direction:Vec,inside:Vec){
   return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z))
 }
 
+// The outside foot can rest forward, with the weight over the opposite
+// hip. Head, ribcage and hips counter-rotate in a relaxed standing pose.
+const poses=[
+  // stance, step, weight shift, shoulders, wrist x/z, tilt, roll, free hand
+  [.144, .084, .048, .244,.205,-.321,.35,.093,'side'],
+  [.132,-.058,-.043,-.102,.337,-.091,.108,.053,'grip'],
+  [.187,-.072,-.054, .327,.167,-.402,.278,.047,'belt'],
+  [.193, .071, .051, .132,.189,-.333,.491,.112,'side'],
+  [.124, .106, .042, .272,.314,-.107,.197,.082,'grip'],
+  [.186,-.014,-.018, .078,.263,-.327,.267,.094,'side'],
+  [.129,-.054, .027, .353,.204,-.273,.379,.103,'side'],
+  [.172, .073,-.049, .213,.189,-.302,.35,.205,'belt'],
+  [.094, .128, .043, .279,.217,-.358,.106,.08,'belt'],
+  [.14, -.083, .041,-.045,.289,-.284,.333,.21,'side'],
+] as const
+
+export function posture(p:Design){
+  const [stance,step,weight,turn,x,z,tilt,roll,free]=poses[p.i]
+  return {stance,step,weight,turn,x,z,tilt,roll,free}
+}
+
 type Frame={time:number,life:number,spine:Vec,rib:T.Quaternion,neck:Vec,gaze:T.Quaternion}
 
-export function greeting(p:Design,f:Frame,amount:number,leap:number,celebrate=false){
+export function greeting(p:Design,f:Frame,amount:number,leap:number,celebrate=false,casual=0){
   const {time,life}=f
   const idle=palm(v(.174+.048*life,-1,.014),v(.125,0,-1))
+  const {free}=posture(p)
+  if(free==='belt')idle.slerp(palm(v(.224,-1,.22),v(-.867,-.053,-.46)),casual)
+  if(free==='grip')idle.slerp(palm(v(.084,-.5,-1),v(-.114,-1,.27)),casual)
   const beat=Math.sin(time*(p.mature?5.4:7.8))
   const arc=Math.cos(time*(p.mature?5.4:7.8))
   let target=v(.247,1.549+.036*arc,.464+.057*beat)

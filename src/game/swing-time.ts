@@ -13,9 +13,17 @@ export function releaseAt(swing:Swing,time:number){
   return {back:swing.power*(1-release),release:u,effort:swing.power}
 }
 
+export const finishTime=(swing:Swing,tempo=1)=>(swing.club===PUTTER?.294:.565)*tempo
+
+export function previewTimes(swing:Swing,tempo=1){
+  const down=-strikeDelay(swing)
+  const top=down-.066
+  const start=Math.max(-lead,top-(swing.club===PUTTER?.67:.948)*tempo)
+  return {start,top,down,finish:finishTime(swing,tempo)}
+}
+
 export function previewBack(swing:Swing,time:number,tempo=1){
   const now=releaseAt(swing,time)
-  const top=-strikeDelay(swing)-.066
-  const start=Math.max(-lead,top-(swing.club===PUTTER?.67:.948)*tempo)
+  const {start,top}=previewTimes(swing,tempo)
   return now.back*smooth(time,start,top)
 }

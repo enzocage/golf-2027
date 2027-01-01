@@ -14,7 +14,9 @@ const yaw=(dx:number,dz:number)=>Math.atan2(-dz,dx)
 export function finishSwing(s:Island,point:Point,shot:Shot,swing:Swing,t:number,time:number,back:number){
   const go=preferences.reactions&&!shot.relief&&!shot.contact&&shot.lie!==Lie.sand
   const {state,turn,distance}=followThrough(swing,time,back,go,s.tempo)
-  s.address(point,swing.aim,t,state)
+  // Keep the length fitted to the original lie and tee height while
+  // turning to walk. Recomputing it on flat ground jolts the wrists.
+  const addressed=s.address(point,swing.aim,t,state)
   if(turn<=0)return
   const angle=swing.aim*rad
   const at=s.golfer.root.position.clone()
@@ -25,7 +27,7 @@ export function finishSwing(s:Island,point:Point,shot:Shot,swing:Swing,t:number,
     if(land.inland<3.6||Math.abs(land.y-at.y)>.25||step.distanceTo(s.goat.root.position)<1.07)break
     at.set(step.x,land.y,step.z)
   }
-  s.pose(at,angle-turn,t,state)
+  s.pose(at,angle-turn,t,addressed)
 }
 
 function basis(angle:number){
