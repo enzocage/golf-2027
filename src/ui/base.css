@@ -37,6 +37,9 @@ dialog::backdrop{background:#1b305a68;backdrop-filter:blur(5px)}
 dialog h2{font-size:2rem}
 dialog header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
 dialog p{line-height:1.52}
+.credits{border-top:1px solid #2e3a5c1f;margin-top:12px;padding-top:16px}
+.credits summary{font-weight:680;cursor:pointer;color:var(--jade)}
+.credits pre{font:400 .86rem/1.5 DM,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;max-height:42dvh;overflow-y:auto;padding-right:6px}
 dialog .round{box-shadow:none;background:#2e3a5c0b}
 .grid-holes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .grid-holes button{background:#e8eddd;padding:12px 3px;border-radius:14px;flex-direction:column;gap:4px;font-size:.88rem}

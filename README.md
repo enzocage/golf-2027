@@ -38,7 +38,7 @@ Nach jedem Schlag speichert Marea den Spielstand im aktuellen Browser. **Weiters
 | Schläge des Gegenübers | T oder das kleine Porträt im Duell |
 | Hilfe und Pause | Menü oder Esc |
 
-Erlaubt der Browser automatisches Vollbild bereits beim Laden, öffnet Marea sofort bildschirmfüllend. Sonst beginnt das Vollbild bei **Abschlagen**, **Weiterspielen** oder dem ersten Spielzug im Direkteinstieg, sobald der Browser es zulässt. Mit **F**, dem Vollbildsymbol oder im Pausenmenü wechselst du jederzeit zurück. Nach dem Verlassen bleibt die Fensteransicht bis zum nächsten Laden erhalten. Unter **Einstellungen → Spiel → Vollbild beim Start** schaltest du die Automatik aus. Auf manchen Handys und in eingebetteten Ansichten gibt der Browser nur das aktuelle Fenster frei. Auf dem iPhone kannst du die Webversion in Safari über **Teilen → Zum Home-Bildschirm** als App öffnen. Die Bedienelemente lassen im Hoch- und Querformat Platz für Displayaussparungen und die Gestenleiste.
+Erlaubt der Browser automatisches Vollbild bereits beim Laden, öffnet Marea sofort bildschirmfüllend. Sonst beginnt das Vollbild bei **Abschlagen**, **Weiterspielen** oder dem ersten Spielzug im Direkteinstieg, sobald der Browser es zulässt. Mit **F**, dem Vollbildsymbol oder im Pausenmenü wechselst du jederzeit zurück. Nach dem Verlassen bleibt die Fensteransicht bis zum nächsten Laden erhalten. Unter **Einstellungen → Spiel → Vollbild beim Start** schaltest du die Automatik aus. Auf manchen Handys und in eingebetteten Ansichten gibt der Browser nur das aktuelle Fenster frei. Die Bedienelemente lassen im Hoch- und Querformat Platz für Displayaussparungen und die Gestenleiste.
 
 Probiere beim ersten Schlag die Drei-Klick-Steuerung aus. Die Zahl beim Schläger zeigt die vorgeschlagene Kraft an. Triff im zweiten und dritten Schritt jeweils die grüne Zone. Wasser kostet einen Strafschlag. Bei sechs Schlägen über Par endet das Loch automatisch.
 
@@ -82,6 +82,8 @@ Auf Bahn 1 liegt der Hafen im Morgenlicht. Auf Bahn 18 leuchten an der Promenade
 Die Hafenhäuser, der Kai und vier Stege liegen außerhalb des bespielbaren Rasens. Triffst du eines dieser Hindernisse, legt Marea den Ball kostenlos auf den letzten freien Rasen zurück. Für Wasser gilt weiterhin ein Strafschlag.
 
 ### Auf dem Handy
+
+Du kannst die Webversion in Safari über **Teilen → Zum Home-Bildschirm** oder in Chrome über **App installieren** hinzufügen, falls der Browser die Option anbietet. Das Sonnensymbol startet das Spiel in einem eigenen Fenster. Für den Start der Webversion wird eine Verbindung benötigt. Zum Spielen ohne Netz enthält die einzelne Datei `index.html` auch die komplette Musik.
 
 - Wische seitlich über die Bahn, um zu zielen. Kleine Bewegungen ändern die Richtung besonders fein.
 - Ziehe einen Finger nach unten und schwinge durch den Ausgangspunkt zurück. Lass vor dem Treffpunkt los, um den Schwung abzubrechen.
@@ -194,6 +196,10 @@ Im Naturatelier die Kategorie **Tiere** wählen. Einzelansicht und Vergleich zei
 ![Alle Tiermodelle im Atelier](docs/screenshots/tiere.png)
 
 ## Technik
+
+Die [Hinweise zu Bibliotheken, Schriften, Symbolen und Naturmodellen](docs/HINWEISE.txt) findest du auch im Spiel unter **Steuerung → Quellen und Lizenzen**.
+
+`npm run build` erzeugt die eigenständige `index.html` und die Webversion in `dist/online/`. Übernimm für eine Website den vollständigen Inhalt dieses Ordners einschließlich `music/`, Manifest und App-Symbolen. Mit `npm run icons` lassen sich die PNG-Symbole aus [icon.svg](public/icon.svg) neu erzeugen.
 
 Der Kern in [engine/flight.blood](engine/flight.blood) integriert Luftwiderstand, Magnus-Auftrieb, Seitendrall und Wind mit 60 festen Zeitschritten pro Sekunde. Alle 18 Bahnen liegen in [engine/course.blood](engine/course.blood). Zweimal Par 36, zusammen 6.100 Meter. [engine/play.blood](engine/play.blood) berechnet die komplette Spur eines Schlags einschließlich Wind, Boden, Hindernissen, Ausrollen, Wasserkontakt und Lochrand. Der typisierte [Browser-Adapter](src/engine.ts) liest diese Daten aus dem WebAssembly-Modul. Three.js zeichnet die Insel mit prozeduralen Modellen, animiertem Wasser und Schatten.
 

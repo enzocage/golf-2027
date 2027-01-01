@@ -35,6 +35,12 @@ try {
   assert.ok(rect && rect.width>0 && rect.height>0)
   const shot=await page.screenshot({path:process.env.SCREENSHOT||undefined})
   assert.ok(shot.byteLength>15000,'A detailed 3D frame is expected')
+  assert.equal(await page.locator('link[rel="manifest"],link[rel="apple-touch-icon"]').count(),0)
+  await page.locator('#help').evaluate(el=>el.click())
+  await page.locator('.credits summary').evaluate(el=>el.click())
+  assert.ok(await page.locator('.credits pre').isVisible())
+  const credits=await page.locator('.credits pre').textContent()
+  assert.equal(credits.trim(),readFileSync('docs/HINWEISE.txt','utf8').trim())
   assert.deepEqual(errors,[])
   console.log('Offline test passed • '+mode)
 } finally { await browser.close() }

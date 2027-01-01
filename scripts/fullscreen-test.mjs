@@ -1,5 +1,6 @@
 import { chromium } from 'playwright'
-import { existsSync,readFileSync } from 'node:fs'
+import { hosted } from './hosted-fixture.mjs'
+import { existsSync } from 'node:fs'
 import { strict as assert } from 'node:assert'
 
 const browser=await chromium.launch({
@@ -11,12 +12,7 @@ try{
   const errors=[]
   page.on('pageerror',err=>errors.push(String(err)))
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
-  const html=readFileSync('dist/online/index.html')
-  await page.route('http://localhost/**',route=>{
-    const url=new URL(route.request().url())
-    const file=url.pathname.startsWith('/music/')?readFileSync('dist/online'+url.pathname):null
-    return route.fulfill({body:file||html,contentType:file?'audio/mpeg':'text/html'})
-  })
+  await hosted(page)
   await page.addInitScript(()=>{
     let tick, time=1000
     performance.now=()=>time
@@ -38,6 +34,22 @@ try{
   await page.goto('http://localhost/?loch=3')
   await ready()
   await screen(false)
+  const manifest=await page.evaluate(async()=>{
+    const apple=document.querySelector('link[rel=apple-touch-icon]')
+    const meta=document.querySelector('link[rel=manifest]')
+    const data=await fetch(meta.href).then(response=>response.json())
+    const icons=[...data.icons.map(icon=>new URL(icon.src,meta.href).href),apple.href]
+    const dimensions=await Promise.all(icons.map(async url=>{
+      const img=new Image()
+      img.src=url
+      await img.decode()
+      return [img.width,img.height]
+    }))
+    return {start:new URL(data.start_url,meta.href).href,display:data.display,dimensions,
+      studio:new URL(data.shortcuts[0].url,meta.href).href}
+  })
+  assert.deepEqual(manifest,{start:'http://localhost/',display:'standalone',
+    dimensions:[[192,192],[512,512],[512,512],[180,180]],studio:'http://localhost/#natur'})
   await page.mouse.click(353,271)
   await screen(true)
   assert.equal(await page.evaluate(()=>document.fullscreenElement===document.documentElement),true)
@@ -51,6 +63,18 @@ try{
   await page.evaluate(()=>document.exitFullscreen())
   await page.waitForFunction(()=>document.querySelector('#fullscreen')?.getAttribute('aria-pressed')==='false',null,{polling:50})
   await screen(false)
+  // Three-click timing stays coherent when toggling in the power stage.
+  await press('#swing')
+  await screen(false)
+  assert.ok(await page.locator('#meter').isVisible())
+  await page.keyboard.press('f')
+  await screen(true)
+  await page.keyboard.press('f')
+  await screen(false)
+  assert.equal(await page.locator('#mark').evaluate(mark=>mark.getAnimations().length),1)
+  await page.keyboard.press('Escape')
+  assert.ok(!await page.locator('#meter').isVisible())
+  assert.equal(await page.locator('#ui[data-shot]').count(),0)
   await press('#menu')
   await press('#menu-screen')
   await screen(true)
@@ -152,6 +176,20 @@ try{
   await ready()
   await screen(false)
   await input.send('Browser.resetPermissions',{browserContextId})
+  // If the host's permissions policy denies gamepads or fullscreen, the
+  // same build continues running and gives guidance on request.
+  await page.addInitScript(()=>{
+    Object.defineProperty(navigator,'getGamepads',{value:()=>{throw new DOMException('Denied','SecurityError')}})
+    Object.defineProperty(navigator,'standalone',{value:true})
+    Object.defineProperty(document,'fullscreenEnabled',{value:false})
+  })
+  await page.reload()
+  await ready()
+  await press('#fullscreen')
+  await screen(false)
+  assert.match(await page.locator('#screen-info').textContent(),/als App/)
+  await press('#continue')
+  await page.waitForSelector('#swing',{state:'attached'})
   assert.deepEqual(errors,[])
-  console.log('Fullscreen • automatic start when pre-authorized, real browser entry, button, F, route dialog, resume, replay, title screen, native exit, menu, opt-out and refusal verified')
+  console.log('Fullscreen • app metadata and icons, automatic start when pre-authorized, real browser entry, button, F, route dialog, resume, replay, title screen, native exit, menu, opt-out and refusal verified')
 }finally{await browser.close()}

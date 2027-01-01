@@ -75,7 +75,7 @@ async function change(auto=false,preflight=false){
  * within a trusted play action. Never seize the screen again after Escape. */
 export function fullscreen(){
   const begin=(preflight=false)=>{
-    if(attempted||!preferences.fullscreen||isFull()||document.hidden||standalone()||
+    if(attempted||!preferences.fullscreen||isFull()||document.hidden||
        matchMedia('(display-mode: fullscreen)').matches)return
     void change(true,preflight)
   }

@@ -45,7 +45,15 @@ for(const {file,title} of songs) {
 const serialized = entries => JSON.stringify(entries).replaceAll('<','\\u003c')
 const edition = entries => html.replace('<script>window.mareaFiles=',()=>
   '<script>window.mareaMusic='+serialized(entries)+';window.mareaFiles=')
-await writeFile('dist/online/index.html',edition(songs))
+// Install metadata belongs to the hosted edition only. The portable page
+// must make no separate file requests, even for home-screen icons.
+const manifest=JSON.parse(await readFile('public/marea.webmanifest','utf8'))
+for(const file of ['marea.webmanifest','apple-touch-icon.png',...manifest.icons.map(icon=>icon.src)]){
+  await writeFile(join('dist/online',file),await readFile(join('public',file)))
+}
+const appLinks='<link rel="manifest" href="./marea.webmanifest" crossorigin="use-credentials">\n'+
+  '<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">'
+await writeFile('dist/online/index.html',edition(songs).replace('</head>',()=>appLinks+'\n</head>'))
 html=edition(playlist)
 await writeFile('dist/index.html',html)
 await writeFile('index.html',html)

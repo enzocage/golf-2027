@@ -1,4 +1,5 @@
 import { chromium } from 'playwright'
+import { hosted } from './hosted-fixture.mjs'
 import { existsSync,readFileSync } from 'node:fs'
 import { strict as assert } from 'node:assert'
 import { Engine } from '../src/engine.ts'
@@ -15,12 +16,7 @@ try{
   const errors=[]
   page.on('pageerror',err=>errors.push(String(err)))
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
-  const html=readFileSync('dist/online/index.html')
-  await page.route('http://localhost/**',route=>{
-    const url=new URL(route.request().url())
-    const file=url.pathname.startsWith('/music/')?readFileSync('dist/online'+url.pathname):null
-    return route.fulfill({body:file||html,contentType:file?'audio/mpeg':'text/html'})
-  })
+  await hosted(page)
   await page.addInitScript(quick=>{
     let tick, time=1000
     performance.now=()=>time

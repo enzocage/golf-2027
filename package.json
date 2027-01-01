@@ -12,6 +12,7 @@
     "preview": "vite preview",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "test:file": "node scripts/check-file.mjs",
+    "icons": "node scripts/app-icons.mjs",
     "portraits": "node scripts/portraits.mjs",
     "thumbnails": "node scripts/thumbnails.mjs",
     "test:players": "node scripts/players-test.mjs",

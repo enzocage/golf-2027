@@ -1,4 +1,5 @@
 import { Bird, Check, ChevronDown, Flag, Gamepad2, MoveVertical, Music, Navigation2, Volume2, X } from 'lucide'
+import notices from '../../docs/HINWEISE.txt?raw'
 import { el, icon } from './elements'
 import { preferences, keep, type Options } from '../game/options'
 
@@ -59,5 +60,7 @@ export function instructions(){
     item(Flag,'Oder drei Klicks','Drücke 3× Leertaste, A am Gamepad oder die gelbe Taste. Zuerst startest du, dann wählst du die Kraft. Triff beim dritten Klick die Mitte. Über 100 % halbiert sich das Zeitfenster.')+
     item(Gamepad2,'Gamepad','Links zielen, rechts schwingen. LB / RB wechseln den Schläger. Y öffnet den Möwenblick, B bricht ab, Start öffnet das Menü. Im Menü mit ↑ und ↓ wählen, mit ← und → ändern und mit A bestätigen.')+
     item(Gamepad2,'Replay mit Gamepad','X öffnet das Replay. LB / RB wechseln die Perspektive, der linke Stick dreht die Kamera, LT / RT zoomen. Mit A pausieren, mit ← und → spulen. ↑ und ↓ ändern das Tempo. Y setzt die Kamera zurück. B beendet das Replay.')+
-    item(Music,'Den Platz lesen','Gelbe Punkte zeigen die Vorschau. Auf dem Grün fließen helle Punkte bergab. Wasser kostet einen Extraschlag. Bei sechs über Par endet die Bahn.')
+    item(Music,'Den Platz lesen','Gelbe Punkte zeigen die Vorschau. Auf dem Grün fließen helle Punkte bergab. Wasser kostet einen Extraschlag. Bei sechs über Par endet die Bahn.')+
+    '<details class="credits"><summary>Quellen und Lizenzen</summary><pre tabindex="0">'+
+    notices.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')+'</pre></details>'
 }
