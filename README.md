@@ -2,9 +2,9 @@
 
 Spiele 18 Löcher vom Morgenlicht am Meer bis zur Heimkehr in den Hafen. Schlage den Ball über die Kleine Bucht und durch die Bögen eines verfallenen Aquädukts. Eine Ziege trägt deine Schläger. [Blood](https://github.com/anomalyco/blood) berechnet die Schläge im Browser über WebAssembly.
 
-**[Offline-Version laden](https://github.com/enzocage/marea-golf/raw/refs/heads/main/index.html)** · [Steuerung](#spielen) · [Vollbild](#vollbild) · [Auf dem Handy](#auf-dem-handy) · [Naturatelier](#naturmodelle) · [Entwicklung](#entwicklung)
+**[Offline-Version laden](https://github.com/enzocage/marea-golf/raw/refs/heads/main/index.html)** · [Steuerung](#spielen) · [Spielfiguren](#spielfiguren) · [Vollbild](#vollbild) · [Auf dem Handy](#auf-dem-handy) · [Naturatelier](#naturmodelle) · [Entwicklung](#entwicklung)
 
-![Startbildschirm mit Mar und ihrer Ziege über der Bucht](docs/screenshots/marea.png)
+![Startbildschirm mit Livia und ihrer Ziege über der Bucht](docs/screenshots/marea.png)
 
 ## Spielen
 
@@ -46,7 +46,7 @@ Probiere beim ersten Schlag die Drei-Klick-Steuerung aus. Die Zahl beim Schläge
 
 Nach dem Schlag bleibt die Kamera hinter dem Ball. Sie steigt langsam über die Bahn, hält die Fahne im Blick und folgt der Landung bis zum Ausrollen. Für weniger Bewegung gibt es im Menü unter **Einstellungen → Hilfen** die ruhige Kamera.
 
-![Mar jubelt an der Fahne der Kleinen Bucht](docs/screenshots/birdie.png)
+![Dario jubelt an der Fahne der Kleinen Bucht](docs/screenshots/birdie.png)
 
 Bei einem Birdie läuft die Figur zur Fahne, bei einem Ass lässt sie sich ins Gras fallen. Nach drei misslungenen Schlägen stupst die Ziege sie an. Drücke die Leertaste oder tippe auf die Bahn oder die Ergebnismeldung, um die Szene zu überspringen. Unter **Einstellungen → Hilfen → Reaktionen nach dem Schlag** kannst du sie abschalten.
 
@@ -75,11 +75,33 @@ Du kannst die Webversion in Safari über **Teilen → Zum Home-Bildschirm** oder
 - Doppeltippen öffnet den Möwenblick. Tippe auf die Bahn für einen Vorschlag und mit dem Vogelsymbol zurück zum Ball.
 - Tippe unten auf den Schläger für Schlägerwahl, Flugkurven und die Empfehlung. Unter **Einstellungen → Spiel → Touch-Ansicht** kannst du dauerhaft Tasten einblenden.
 
-## Neun Spielfiguren
+## Spielfiguren
 
-![Mar, Nura, Inés, Alma, Yuna, Tomeu, Nico, Sami und Elio in der Spielerauswahl](docs/screenshots/spieler.png)
+**[Die fünf Inselpaare im Film · 30 Sekunden, MP4](https://github.com/enzocage/marea-golf/raw/refs/heads/main/docs/inselpaare.mp4)** · Musik von der Insel mit *Mediterranean Solitude*
 
-Wähle die [Spielfigur](src/game/players.ts) über das Menü oder mit **G**. Ziehen dreht sie auf der Insel. Die Tasten **1 bis 9** wechseln die Person. **Probeschwung** zeigt die Bewegung. Mar, Nura, Inés, Alma und Yuna sowie Tomeu, Nico, Sami und Elio spielen mit identischen Schlagwerten. Ein Wechsel lässt die Position des Balls unverändert. Im Replay ist die Figur des aufgezeichneten Schlags zu sehen.
+![Die zehn neuen Golferinnen und Golfer in fünf Paaren](docs/screenshots/inselpaare.webp)
+
+Die Segelmacherin Livia begrüßt dich beim ersten Start. Ihre Farben stammen von den roten Segeln im Hafen. Auf dem Platz kannst du jede der **19 Figuren** spielen. Marea merkt sich deine letzte Wahl.
+
+| Inselpaar | Auf dem Platz | Details |
+| --- | --- | --- |
+| Riviera | Livia und Matteo | Korallenrotes Poloshirt, Faltenrock und heller Panamahut |
+| Levante | Naïma und Ivo | Windblau, Türkis, sonnengelbe Shorts und breite Streifen |
+| Olivenhain | Ada und Dario | Gebundenes Kopftuch, Brille, Rautenmuster und Schiebermütze |
+| Azulejo | Mei und Luís | Wickelrock, Schleife und kobaltblaue Kachelmuster |
+| Abendrot | Pilar und Nilo | Apricot, Brombeertöne und schmale goldene Streifen |
+
+![Livia in der Auswahl mit Porträts aller zehn neuen Figuren](docs/screenshots/spieler.png)
+
+Klicke beim Start auf das Porträt oder drücke im Spiel **G**. Ziehen dreht die Figur. Die Lupe holt ihr Gesicht näher heran. Unter **Inselpaare** wählen die Tasten **1 bis 5** die obere und **6 bis 0** die untere Reihe. Unter **Klassik** warten Mar, Nura, Inés, Alma, Yuna, Tomeu, Nico, Sami und Elio.
+
+### Probeschwung
+
+![Naïma holt mit dem Driver aus, die Zeitlupe ist aktiv](docs/screenshots/schwung.png)
+
+Wähle **Probeschwung** und vergleiche Driver, Eisen 7 und Putter aus sieben Perspektiven. Mit **Zeitlupe** läuft der Schwung bei 30 % Tempo. Ziehe am Zeitregler oder halte mit dem Fadenkreuz direkt am Ballkontakt an. Wenn du jetzt die Figur wechselst, bleiben Zeitpunkt, Kamera und Schläger erhalten.
+
+Beim Drive verlagert sich das Gewicht auf den vorderen Fuß. Die Hüfte führt die Drehung an, dann folgen Brustkorb, Arme und Schläger. Beim Putt bewegen sich vor allem die Schultern. Naïma holt rasch aus, Ada nimmt sich mehr Zeit. Kraft und Ballflug sind für alle gleich. Ein Wechsel während der Runde lässt den Ball liegen. Das Replay zeigt weiterhin die Person, die den Schlag gespielt hat.
 
 ## Gegen Tomeu, Inés oder Alma
 
@@ -121,7 +143,7 @@ Wähle die Stärke der Böen von 0 bis 45 %. Der Wert beim Zielen ist der Grundw
 
 ## Klang
 
-![Vier getrennte Regler und die laufende Musik am Abschlag](docs/screenshots/klang.png)
+![Vier getrennte Regler und Mediterranean Solitude am Abschlag](docs/screenshots/klang.png)
 
 Ein Klick oder Tastendruck aktiviert die Tonwiedergabe im Browser. Das Lautsprechersymbol öffnet vier getrennte Regler für Wind, Hintergrund (Meer, Möwen und Tiere), Musik und Spielgeräusche (Schläger, Ball und Treffer). **Stumm** schaltet alles zusammen aus und erhält die eingestellten Pegel. Die gleichen Regler findest du unter **Einstellungen → Klang**. Unter **Hilfen** lassen sich kurze Klanghinweise einblenden.
 
@@ -220,6 +242,8 @@ npm run dev
 Die [Hinweise zu Bibliotheken, Schriften, Symbolen und Naturmodellen](docs/HINWEISE.txt) findest du auch im Spiel unter **Steuerung → Quellen und Lizenzen**.
 
 `npm run build` erzeugt die eigenständige `index.html` und die Webversion in `dist/online/`. Übernimm für eine Website den vollständigen Inhalt dieses Ordners einschließlich `music/`, `audio/`, `nature/`, Manifest und App-Symbolen. Mit `npm run icons` lassen sich die PNG-Symbole aus [icon.svg](public/icon.svg) neu erzeugen.
+
+Die [zehn neuen Figuren](src/game/collections.ts) entstehen aus [modellierten Gesichtern, Kleidung und einem gemeinsamen Skelett](src/world/golf). `npm run portraits` rendert die Porträts für die Auswahl. `npm run pairs` erzeugt das Bild der fünf Paare für diese Seite. Mit `npm run test:players` prüfst du die Auswahl und den Probeschwung im Browser.
 
 Der Kern in [engine/flight.blood](engine/flight.blood) integriert Luftwiderstand, Magnus-Auftrieb, Seitendrall und Wind mit 60 festen Zeitschritten pro Sekunde. Alle 18 Bahnen liegen in [engine/course.blood](engine/course.blood). Zweimal Par 36, zusammen 6.100 Meter. [engine/play.blood](engine/play.blood) berechnet die komplette Spur eines Schlags einschließlich Wind, Boden, Hindernissen, Ausrollen, Wasserkontakt und Lochrand. Der typisierte [Browser-Adapter](src/engine.ts) liest diese Daten aus dem WebAssembly-Modul. Three.js zeichnet die Insel mit prozeduralen Modellen, animiertem Wasser und Schatten.
 
