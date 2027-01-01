@@ -28,6 +28,7 @@
     "test:reactions": "node scripts/reactions-test.mjs",
     "test:play": "node scripts/play-test.mjs",
     "test:studio": "node scripts/studio-test.mjs",
+    "test:field": "node scripts/field-test.mjs",
     "test:landmarks": "node scripts/landmarks-test.mjs",
     "test:audio": "node scripts/audio-test.mjs"
   },

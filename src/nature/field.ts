@@ -1,6 +1,6 @@
 import type { WebGLRenderer } from 'three'
 import { clamp, v } from '../world/geometry.ts'
-import { Island } from '../world/island.ts'
+import { Landscape } from '../world/island.ts'
 import { wander } from '../world/habitats.ts'
 import type { Engine } from '../engine.ts'
 import type { Plant } from '../world/planting.ts'
@@ -8,7 +8,7 @@ import type { Specimen } from './models.ts'
 import { viewpoint } from './residents.ts'
 
 export class FieldVisit {
-  island:Island
+  island:Landscape
   subject:Plant
   id:number
   angle=0
@@ -21,18 +21,17 @@ export class FieldVisit {
   private aspect=1
   private height=1
   private modelHeight:number
+  private lastAngle=NaN
+  private lastTilt=NaN
+  private lastZoom=NaN
   constructor(engine:Engine,catalog:Specimen[],id:number){
     this.id=id
     this.modelHeight=catalog[id-1].size.y
     const [hole,member,,,time]=viewpoint(id)
     this.time=time
-    const s=this.island=new Island(engine,hole,catalog,0,{id,member})
-    this.subject=s.animals.places.filter(d=>d.site.id===id)[member].site
-    s.animals.subject=this.subject
+    const s=this.island=new Landscape(engine,hole,catalog,{id,member})
+    this.subject=s.animals.subject!
     s.woods.subject={point:v(),span:this.subject.scale}
-    for(const o of [s.golfer.root,s.goat.root,s.golf.core,s.golf.peg,s.goatShade,s.ballShade,s.playerShade])o.visible=false
-    s.shelter.set(0,-100,0)
-    s.golf.core.position.copy(s.shelter)
     s.sun.key.shadow.mapSize.set(1024,1024)
     s.sun.key.shadow.normalBias=.006
     s.sun.key.shadow.bias=-.000043
@@ -47,6 +46,7 @@ export class FieldVisit {
     this.turn=false
   }
   resize(w:number,h:number){
+    this.lastAngle=NaN
     this.aspect=w/Math.max(1,h)
     this.height=h
     const camera=this.island.camera
@@ -86,6 +86,12 @@ export class FieldVisit {
     this.last=now
     if(!this.paused)this.time+=dt
     if(this.turn)this.angle+=dt*.32
+    // A still frame stays in the compositor until the visitor moves the
+    // camera. Continue advancing the wall-clock reference while paused.
+    if(this.paused&&this.angle===this.lastAngle&&this.tilt===this.lastTilt&&this.zoom===this.lastZoom)return
+    this.lastAngle=this.angle
+    this.lastTilt=this.tilt
+    this.lastZoom=this.zoom
     this.pose()
     this.island.draw(renderer,this.time)
   }

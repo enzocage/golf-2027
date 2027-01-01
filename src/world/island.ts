@@ -34,7 +34,9 @@ export function rendererFor(canvas:HTMLCanvasElement) {
   return renderer
 }
 
-export class Island {
+/** The terrain, local residents and sunlight are shared by both modes.
+ * An observation has no player, caddie or ball to allocate or update. */
+export class Landscape {
   scene=new T.Scene()
   world=new T.Group()
   camera=new T.PerspectiveCamera(44,1,.04,2250)
@@ -42,20 +44,10 @@ export class Island {
   h:Hole
   landmark?:Location
   sun:Sun
-  golfer:Golfer
-  goat:Caddie
-  private attention?:Flight
-  private pasture?:Spot
-  private lie={x:NaN,z:NaN}
   stick:ReturnType<typeof flagstick>
   hole=cup()
-  golf:ReturnType<typeof ball>
-  ballShade=contact(.143,.108,.83)
-  goatShade=contact(.87,.49,.42)
-  playerShade=contact(.45,.63,.36)
   private patches:Patches[]=[]
   updates:Animate[]=[]
-  seaBird:Gull
   air:ReturnType<typeof airborne>
   calm=false
   weatherTime=0
@@ -65,9 +57,11 @@ export class Island {
 
   woods:Woodland
   animals:Wildlife
-  shelter=v()
+  shelter=v(0,-100,0)
+  protected ballPosition=this.shelter
+  protected attention?:Flight
 
-  constructor(engine:Engine,n:number,catalog:Specimen[],player=0,visitor?:{id:number,member:number}) {
+  constructor(engine:Engine,n:number,catalog:Specimen[],visitor?:{id:number,member:number}) {
     this.e=engine
     const h=this.h=engine.hole(n)
     const sun=this.sun=new Sun(this.scene,h)
@@ -82,6 +76,7 @@ export class Island {
     const objects=engine.objects(n)
     const sites=planting(engine,h,objects)
     const subject=visitor?sites.filter(p=>p.type==='animal'&&p.id===visitor.id)[visitor.member]:undefined
+    if(visitor&&!subject)throw new Error('Unbekannter Tierstandort')
     const margin=garden(engine,h,sun,reefs,subject)
     for(const p of sites)if(p.type==='shore'){
       const {x,z,yaw,scale:s}=p
@@ -105,11 +100,9 @@ export class Island {
     this.patches.push(Patches.grid(terraces))
     this.woods=new Woodland(sun,catalog,sites)
     this.animals=new Wildlife(sun,catalog,sites)
+    this.animals.subject=subject
     this.world.add(this.woods.root,this.animals.root)
     this.updates.push(...landmarks(this.world,engine,h,sun,objects,this.camera))
-    this.golfer=new Golfer(sun,player)
-    this.goat=new Caddie(sun)
-    this.golf=ball(sun)
     this.stick=flagstick(sun)
     this.stick.root.position.set(0,h.pin,h.length)
     this.hole.position.set(0,h.pin+.012,h.length)
@@ -117,12 +110,7 @@ export class Island {
     this.hole.quaternion.setFromUnitVectors(v(0,0,1),v(-slope.x,1,-slope.z).normalize())
     const marks=teeMarkers(sun)
     marks.position.y=h.tee
-    this.golf.peg.position.y=h.tee
-    this.world.add(this.golfer.root,this.goat.root,this.golf.core,this.golf.peg,
-      this.stick.root,this.hole,marks,this.ballShade,this.playerShade,this.goatShade)
-    this.seaBird=new Gull(sun,true)
-    this.world.add(this.seaBird)
-    this.seaBird.visible=false
+    this.world.add(this.stick.root,this.hole,marks)
     for (let i=0;i<5;i++){
       const bird=new Gull(sun)
       this.world.add(bird)
@@ -136,19 +124,6 @@ export class Island {
         bird.fly(t+i*1.615)
       })
     }
-    this.address(origin,0,0,address)
-  }
-
-  dress(id:number){
-    if(id===this.golfer.id)return
-    const previous=this.golfer
-    this.golfer=new Golfer(this.sun,id)
-    this.golfer.root.position.copy(previous.root.position)
-    this.golfer.root.quaternion.copy(previous.root.quaternion)
-    this.golfer.root.visible=previous.root.visible
-    previous.dispose()
-    this.world.add(this.golfer.root)
-    this.sun.key.shadow.needsUpdate=true
   }
 
   setWind({wx,wz,gust,phase}:Wind){
@@ -161,8 +136,6 @@ export class Island {
     const w=this.e.air(this.h,t)
     this.sun.wind.set(w.x,w.z)
   }
-
-  get tempo(){return this.golfer.tempo}
 
   resize(w:number,h:number) {
     this.camera.aspect=w/h
@@ -179,6 +152,79 @@ export class Island {
     this.stick.root.scale.setScalar(clamp(away*.021,1,6))
     this.stick.root.visible=away>8.3
   }
+
+  draw(renderer:T.WebGLRenderer,t:number) {
+    this.sun.tick(t)
+    const height=this.camera.position.y-this.e.land(this.h.n,this.camera.position.x,-this.camera.position.z).y
+    this.air.visible=!this.calm&&height<10.5&&this.sun.wind.lengthSq()>.01
+    this.air.material.uniforms.activity.value=clamp(1.34-height*.126,0,1)
+    const key=this.sun.key
+    key.shadow.autoUpdate=false
+    if(key.shadow.needsUpdate||t<this.lastShadow||this.shadowSpan!==key.shadow.camera.right||
+        this.shadowFocus.distanceToSquared(key.target.position)>.025||
+        t-this.lastShadow>(this.woods.quality<.5?.14:this.woods.quality<.8?.073:.031)){
+      key.shadow.needsUpdate=true
+      this.lastShadow=t
+      this.shadowFocus.copy(key.target.position)
+      this.shadowSpan=key.shadow.camera.right
+      key.updateMatrixWorld()
+      key.target.updateMatrixWorld()
+      key.shadow.updateMatrices(key)
+    }
+    this.stick.update(t)
+    for (const update of this.updates) update(t)
+    const wind=Math.min(1,this.sun.flow.length()/22)
+    for(const mesh of this.patches)mesh.update(this.camera,t,wind,this.sun.travel.value,key)
+    this.woods.update(this.camera,this.shelter)
+    this.animals.update(this.camera,t,this.shelter,this.ballPosition,this.woods.quality,this.attention)
+    renderer.render(this.scene,this.camera)
+  }
+  dispose() {
+    this.animals.dispose()
+    destroy(this.scene)
+  }
+}
+
+export class Island extends Landscape {
+  golfer:Golfer
+  goat:Caddie
+  private pasture?:Spot
+  private lie={x:NaN,z:NaN}
+  golf:ReturnType<typeof ball>
+  ballShade=contact(.143,.108,.83)
+  goatShade=contact(.87,.49,.42)
+  playerShade=contact(.45,.63,.36)
+  seaBird:Gull
+
+  constructor(engine:Engine,n:number,catalog:Specimen[],player=0){
+    super(engine,n,catalog)
+    const {sun}=this
+    this.golfer=new Golfer(sun,player)
+    this.goat=new Caddie(sun)
+    this.golf=ball(sun)
+    this.golf.peg.position.y=this.h.tee
+    this.ballPosition=this.golf.core.position
+    this.world.add(this.golfer.root,this.goat.root,this.golf.core,this.golf.peg,
+      this.ballShade,this.playerShade,this.goatShade)
+    this.seaBird=new Gull(sun,true)
+    this.world.add(this.seaBird)
+    this.seaBird.visible=false
+    this.address(origin,0,0,address)
+  }
+
+  dress(id:number){
+    if(id===this.golfer.id)return
+    const previous=this.golfer
+    this.golfer=new Golfer(this.sun,id)
+    this.golfer.root.position.copy(previous.root.position)
+    this.golfer.root.quaternion.copy(previous.root.quaternion)
+    this.golfer.root.visible=previous.root.visible
+    previous.dispose()
+    this.world.add(this.golfer.root)
+    this.sun.key.shadow.needsUpdate=true
+  }
+
+  get tempo(){return this.golfer.tempo}
 
   pose(p:Point,yaw:number,t:number,state:Motion,ball?:T.Vector3) {
     const {x,z}=p,{golfer,playerShade}=this
@@ -254,36 +300,5 @@ export class Island {
     this.ballShade.scale.setScalar(putting?.77:1+Math.min(3,height*.27))
     this.ballShade.material.uniforms.strength.value=clamp(.89-height*.109,.12,.89)
     this.ballShade.visible=g.lie!==Lie.water
-  }
-
-  draw(renderer:T.WebGLRenderer,t:number) {
-    this.sun.tick(t)
-    const height=this.camera.position.y-this.e.land(this.h.n,this.camera.position.x,-this.camera.position.z).y
-    this.air.visible=!this.calm&&height<10.5&&this.sun.wind.lengthSq()>.01
-    this.air.material.uniforms.activity.value=clamp(1.34-height*.126,0,1)
-    const key=this.sun.key
-    key.shadow.autoUpdate=false
-    if(key.shadow.needsUpdate||t<this.lastShadow||this.shadowSpan!==key.shadow.camera.right||
-        this.shadowFocus.distanceToSquared(key.target.position)>.025||
-        t-this.lastShadow>(this.woods.quality<.5?.14:this.woods.quality<.8?.073:.031)){
-      key.shadow.needsUpdate=true
-      this.lastShadow=t
-      this.shadowFocus.copy(key.target.position)
-      this.shadowSpan=key.shadow.camera.right
-      key.updateMatrixWorld()
-      key.target.updateMatrixWorld()
-      key.shadow.updateMatrices(key)
-    }
-    this.stick.update(t)
-    for (const update of this.updates) update(t)
-    const wind=Math.min(1,this.sun.flow.length()/22)
-    for(const mesh of this.patches)mesh.update(this.camera,t,wind,this.sun.travel.value,key)
-    this.woods.update(this.camera,this.shelter)
-    this.animals.update(this.camera,t,this.shelter,this.golf.core.position,this.woods.quality,this.attention)
-    renderer.render(this.scene,this.camera)
-  }
-  dispose() {
-    this.animals.dispose()
-    destroy(this.scene)
   }
 }

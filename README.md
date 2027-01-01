@@ -310,6 +310,7 @@ npm run test:fullscreen
 npm run test:controls
 npm run test:touch
 npm run test:studio
+npm run test:field
 npm run test:audio
 npm run test:landmarks
 ```
