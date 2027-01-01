@@ -92,12 +92,14 @@ function footOf(s:Specimen){
 }
 
 type Instance={
-  obj:T.Matrix4, pigment:T.Color, scale:number, center:T.Vector3, fine:boolean, slot:number
+  obj:T.Matrix4, pigment:T.Color, scale:number, center:T.Vector3, fine:boolean, slot:number,
+  bounds:T.Sphere, shadow:number
 }
 
 export class Woodland {
   root=new T.Group()
-  sets:{ layers:T.InstancedMesh[], instances:Instance[] }[]=[]
+  sets:{layers:T.InstancedMesh[],depth:T.InstancedMesh[],instances:Instance[]}[]=[]
+  private key:T.DirectionalLight
   private direction=v()
   private point=v(0,-100,0)
   private fov=0
@@ -109,6 +111,10 @@ export class Woodland {
   quality=1
 
   constructor(sun:Sun,catalog:Specimen[],plants:Plant[]){
+    this.key=sun.key
+    // Only the light sees layer 1. Off-screen trees can still cast a shadow
+    // across a visible green without drawing every leaf in the colour pass.
+    this.key.shadow.camera.layers.enable(1)
     const groups=new Map<number,Plant[]>()
     for(const p of plants){
       if(p.type==='animal')continue
@@ -124,12 +130,23 @@ export class Woodland {
         mesh.setColorAt(0,new T.Color())
         mesh.instanceColor!.setUsage(T.DynamicDrawUsage)
         mesh.receiveShadow=index<2
-        mesh.castShadow=index<2
+        mesh.castShadow=false
         mesh.frustumCulled=false
         mesh.name='Flora '+s.id+' · '+index
         this.root.add(mesh)
         return mesh
       })
+      const depth=levels.slice(0,2).map((geo,i)=>{
+        const shadow=new T.InstancedMesh(geo,material,list.length)
+        shadow.name='Schatten '+s.id+' · '+i
+        shadow.instanceMatrix.setUsage(T.DynamicDrawUsage)
+        shadow.frustumCulled=false
+        shadow.castShadow=true
+        shadow.layers.set(1)
+        this.root.add(shadow)
+        return shadow
+      })
+      for(const level of levels)if(!level.boundingSphere)level.computeBoundingSphere()
       const collar=s.group==='urbaum'?footOf(s):v()
       const instances=list.map(p=>{
         const physical=p.type==='fixture'
@@ -147,10 +164,13 @@ export class Woodland {
           obj.setPosition(base)
         }
         const pigment=new T.Color(p.tone,p.tone*.94+.06,p.tone*.91+.08)
+        const bounds=levels[0].boundingSphere!.clone().applyMatrix4(obj)
+        bounds.center.z*=-1
+        bounds.radius+=.42+p.scale*.24
         return {obj,pigment,scale:p.scale,center:base.clone().addScaledVector(up,.5*s.size.y*scale.y),
-          fine:p.type==='bed'||p.type==='ruin'||physical,slot:-2}
+          fine:p.type==='bed'||p.type==='ruin'||physical,slot:-2,bounds,shadow:-2}
       })
-      this.sets.push({layers,instances})
+      this.sets.push({layers,depth,instances})
     }
   }
 
@@ -173,8 +193,9 @@ export class Woodland {
     const quality=this.quality
     const projection=.4/Math.tan(camera.fov*Math.PI/360)
     const ball=this.sphere
-    for(const {layers,instances} of this.sets) {
-      let dirty=force
+    const light=this.key.shadow.getFrustum()
+    for(const {layers,depth,instances} of this.sets) {
+      let dirty=force,depthDirty=force
       for(const p of instances){
         const {center,scale:s}=p
         ball.center.set(center.x,center.y,-center.z)
@@ -189,7 +210,21 @@ export class Woodland {
           if(dist<s*.52+.48 || (avoid && Math.abs(avoid.y-center.y)<s+.45 &&
              (center.x-avoid.x)**2+(center.z-avoid.z)**2<(s*.38+.58)**2))slot=-1
         }
+        const shadow=slot>=0&&slot<2&&light.intersectsSphere(p.bounds)?slot:-1
+        if(slot>=0&&!this.frustum.intersectsSphere(p.bounds))slot=-1
         if(p.slot!==slot){p.slot=slot;dirty=true}
+        if(p.shadow!==shadow){p.shadow=shadow;depthDirty=true}
+      }
+      if(depthDirty){
+        for(const layer of depth)layer.count=0
+        for(const p of instances)if(p.shadow>=0){
+          const layer=depth[p.shadow]
+          layer.setMatrixAt(layer.count++,p.obj)
+        }
+        for(const layer of depth){
+          layer.visible=layer.count>0
+          if(layer.visible)layer.instanceMatrix.needsUpdate=true
+        }
       }
       if(!dirty)continue
       for(const layer of layers)layer.count=0

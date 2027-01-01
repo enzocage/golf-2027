@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { Engine, Lie, type Hole, type Point, type Wind } from '../engine'
 import { Sun } from './sun'
+import { Patches } from './patches'
 import { sea } from './sea'
 import { airborne } from './breeze'
 import { fairway, anchor, contact } from './terrain'
@@ -45,12 +46,14 @@ export class Island {
   ballShade=contact(.143,.108,.83)
   goatShade=contact(.87,.49,.42)
   playerShade=contact(.45,.63,.36)
+  private patches:Patches[]=[]
   updates:Animate[]=[]
   seaBird:T.Group
   air:ReturnType<typeof airborne>
   calm=false
   weatherTime=0
   private lastShadow=-1
+  private shadowSpan=0
   private shadowFocus=v(0,-100,0)
 
   woods:Woodland
@@ -67,12 +70,19 @@ export class Island {
     const cloudbank=clouds(sun)
     this.air=airborne(sun)
     this.world.add(this.air)
-    this.world.add(fairway(engine,h,sun),sea(engine,h,sun),coastline(n,h.length,sun),cloudbank)
+    const terrain=fairway(engine,h,sun)
+    this.patches.push(Patches.grid(terrain))
+    this.world.add(terrain,sea(engine,h,sun,this.patches),coastline(n,h.length,sun),cloudbank)
     cloudbank.position.set(0,0,h.length*.46)
     const objects=engine.objects(n)
-    garden(this.world,engine,h,sun)
+    for(const mesh of garden(engine,h,sun)){
+      this.world.add(mesh)
+      this.patches.push(Patches.grid(mesh,11,0,1.08))
+    }
     const sites=planting(engine,h,objects)
-    this.world.add(foundations(engine,h,sites).mesh(sun.solid))
+    const terraces=foundations(engine,h,sites).mesh(sun.solid)
+    this.world.add(terraces)
+    this.patches.push(Patches.grid(terraces))
     this.woods=new Woodland(sun,catalog,sites)
     this.animals=new Wildlife(sun,catalog,sites)
     this.world.add(this.woods.root,this.animals.root)
@@ -214,14 +224,21 @@ export class Island {
     this.air.material.uniforms.activity.value=clamp(1.34-height*.126,0,1)
     const key=this.sun.key
     key.shadow.autoUpdate=false
-    if(key.shadow.needsUpdate||this.shadowFocus.distanceToSquared(key.target.position)>.025||
+    if(key.shadow.needsUpdate||t<this.lastShadow||this.shadowSpan!==key.shadow.camera.right||
+        this.shadowFocus.distanceToSquared(key.target.position)>.025||
         t-this.lastShadow>(this.woods.quality<.5?.14:this.woods.quality<.8?.073:.031)){
       key.shadow.needsUpdate=true
       this.lastShadow=t
       this.shadowFocus.copy(key.target.position)
+      this.shadowSpan=key.shadow.camera.right
+      key.updateMatrixWorld()
+      key.target.updateMatrixWorld()
+      key.shadow.updateMatrices(key)
     }
     this.stick.update(t)
     for (const update of this.updates) update(t)
+    const wind=Math.min(1,this.sun.flow.length()/22)
+    for(const mesh of this.patches)mesh.update(this.camera,t,wind,this.sun.travel.value,key)
     this.woods.update(this.camera,this.shelter)
     this.animals.update(this.camera,t,this.shelter,this.golf.core.position,this.woods.quality)
     renderer.render(this.scene,this.camera)

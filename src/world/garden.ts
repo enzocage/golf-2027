@@ -43,7 +43,7 @@ function blossom(art:Batch,rng:Rng,x:number,y:number,z:number,s:number){
   }
 }
 
-export function garden(root:T.Group,e:Engine,h:Hole,sun:Sun) {
+export function garden(e:Engine,h:Hole,sun:Sun) {
   const wood = new Batch(), leaves = new Batch(), grass = new Batch(), blooms = new Batch()
   const rng=random(h.n*883)
   const ground=(x:number,z:number)=>e.land(h.n,x,z)
@@ -95,5 +95,5 @@ export function garden(root:T.Group,e:Engine,h:Hole,sun:Sun) {
     const size=rng(.65,3.8)
     wood.blob(x,g.inland>1 ? g.y*.43 : .15,z,size*1.41,Math.max(size,g.y*.6),size*1.31,tint(sun.pal.stone,rng(.71,1)),0,.06)
   }
-  root.add(wood.mesh(sun.solid), leaves.mesh(sun.canopy), grass.mesh(sun.grass,false),blooms.mesh(sun.solid))
+  return [wood.mesh(sun.solid),leaves.mesh(sun.canopy),grass.mesh(sun.grass,false),blooms.mesh(sun.solid)]
 }

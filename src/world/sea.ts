@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { type Engine, type Hole } from '../engine'
+import { Patches, type Cell } from './patches'
 import { shoals } from './islet'
 import { TAU, random } from './geometry'
 import type { Sun } from './sun'
@@ -41,7 +42,8 @@ type Tide={ t:{value:number}, breeze:{value:T.Vector2},offset:{value:T.Vector2},
 // Thin faceted ridges, split into a leading lip and a trail of broken foam.
 // Each piece rolls up, fans out and flattens back into the water. Their tips
 // taper at different times and lengths so the crests never form a grid.
-function whitecaps(e:Engine,h:Hole,clock:Tide){
+function whitecaps(e:Engine,h:Hole,clock:Tide,patches:Patches[]){
+  const cells:Cell[]=[]
   const pos:number[]=[],attr:number[]=[],shape:number[]=[]
   const rng=random(12995+h.n)
   for(let i=0;i<h.length*2.7+550;i++){
@@ -65,10 +67,24 @@ function whitecaps(e:Engine,h:Hole,clock:Tide){
       attr.push(u,v,yaw,phase)
       shape.push(speed,s,j,near?-scale:scale)
     }
+    // Share 33 vertices between all 40 faces of a crest.
+    const start=pos.length/3,ids:number[]=[]
+    for(let i=0;i<=10;i++)for(let j=0;j<=2;j++)vtx(i,j)
     for(let i=0;i<10;i++)for(let j=0;j<2;j++){
-      vtx(i,j);vtx(i+1,j);vtx(i,j+1)
-      vtx(i+1,j+1);vtx(i,j+1);vtx(i+1,j)
+      const a=start+i*3+j
+      ids.push(a,a+3,a+1,a+4,a+1,a+3)
     }
+    const half=stretch*1.63+scale*5.7
+    cells.push({
+      bounds:new T.Box3(new T.Vector3(x-half,-2,z-half),new T.Vector3(x+half,3,z+half)),
+      ids,visible:false,
+      // Conservative bounds of the shader discard. Storm is normalized.
+      awake(t,storm,travel,eye){
+        if((x-eye.x)**2+(z-eye.z)**2>(284+half)**2)return false
+        const base=.25-.73*storm
+        return Math.sin(t*speed+phase+travel*.031)>base+(.97-base)*.271
+      }
+    })
   }
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
@@ -112,10 +128,12 @@ function whitecaps(e:Engine,h:Hole,clock:Tide){
         #include <colorspace_fragment>
       }`
   })
-  return new T.Mesh(geo,mat)
+  const mesh=new T.Mesh(geo,mat)
+  patches.push(new Patches(mesh,cells))
+  return mesh
 }
 
-export function sea(e: Engine, h: Hole, sun: Sun) {
+export function sea(e: Engine, h: Hole, sun: Sun,patches:Patches[]) {
   const pal=sun.pal
   const side=168
   const rows=h.length>360?196:154
@@ -203,6 +221,7 @@ export function sea(e: Engine, h: Hole, sun: Sun) {
       }`
   })
   const ocean=new T.Mesh(surface,mat)
-  ocean.add(whitecaps(e,h,clock))
+  patches.push(Patches.grid(ocean,9,side+1))
+  ocean.add(whitecaps(e,h,clock,patches))
   return ocean
 }
