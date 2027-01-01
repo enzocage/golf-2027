@@ -93,3 +93,12 @@ html:is(:fullscreen,:-webkit-full-screen){width:100%;height:100%;background:#a6d
 #panel #screen-info{position:sticky;bottom:0;display:block;margin:10px auto 0;transform:none;text-align:center}
 @media(max-width:370px){.stage-head #sunlight button[aria-pressed=true] span{display:none}.stage-head #sunlight button[aria-pressed=true]{padding:0 6px}}
 @media(max-width:760px){.stage-head #studio-screen{height:39px;width:39px}}
+/* Keep modal dialogs clear of the sensor area and gesture bar. */
+dialog#panel:not(:has(#keepsake)){
+ width:calc(100vw - 2*max(env(safe-area-inset-left),env(safe-area-inset-right)) - 14px);
+ max-height:min(92dvh,calc(100dvh - 2*max(env(safe-area-inset-top),env(safe-area-inset-bottom)) - 12px))
+}
+#ui #music-box{right:max(var(--edge),env(safe-area-inset-right))}
+@media(max-height:500px){
+ #ui #music-box,#ui[data-touch] #music-box{top:max(8px,env(safe-area-inset-top));max-height:calc(100dvh - max(8px,env(safe-area-inset-top)) - max(8px,env(safe-area-inset-bottom)))}
+}

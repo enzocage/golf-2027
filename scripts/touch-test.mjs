@@ -34,7 +34,26 @@ try{
   const touch=async (type,...points)=>input.send('Input.dispatchTouchEvent',{
     type,touchPoints:points.map(([x,y],id)=>({x,y,id:id+1,radiusX:2,radiusY:2,force:.5}))
   })
-  await step(120)
+  const safe=async ({top=0,right=0,bottom=0,left=0},selectors)=>{
+    const insets={top,right,bottom,left}
+    await input.send('Emulation.setSafeAreaInsetsOverride',{insets})
+    await step(120)
+    const result=await page.evaluate(selectors=>{
+      return selectors.map(id=>{
+        const el=document.querySelector(id)
+        const {x,y,right,bottom,width,height}=el.getBoundingClientRect()
+        return {id,x,y,right,bottom,width,height}
+      })
+    },selectors)
+    const viewport=page.viewportSize()
+    for(const box of result){
+      assert.ok(box.width>0&&box.height>0,box.id+' missing')
+      assert.ok(box.x>=left-1&&box.y>=top-1&&box.right<=viewport.width-right+1&&box.bottom<=viewport.height-bottom+1,
+        box.id+' obscured by camera or gesture bar '+JSON.stringify(box))
+    }
+  }
+  const portrait={top:47,bottom:34},landscape={left:54,right:54,bottom:21}
+  await safe(portrait,['#fullscreen','#menu','#hole','#touch-club','#swipe-note'])
   await capture('address')
   assert.equal(await visible('#swing'),false)
   assert.ok(await visible('#touch-club'))
@@ -79,13 +98,24 @@ try{
   await step(2450)
   await start([141,310],[266,338]);await move([101,273],[290,348]);await end()
   await step(330)
+  const transport=['#film-screen','#film-exit','.timeline','#seek','#rate','#film-play','#film-reset']
+  await safe(portrait,transport)
   await capture('replay')
-  await click('#film-exit')
   await page.setViewportSize({width:796,height:390})
+  await safe(landscape,transport)
+  await capture('replay-landscape')
+  await click('#film-exit')
   await page.waitForTimeout(120)
   await step(200)
   await step(66)
+  await safe(landscape,['#hole','#fullscreen','#touch-club','#menu'])
   await capture('landscape')
+  await click('#audio')
+  await safe(landscape,['#music-box','#mute','#mix-close'])
+  await click('#mix-close')
+  await click('#menu')
+  await safe(landscape,['#panel'])
+  await click('#resume')
   assert.equal(await visible('#swing'),false)
   assert.deepEqual(errors,[])
   console.log('Touch • aim, backswing, cancellation by pinch, zoom, club change, stroke, orbit, replay and rotation verified')

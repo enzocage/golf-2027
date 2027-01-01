@@ -31,7 +31,7 @@
 @media(max-aspect-ratio:99/100){
  #home-screen{background:linear-gradient(#1b466f8a,#17385746 22%,transparent 40%,transparent 63%,#1d334c5c)}
  .mast{display:contents}
- .brand{position:absolute;top:11%;left:50%;transform:translateX(-50%);font-size:min(24vw,12vh);width:max-content}
+ .brand{position:absolute;top:max(11%,calc(52px + env(safe-area-inset-top)));left:50%;transform:translateX(-50%);font-size:min(24vw,12vh);width:max-content}
  .brand p{margin-top:.62em;font-size:max(.117em,10px)}
  .brand .sun-mark{width:.78em}
  .start-actions{position:absolute;bottom:calc(10% + 17px);left:50%;transform:translateX(-50%);width:clamp(234px,66vw,328px);gap:8px}
@@ -39,10 +39,10 @@
  .start-actions .embark{min-height:clamp(56px,8vh,78px)}
  #home-screen #music-box{top:calc(var(--edge) + 52px)}
 }
-@media(max-aspect-ratio:99/100) and (max-height:730px){.brand .sun-mark{display:none}.brand{top:12%;font-size:12.3vh}.start-actions .embark{font-size:1.05rem}.start-actions{bottom:calc(10% + 9px)}}
+@media(max-aspect-ratio:99/100) and (max-height:730px){.brand .sun-mark{display:none}.brand{top:max(12%,calc(52px + env(safe-area-inset-top)));font-size:12.3vh}.start-actions .embark{font-size:1.05rem}.start-actions{bottom:calc(10% + 9px)}}
 @media(max-width:380px){#dress>svg{display:none}#home-screen #studio{font-size:.85rem;padding:0 12px}#home-screen #dress{font-size:.87rem}#home-screen #dress span:not(.portrait){display:none}#home-screen #dress{padding:3px}}
 @media(max-height:500px) and (min-aspect-ratio:1/1){
- .mast{top:44%;gap:5.7vh;left:7%}.brand{font-size:min(14vw,21.8vh)}.brand p{font-size:.64rem;margin-top:.85em}
+ .mast{top:44%;gap:5.7vh;left:max(7%,env(safe-area-inset-left))}.brand{font-size:min(14vw,21.8vh)}.brand p{font-size:.64rem;margin-top:.85em}
  .brand .sun-mark{width:.8em}.start-actions{gap:7px;width:198px}
  .start-actions button{font-size:.88rem;min-height:36px;height:36px}.start-actions .embark{font-size:1rem;min-height:52px;padding:7px 10%}
  #home-screen .round{height:37px;width:37px}#home-screen>footer .pill{height:37px;min-height:37px;font-size:.84rem}#dress .portrait{width:30px}

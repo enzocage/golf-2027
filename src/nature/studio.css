@@ -98,3 +98,10 @@
 .spec-name{padding:0 1px;display:grid;align-content:center;min-height:2.33em;line-height:1.09;white-space:normal;overflow-wrap:anywhere;hyphens:auto;letter-spacing:-.02em}
 #items{scrollbar-gutter:stable}
 @media(max-width:760px) and (orientation:portrait){#items{grid-template-columns:repeat(auto-fill,minmax(91px,1fr))}}
+@media(orientation:portrait){
+ .stage-head{top:max(9px,env(safe-area-inset-top))}
+ #captions{top:calc(58px + env(safe-area-inset-top))}
+}
+@media(orientation:landscape){
+ .atelier{inset:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+}

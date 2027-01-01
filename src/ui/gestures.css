@@ -47,6 +47,6 @@
  #ui[data-touch] #music-box{top:8px;max-height:calc(100dvh - 16px)}
  #ui[data-touch] .touch-info{left:max(env(safe-area-inset-left),var(--edge));transform:none}
  #ui[data-touch] #touch-club{min-height:36px;font-size:.78rem}
- #ui[data-touch] #swipe-note,#ui[data-touch] #view-reset{bottom:var(--edge);left:auto;transform:none;right:max(env(safe-area-inset-right),var(--edge))}
- #ui[data-touch] #touch-tools{left:max(env(safe-area-inset-left),var(--edge));transform:none;bottom:52px;max-height:calc(100dvh - 58px)}
+ #ui[data-touch] #swipe-note,#ui[data-touch] #view-reset{bottom:max(var(--edge),env(safe-area-inset-bottom));left:auto;transform:none;right:max(env(safe-area-inset-right),var(--edge))}
+ #ui[data-touch] #touch-tools{left:max(env(safe-area-inset-left),var(--edge));transform:none;bottom:calc(45px + max(var(--edge),env(safe-area-inset-bottom)));max-height:calc(100dvh - 53px - max(var(--edge),env(safe-area-inset-bottom)))}
 }

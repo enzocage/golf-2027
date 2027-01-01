@@ -13,7 +13,7 @@
   #panel:has(#keepsake)::backdrop{background:linear-gradient(0deg,#22273ba5,transparent 36%)}
 }
 @media(max-height:500px){
-  #keepsake{flex-direction:row;text-align:left;gap:5px;padding:10px 15px}
+  #keepsake{flex-direction:row;text-align:left;gap:5px;padding:10px max(15px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(15px,env(safe-area-inset-left))}
   #keepsake h2{font-size:1.55rem}
   #keepsake p{font-size:.87rem;margin-top:2px}
   #keepsake .pill{min-height:42px}

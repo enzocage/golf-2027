@@ -11,6 +11,8 @@ const root=page.documentElement as HTMLElement & {webkitRequestFullscreen?:()=>P
 export const isFull=()=>Boolean(page.fullscreenElement||page.webkitFullscreenElement)
 const capable=()=>Boolean((page.fullscreenEnabled??page.webkitFullscreenEnabled)&&
   (root.requestFullscreen||root.webkitRequestFullscreen))
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||
+  Boolean((navigator as Navigator&{standalone?:boolean}).standalone)
 let attempted=false, transitioning=false, notice=0
 
 function label(){return isFull()?'Vollbild verlassen':'Vollbild'}
@@ -34,7 +36,11 @@ function hint(){
   const badge=page.getElementById('screen-info')??page.createElement('span')
   badge.id='screen-info'
   badge.role='status'
-  badge.textContent=capable()?'Vollbild wurde vom Browser blockiert.':'Dieser Browser unterstützt hier nur die Fensteransicht.'
+  badge.textContent=capable()?'Vollbild wurde vom Browser blockiert.':standalone()?
+    'Marea läuft bereits als App. Öffne den Link im Browser für die Fensteransicht.':
+    /iPhone|iPad|iPod/.test(navigator.userAgent)&&/^https?:$/.test(location.protocol)?
+    'Für mehr Platz in Safari über „Teilen“ zum Home-Bildschirm hinzufügen.':
+    'Dieser Browser unterstützt hier nur die Fensteransicht.'
   target.append(badge)
   clearTimeout(notice)
   notice=window.setTimeout(()=>badge.remove(),3400)
@@ -64,7 +70,7 @@ async function change(auto=false){
  * within a trusted play action. Never seize the screen again after Escape. */
 export function fullscreen(){
   const begin=()=>{
-    if(attempted||!preferences.fullscreen||isFull()||document.hidden||
+    if(attempted||!preferences.fullscreen||isFull()||document.hidden||standalone()||
        matchMedia('(display-mode: fullscreen)').matches)return
     void change(true)
   }
@@ -100,5 +106,4 @@ export function fullscreen(){
     else if(ev.isTrusted&&document.querySelector('.hud')&&!document.querySelector('dialog[open]')&&
       ['Space','KeyA','KeyD','KeyR','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(ev.code))begin()
   },true)
-  if(navigator.userActivation?.isActive&&!location.hash.startsWith('#natur'))begin()
 }
