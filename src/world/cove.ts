@@ -5,7 +5,8 @@ import { leaf, flower } from '../nature/sculpt'
 import { sailboat } from './architecture'
 import { Batch, TAU, random, destroy, v } from './geometry'
 import { Sun } from './sun'
-import { sky, clouds, coastline, gull } from './sky'
+import { sky, clouds, coastline } from './sky'
+import { Gull } from './gull'
 
 // White daisies, sea thrift and dwarf lavender make a low frame.
 function shore(sun:Sun){
@@ -41,11 +42,11 @@ export class Cove {
   scene=new T.Scene()
   camera=new T.PerspectiveCamera(32,1,.05,2100)
   sun:Sun
-  bird:T.Group
+  bird:Gull
   private sail:T.Mesh
   constructor(e:Engine){
     const sun=this.sun=new Sun(this.scene,e.hole(4))
-    this.bird=gull(sun)
+    this.bird=new Gull(sun)
     this.sail=sailboat(0x256e76,0xe05d43).mesh(sun.solid,false,false)
     this.sail.scale.setScalar(.32)
     this.scene.add(this.sail,shore(sun))
@@ -67,9 +68,8 @@ export class Cove {
     this.sail.rotation.set(.046*Math.sin(t*.62),-.285,.032*Math.sin(t*1.56))
     const a=t*.119
     this.bird.position.set(13*Math.sin(a),3.7+.38*Math.cos(a*2.35),-24+3*Math.cos(.83*a))
-    this.bird.rotation.y=a
-    this.bird.children[1].rotation.z=-Math.sin(t*5)*.24
-    this.bird.children[2].rotation.z=-this.bird.children[1].rotation.z
+    this.bird.rotation.y=Math.atan2(13*Math.cos(a),-2.49*Math.sin(.83*a))
+    this.bird.fly(t)
     this.sun.key.shadow.needsUpdate=true
   }
   dispose(){destroy(this.scene)}

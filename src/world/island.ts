@@ -7,7 +7,8 @@ import type { Reef } from './cliffs'
 import { sea } from './sea'
 import { airborne } from './breeze'
 import { fairway, anchor, contact } from './terrain'
-import { sky, coastline, clouds, gull } from './sky'
+import { sky, coastline, clouds } from './sky'
+import { Gull } from './gull'
 import { garden } from './garden'
 import { foundations } from './antiquity'
 import { planting } from './planting'
@@ -53,7 +54,7 @@ export class Island {
   playerShade=contact(.45,.63,.36)
   private patches:Patches[]=[]
   updates:Animate[]=[]
-  seaBird:T.Group
+  seaBird:Gull
   air:ReturnType<typeof airborne>
   calm=false
   weatherTime=0
@@ -117,21 +118,20 @@ export class Island {
     this.golf.peg.position.y=h.tee
     this.world.add(this.golfer.root,this.goat.root,this.golf.core,this.golf.peg,
       this.stick.root,this.hole,marks,this.ballShade,this.playerShade,this.goatShade)
-    this.seaBird=gull(sun)
+    this.seaBird=new Gull(sun,true)
     this.world.add(this.seaBird)
     this.seaBird.visible=false
     for (let i=0;i<5;i++){
-      const bird=gull(sun)
+      const bird=new Gull(sun)
       this.world.add(bird)
       this.updates.push(t=>{
         const angle=t*.126+i*.28+n
         bird.position.set(9+Math.cos(angle)*49+i*1.1, h.tee+8.5+Math.sin(angle*2.7)*1.6+i*.63,
           81+Math.sin(angle)*29)
-        bird.rotation.y=-angle
+        bird.rotation.y=Math.atan2(-49*Math.sin(angle),29*Math.cos(angle))
         bird.rotation.z=.17*Math.cos(angle*.66)
         bird.scale.setScalar(1.09+i*.07)
-        bird.children[1].rotation.z=-Math.sin(t*5+i)*.25
-        bird.children[2].rotation.z=-bird.children[1].rotation.z
+        bird.fly(t+i*1.615)
       })
     }
     this.address(origin,0,0,address)

@@ -2,7 +2,7 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { Batch, v } from '../world/geometry.ts'
 import { weathered } from './weathering.ts'
-import { specimen } from './fauna.ts'
+import { specimen, dimensions } from './fauna.ts'
 import { hellas } from './hellas.ts'
 import { ancient } from './ancients.ts'
 import { grove } from './grove.ts'
@@ -70,11 +70,12 @@ async function load():Promise<Specimen[]> {
     const {source,model}=record
     const metadata={...record,id:String(index+1).padStart(3,'0'),index}
     if(record.group==='tier'){
-      let cached:T.BufferGeometry|undefined
+      let cached:ReturnType<typeof dimensions>|undefined
+      const metrics=()=>cached??=dimensions(model)
       return {...metadata,
-        get mesh(){return cached??=generate(record)},
-        get size(){return this.mesh.boundingBox!.getSize(v())},
-        get triangles(){return this.mesh.getAttribute('position').count/3}
+        get mesh(){return generate(record)},
+        get size(){return metrics().size},
+        get triangles(){return metrics().triangles}
       }
     }
     let mesh:T.BufferGeometry

@@ -4,6 +4,8 @@ Die Auswahl enthält 112 Modelle aus vier ausdrücklich mit [CC0 1.0](https://cr
 
 Die Marea-Modelle 109 bis 112 entstehen in [geology.ts](../src/nature/geology.ts). Bei den 14 CC0-Felsen 113 bis 126 verbindet [weathering.ts](../src/nature/weathering.ts) zunächst gemeinsame Kanten, verfeinert die Flächen und arbeitet Schichten, Spalten und verwitterte Ecken heraus. Die GLB-Quelldateien bleiben unverändert. Atelier, Einzel-Export und Golfkurs verwenden die bearbeiteten Formen.
 
+Die [27 Inseltiere und die Möwe](../src/nature/creatures) sind eigene, prozedural modellierte Figuren. Drei Detailstufen teilen sich pro Art ein Skelett mit denselben Gelenken. Das Naturatelier zeigt die hochauflösende Form einzeln oder zu zweit und verwendet in der Sammlung vereinfachte Geometrie. Der Einzel-Export enthält eine statische Ruhepose mit den Farben und Normalen der Figur.
+
 ![Alle 234 Modelle mit Kennung und Herkunft](natur.png)
 
 | Sammlung | Herkunft und Ausgabe | Enthalten | Lizenzbeleg |

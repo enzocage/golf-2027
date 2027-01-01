@@ -172,21 +172,3 @@ export function coastline(n: number, length: number, sun: Sun) {
   m.add(rocks.mesh(sun.solid,false,false))
   return m
 }
-
-export function gull(sun:Sun) {
-  const bird = new T.Group()
-  const b = new Batch()
-  b.blob(0,0,0,.12,.115,.39,0xfffcf4)
-  b.blob(0,.075,.29,.12,.105,.15,0xfffcf4)
-  b.rod(v(0,.065,.37),v(0,.045,.54),.046,.01,0xffb84f)
-  b.tri(v(-.14,.04,-.55),v(.14,.04,-.55),v(0,0,-.17),0xe2ebfa)
-  bird.add(b.mesh(sun.solid,false))
-  for (const sign of [-1,1]) {
-    const wing=new Batch()
-    wing.quad(v(0,0,.19),v(.56*sign,.14,.16),v(.54*sign,.14,-.095),v(0,0,-.15),0xfff9f1)
-    wing.quad(v(.56*sign,.14,.16),v(.93*sign,.06,-.035),v(.96*sign,.06,-.16),v(.54*sign,.14,-.095),0xf6f7fa)
-    wing.tri(v(.93*sign,.06,-.035),v(1.13*sign,0,-.25),v(.96*sign,.06,-.16),0x445576)
-    bird.add(wing.mesh(sun.solid,false))
-  }
-  return bird
-}

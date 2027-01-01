@@ -244,7 +244,19 @@ Die großen Stufen am Grün von Bahn 10 folgen der in Blood berechneten Platzfor
 
 Der [Hirtenhund](https://marea-golf-2027.enzo-cage.chatgpt.site/#natur-215) zieht die Zunge ein, bevor er am Boden schnuppert. Der Kater blinzelt und lässt seine Schwanzspitze kreisen. Hase und Kaninchen spitzen die Ohren. Das [Eichhörnchen](https://marea-golf-2027.enzo-cage.chatgpt.site/#natur-219) dreht eine Eichel zwischen den Pfoten. Beim Igel stellen sich die hell und dunkel gebänderten Stacheln auf.
 
+![Hirtenhund vor dem Leuchtturm](docs/screenshots/hirtenhund.png)
+
+![Damhindin und Kalb neben dem Fairway](docs/screenshots/damwild.png)
+
 Die [Landschildkröte](https://marea-golf-2027.enzo-cage.chatgpt.site/#natur-221) zieht den Kopf unter den Panzer, die Smaragdeidechse züngelt und der Laubfrosch bläht seine Schallblase auf. Am Ufer winkt eine [Strandkrabbe](https://marea-golf-2027.enzo-cage.chatgpt.site/#natur-224) mit den Scheren. Der Schwalbenschwanz bewegt seine vier Flügel beim Landen auf Brisas Nase langsamer als auf den Wiesen.
+
+![Der Blaue Pfau im Naturatelier](docs/screenshots/pfau.png)
+
+Bei der [Stockente](https://marea-golf-2027.enzo-cage.chatgpt.site/#natur-228) schimmert zwischen den grauen Deckfedern ein blaues Band. Die Küken picken im Gras, Flamingos ruhen auf einem Bein und der Wiedehopf stellt seine Haube auf. Der [Blaue Pfau](https://marea-golf-2027.enzo-cage.chatgpt.site/#natur-234) öffnet, schüttelt und senkt sein Rad. Aus der Nähe sind 87 Schmuckfedern in fünf Lagen zu sehen.
+
+Drücke im Spiel **V** für den Möwenblick. Beim Aufstieg begleitet dich dieselbe Möwenart, die über der Bucht kreist. Die Flügelspitzen folgen dem Schlag der Schultern mit leichter Verzögerung.
+
+![Möwenblick über der Kleinen Bucht](docs/screenshots/moewenblick.png)
 
 Im Naturatelier die Kategorie **Tiere** wählen. Die Tiere bewegen sich in der Einzelansicht, im Vergleich und in der Favoritenübersicht. Die GLB-Datei enthält die statische Form in Ruheposition.
 

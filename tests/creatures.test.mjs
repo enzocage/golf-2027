@@ -4,11 +4,12 @@ import { MeshLambertMaterial,Vector3 } from 'three'
 import { Animal } from '../src/nature/fauna.ts'
 import { pond } from '../src/nature/creatures/pond.ts'
 import { tide } from '../src/nature/creatures/tide.ts'
+import { winged } from '../src/nature/creatures/plumage.ts'
 import { neighbours } from '../src/nature/creatures/neighbours.ts'
 import { grazing } from '../src/nature/creatures/pasture.ts'
 
 const fur=new MeshLambertMaterial()
-const characters=[...tide,...pond,...grazing,...neighbours]
+const characters=['herring-gull',...winged,...tide,...pond,...grazing,...neighbours]
 test('Each creature keeps the same joints, normalised bone influences and finite geometry at all three distances',()=>{
   for(const name of characters){
     const a=new Animal(name,fur)
@@ -107,4 +108,61 @@ test('The tortoise retreats, the frog calls, a claw closes and the swallowtail r
   const landed=span(samples(wing,'fore1',j=>j.rotation.x,1))
   assert.ok(landed>0&&active>landed)
   for(const a of [shell,crab,frog,wing])a.dispose()
+})
+test('The birds reach the ground with their beak, the flamingo balances and the train fans open',()=>{
+  const point=new Vector3()
+  for(const name of ['hen','chick','mallard','duckling']){
+    const a=new Animal(name,fur,1)
+    const m=a.mesh,ids=m.geometry.getAttribute('skinIndex')
+    const beak=[]
+    for(let i=0;i<ids.count;i++)if(m.skeleton.bones[ids.getX(i)].name==='mandible')beak.push(i)
+    let low=Infinity
+    for(let t=0;t<5;t+=.037){
+      a.animate(t)
+      a.root.updateMatrixWorld(true)
+      for(const i of beak)low=Math.min(low,m.getVertexPosition(i,point).y)
+    }
+    assert.ok(low>=-.001&&low<.023,name+' '+low)
+    a.dispose()
+  }
+  const flamingo=new Animal('flamingo',fur,1)
+  flamingo.animate(6)
+  assert.ok(flamingo.joints.get('leg1Foot').position.y>.48)
+  assert.ok(flamingo.joints.get('leg-1Foot').position.y<.02)
+  const bird=new Animal('peafowl',fur,1)
+  bird.animate(13)
+  assert.ok(bird.joints.get('train').rotation.z>1.3)
+  bird.animate(0)
+  assert.ok(Math.abs(bird.joints.get('train').rotation.z)<.06)
+  flamingo.dispose()
+  bird.dispose()
+})
+
+test('All distance tiers preserve bone order, including independently created silhouettes',()=>{
+  for(const key of characters){
+    const layers=[0,1,2].map(n=>new Animal(key,fur,n))
+    const sort=a=>a.mesh.skeleton.bones.map(b=>[b.name,b.parent.name,...b.position.toArray()])
+    assert.deepEqual(sort(layers[0]),sort(layers[2]),key)
+    assert.deepEqual(sort(layers[1]),sort(layers[2]),key)
+    layers.forEach(a=>a.dispose())
+  }
+})
+
+test('Shared close-ups survive cycling the rest of the studio and do not inherit another pose',()=>{
+  const a=new Animal('peafowl',fur)
+  let freed=false
+  a.mesh.geometry.addEventListener('dispose',()=>{freed=true})
+  for(const key of characters)new Animal(key,fur).dispose()
+  const b=new Animal('peafowl',fur)
+  a.animate(12.81)
+  b.animate(0)
+  assert.equal(a.mesh.geometry,b.mesh.geometry)
+  assert.notEqual(a.mesh.skeleton,b.mesh.skeleton)
+  assert.notEqual(a.joints.get('train').rotation.z,b.joints.get('train').rotation.z)
+  b.dispose()
+  b.dispose()
+  assert.equal(freed,false)
+  a.dispose()
+  for(const key of grazing)new Animal(key,fur).dispose()
+  assert.equal(freed,true)
 })

@@ -8,7 +8,7 @@ export type Control=Map<string,T.Bone>
 export type Mood={t:number,walk:number,phase:number,jump:number,wind:number,breath:number,
   focus:number,blink:number,glance:number,listen:number,turn:number}
 export type Action=(j:Control,m:Mood)=>void
-export type Plan={parts:Joint[],actions:Action[],geo:T.BufferGeometry,span:number,center:Vec}
+export type Plan={parts:Joint[],offsets:Vec[],actions:Action[],geo:T.BufferGeometry,span:number,center:Vec,size:Vec,users:number}
 export const sides=[-1,1] as const
 export const axisZ=v(0,0,1)
 export const profile=(key:string)=>key==='shore-crab'||key==='peafowl'?-1.26:key==='swallowtail'?-.86:-.37
@@ -64,10 +64,12 @@ export class Anatomy extends Sculpt {
     for(let i=0;i<p.count;i++)box.expandByPoint(point.fromBufferAttribute(p,i).applyQuaternion(yaw))
     const center=box.getCenter(v())
     center.y=box.min.y
-    const span=Math.max(...box.getSize(v()).toArray())
+    const size=box.getSize(v())
+    const span=Math.max(...size.toArray())
     const {parts,actions}=this
+    const offsets=parts.map(p=>p.parent?p.at.clone().sub(parts[this.index(p.parent)].at):p.at.clone())
     this.pos=[];this.col=[];this.ix=[];this.bones=[];this.weights=[]
-    return {geo,parts,actions,center,span}
+    return {geo,parts,offsets,actions,center,span,size,users:0}
   }
 }
 
@@ -84,10 +86,9 @@ export function temperament(t:number,walk:number,phase:number,jump:number,wind:n
 
 // Absolute pose restoration makes scrubbing and distance changes reversible.
 export function animate(plan:Plan,j:Control,m:Mood) {
-  for(const p of plan.parts){
-    const joint=j.get(p.key)!
-    joint.position.copy(p.at)
-    if(p.parent)joint.position.sub(plan.parts.find(k=>k.key===p.parent)!.at)
+  for(let i=0;i<plan.parts.length;i++){
+    const joint=j.get(plan.parts[i].key)!
+    joint.position.copy(plan.offsets[i])
     joint.quaternion.identity()
     joint.scale.set(1,1,1)
   }

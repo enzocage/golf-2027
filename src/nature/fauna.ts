@@ -3,44 +3,59 @@ import { v } from '../world/geometry.ts'
 import { Anatomy, animate, profile, temperament, type Tier, type Plan } from './creatures/rig.ts'
 import { lacustrine, pond } from './creatures/pond.ts'
 import { shore, tide } from './creatures/tide.ts'
+import { herringGull } from './creatures/gull.ts'
+import { fowl } from './creatures/bird.ts'
+import { winged } from './creatures/plumage.ts'
 import { companion, neighbours } from './creatures/neighbours.ts'
 import { grazing, pasture } from './creatures/pasture.ts'
-import { Animal as Previous, sculpture, skin } from './legacy.ts'
 
 const gallery=new Map<string,Plan>()
+// The studio can cycle through the entire island. Keep small silhouettes
+// and only a handful of recently used close-ups. Active birds and animals
+// in the field may still refer to the same geometry when another is closed.
+function trim(){
+  if(gallery.size<6)return
+  let high=0,medium=0
+  for(const [id,p] of [...gallery].reverse()){
+    if(p.users||id.endsWith('0'))continue
+    if(id.endsWith('2')?++high<=4:++medium<=10)continue
+    gallery.delete(id)
+    p.geo.dispose()
+  }
+}
 function planFor(key:string,tier:Tier):Plan{
   const id=key+tier,known=gallery.get(id)
-  if(known)return known
-  const b=new Anatomy(key,tier)
-  let plan:Plan
-  if(grazing.includes(key)){
-    pasture(b)
-    plan=b.bake()
-  }else if(neighbours.includes(key)){
-    companion(b)
-    plan=b.bake()
-  }else if(pond.includes(key)){
-    lacustrine(b)
-    plan=b.bake()
-  }else if(tide.includes(key)){
-    shore(b)
-    plan=b.bake()
-  }else{
-    const old=sculpture(key)
-    plan={...skin(key,old),parts:old.parts,actions:[(j,m)=>{
-      Previous.prototype.animate.call({joints:j,key,gait:old.gait,span:plan.span},m.t,m.walk,m.phase,m.jump)
-    }]}
+  if(known){
+    gallery.delete(id)
+    gallery.set(id,known)
+    return known
   }
+  const b=new Anatomy(key,tier)
+  if(grazing.includes(key))pasture(b)
+  else if(neighbours.includes(key))companion(b)
+  else if(pond.includes(key))lacustrine(b)
+  else if(tide.includes(key))shore(b)
+  else if(winged.includes(key))fowl(b)
+  else if(key==='herring-gull')herringGull(b)
+  else throw Error('Unknown animal '+key)
+  const plan=b.bake()
   gallery.set(id,plan)
+  trim()
   return plan
 }
 
-/** A pristine, unposed copy is shared by the atlas, thumbnails and GLB
- * exporter. Never rotate or normalise the skeleton's live bind geometry. */
+/** Studio dimensions and triangle count need no duplicate mesh. */
+export function dimensions(key:string) {
+  const {size,span,geo}=planFor(key,2)
+  return {size:size.clone().multiplyScalar(1/span),triangles:geo.index!.count/3}
+}
+
+/** Export a static bind pose, leaving the live skeleton untouched. */
 export function specimen(key:string) {
   const {geo}=planFor(key,2)
-  const copy=geo.index?geo.toNonIndexed():geo.clone()
-  return copy.deleteAttribute('skinIndex').deleteAttribute('skinWeight').rotateY(profile(key))
+  const copy=new T.BufferGeometry().setIndex(geo.index)
+  for(const attr of ['position','normal','color'])copy.setAttribute(attr,geo.getAttribute(attr))
+  return copy.toNonIndexed().rotateY(profile(key))
 }
 
 export class Animal {
@@ -52,19 +67,20 @@ export class Animal {
   center:T.Vector3
   tier:Tier
   private plan:Plan
+  private released=false
   constructor(key:string,material:T.Material,tier:Tier=2) {
     this.key=key
     this.tier=tier
     const plan=this.plan=planFor(key,tier)
+    plan.users++
     this.span=plan.span
     this.center=plan.center
     const mesh=this.mesh=new T.SkinnedMesh(plan.geo,material)
     this.root.add(mesh)
-    const bones=plan.parts.map(p=>{
+    const bones=plan.parts.map((p,i)=>{
       const joint=new T.Bone()
       joint.name=p.key
-      joint.position.copy(p.at)
-      if(p.parent)joint.position.sub(plan.parts.find(k=>k.key===p.parent)!.at)
+      joint.position.copy(plan.offsets[i])
       this.joints.set(p.key,joint)
       const parent=p.parent?this.joints.get(p.parent)!:mesh
       parent.add(joint)
@@ -82,15 +98,22 @@ export class Animal {
   }
 
   detail(tier:Tier) {
-    if(tier===this.tier)return
+    if(tier===this.tier||this.released)return
+    const next=planFor(this.key,tier)
+    this.plan.users--
     this.tier=tier
-    this.plan=planFor(this.key,tier)
+    this.plan=next
+    next.users++
     this.mesh.geometry=this.plan.geo
   }
   animate(t:number,walk=0,phase=0,jump=0,wind=0,turn=0){
     animate(this.plan,this.joints,temperament(t,walk,phase,jump,wind,turn))
   }
   dispose(){
+    if(this.released)return
+    this.released=true
+    this.plan.users--
+    trim()
     this.mesh.skeleton.dispose()
     this.root.removeFromParent()
   }

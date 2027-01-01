@@ -37,7 +37,7 @@ export async function paint(skip=0) {
     camera.lookAt(0,0,0)
     camera.updateMatrixWorld()
     const bbox=new T.Box3()
-    const p=new T.Vector3(), points=s.mesh.getAttribute('position')
+    const p=new T.Vector3(), points=mesh.geometry.getAttribute('position')
     for(let i=0;i<points.count;i++) {
       bbox.expandByPoint(p.fromBufferAttribute(points,i).applyMatrix4(camera.matrixWorldInverse))
     }
@@ -53,6 +53,7 @@ export async function paint(skip=0) {
     r.setViewport(x*side,(rows-1-y)*side,side,side)
     r.render(scene,camera)
     scene.remove(mesh)
+    if(s.group==='tier')mesh.geometry.dispose()
   }
   const {groups}=await import('../src/nature/models')
   for(const s of specimens) {

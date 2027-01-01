@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { Batch, TAU, random, tint, v, destroy, clamp } from '../world/geometry'
 import { Sun } from '../world/sun'
-import { sky, clouds, gull, coastline } from '../world/sky'
+import { sky, clouds, coastline } from '../world/sky'
+import { Gull } from '../world/gull'
 import { contact } from '../world/terrain'
 import { block, cobble } from './stone.ts'
 import { Animal } from './fauna'
@@ -105,7 +106,7 @@ export class Stage {
   models:T.Object3D[]=[]
   fauna:Animal[]=[]
   land=new T.Group()
-  birds:T.Group[]=[]
+  birds:Gull[]=[]
   distance=10
   target=1.2
   angle=.34
@@ -132,7 +133,7 @@ export class Stage {
     const ridge=coastline(2,120,sun)
     this.scene.add(this.land,sky(sun),clouds(sun),ocean(sun),ridge)
     for(let i=0;i<3;i++){
-      const g=gull(sun)
+      const g=new Gull(sun)
       this.birds.push(g)
       this.scene.add(g)
     }
@@ -220,8 +221,7 @@ export class Stage {
       const a=t*.085+i*.104+3.89
       g.position.set(66*Math.sin(a),6+Math.sin(a*4+i),66*Math.cos(a))
       g.rotation.y=a+Math.PI*.5
-      g.children[1].rotation.z=-Math.sin(t*5+i)*.26
-      g.children[2].rotation.z=-g.children[1].rotation.z
+      g.fly(t+i*1.617)
     })
     renderer.render(this.scene,this.camera)
     this.stale=false

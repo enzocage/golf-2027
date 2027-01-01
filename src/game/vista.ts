@@ -62,8 +62,7 @@ export class Survey {
       bird.position.set(q.x,q.y,-q.z)
       bird.rotation.set(-.18+1.1*k,.78*(1-k)+aim*rad*(1-k),-.24*Math.sin(k*Math.PI))
       bird.scale.setScalar((dist*.135)*smooth(k,0,.32)*(1-smooth(k,.85,1)))
-      bird.children[1].rotation.z=Math.sin(now*9.7)*.34
-      bird.children[2].rotation.z=-bird.children[1].rotation.z
+      bird.fly(now)
     }
     s.sun.focus(lerp(base.x,middle.x,k),base.y,lerp(base.z,middle.z,k),clamp(raise*.52,40,168))
     s.placeBall(base,0,false)
