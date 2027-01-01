@@ -131,6 +131,27 @@ try{
   await screen(false)
   assert.equal(await page.evaluate(()=>window.attempts),2)
   assert.match(await page.locator('#screen-info').textContent(),/blockiert/)
+  // Grant automatic fullscreen to this one disposable test context.
+  const input=await page.context().newCDPSession(page)
+  const {targetInfo}=await input.send('Target.getTargetInfo')
+  const browserContextId=targetInfo.browserContextId
+  assert.ok(browserContextId)
+  await input.send('Browser.setPermission',{
+    permission:{name:'fullscreen',allowWithoutGesture:true},
+    setting:'granted',origin:'http://localhost',browserContextId
+  })
+  await page.reload()
+  await ready()
+  await screen(true)
+  await press('#fullscreen')
+  await screen(false)
+  await press('#continue')
+  await screen(false)
+  await page.evaluate(()=>localStorage['marea.options']=JSON.stringify({fullscreen:false}))
+  await page.reload()
+  await ready()
+  await screen(false)
+  await input.send('Browser.resetPermissions',{browserContextId})
   assert.deepEqual(errors,[])
-  console.log('Fullscreen • real browser entry, button, F, route dialog, resume, replay, title screen, native exit, menu, opt-out and refusal verified')
+  console.log('Fullscreen • automatic start when pre-authorized, real browser entry, button, F, route dialog, resume, replay, title screen, native exit, menu, opt-out and refusal verified')
 }finally{await browser.close()}

@@ -46,7 +46,7 @@ function hint(){
   notice=window.setTimeout(()=>badge.remove(),3400)
 }
 
-async function change(auto=false){
+async function change(auto=false,preflight=false){
   if(transitioning)return
   attempted=true
   if(!capable()){
@@ -62,17 +62,32 @@ async function change(auto=false){
       }
     }else if(root.requestFullscreen)await root.requestFullscreen({navigationUI:'hide'})
     else await root.webkitRequestFullscreen?.()
-  }catch{if(!auto)hint()}
+  }catch{
+    // An embedded document can still deny a pre-authorized entry. Keep the
+    // first actual play gesture available for the normal browser path.
+    if(preflight)attempted=false
+    if(!auto)hint()
+  }
   finally{transitioning=false;refresh()}
 }
 
 /** Keep the canvas and overlay UI in the same fullscreen element. Try once
  * within a trusted play action. Never seize the screen again after Escape. */
 export function fullscreen(){
-  const begin=()=>{
+  const begin=(preflight=false)=>{
     if(attempted||!preferences.fullscreen||isFull()||document.hidden||standalone()||
        matchMedia('(display-mode: fullscreen)').matches)return
-    void change(true)
+    void change(true,preflight)
+  }
+  // Some installed apps and managed browsers already grant automatic
+  // fullscreen. A permission query never raises a prompt. Unsupported and
+  // denied queries leave the activation-based path untouched.
+  if(preferences.fullscreen&&capable()&&navigator.permissions&&
+    !location.hash.startsWith('#natur')&&!new URLSearchParams(location.search).has('natur')){
+    const access={name:'fullscreen',allowWithoutGesture:true} as unknown as PermissionDescriptor
+    void navigator.permissions.query(access).then(result=>{
+      if(result.state==='granted'&&!document.querySelector('.atelier'))begin(true)
+    }).catch(()=>{})
   }
   const changed=()=>{
     attempted=true
