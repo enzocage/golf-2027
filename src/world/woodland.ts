@@ -36,14 +36,17 @@ function painted(s:Specimen){
   return geometry
 }
 
-export function simplify(full:T.BufferGeometry,goal:number) {
+export function simplify(full:T.BufferGeometry,goal:number,protect=false) {
   const pos=full.getAttribute('position')
   if(pos.count<=goal*3.4)return full
   const p=pos.array as Float32Array
   const ids=MeshoptSimplifier.generatePositionRemap(p,3)
-  let [ix]=MeshoptSimplifier.simplifySloppy(ids,p,3,null,goal*3,goal>100?.146:.27)
-  if(ix.length<45) [ix]=MeshoptSimplifier.simplifySloppy(ids,p,3,null,goal*6,.135)
-  if(ix.length>goal*6) {
+  // Voxel reduction across the vault or the gap between two boulders
+  // would turn unrelated pieces into triangles stretching across air.
+  let [ix]=protect ? MeshoptSimplifier.simplify(ids,p,3,goal*3,goal>300?.064:.185,['Prune','Regularize','Permissive'])
+    : MeshoptSimplifier.simplifySloppy(ids,p,3,null,goal*3,goal>100?.146:.27)
+  if(!protect&&ix.length<45) [ix]=MeshoptSimplifier.simplifySloppy(ids,p,3,null,goal*6,.135)
+  if(!protect&&ix.length>goal*6) {
     const [reduced]=MeshoptSimplifier.simplifySloppy(ids,p,3,null,goal*3,.36)
     if(reduced.length>32)ix=reduced
   }
@@ -73,7 +76,9 @@ function lods(s:Specimen) {
   if(known)return known
   const full=painted(s)
   const tree=s.group==='baum'||s.group==='nadel'||s.group==='palme'||s.group==='urbaum'
-  const levels=[full,distanceModel(s,true)??simplify(full,s.group==='ruine'?2400:s.group==='urbaum'?2060:tree?450:196),distanceModel(s,false)??simplify(full,s.group==='ruine'?560:s.group==='urbaum'?398:tree?95:38)]
+  const targets=s.group==='ruine'?[2400,560]:s.group==='urbaum'?[2060,398]:tree?[450,95]:
+    s.model==='rock-arch'?[1140,214]:s.group==='fels'?[496,96]:[196,38]
+  const levels=[full,...targets.map((goal,i)=>distanceModel(s,i===0)??simplify(full,goal,s.group==='fels'))]
   cache.set(id,levels)
   return levels
 }
@@ -152,7 +157,8 @@ export class Woodland {
         const physical=p.type==='fixture'
         const sc=physical?p.scale/s.size.y:p.scale
         const base=v(p.x,p.y,p.z)
-        const wide=physical?(p.id===20?1.17:p.id===19?.69:1.04):1
+        const wide=physical?(p.id===20?1.17:p.id===19?.69:1.04):
+          p.type==='shore'&&p.id===109?1+.24*Math.cos(p.z+p.x):1
         const scale=v(sc*wide,sc*p.shape,sc*wide)
         const obj=new T.Matrix4().compose(base,new T.Quaternion().setFromAxisAngle(up,p.yaw),scale)
         if(p.slope){

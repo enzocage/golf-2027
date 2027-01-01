@@ -182,6 +182,14 @@ Lokal kann `node --env-file=.env.local scripts/voice.mjs check` eine git-ignorie
 
 Auf Bahn 9 kannst du flach durch einen Bogen spielen oder den Ball hoch über die eingestürzten Mauerreste schlagen. Für Flugbahn und Grafik verwendet Marea dasselbe Bruchprofil des zweistöckigen Aquädukts.
 
+## Felsküste
+
+![Geschichtete Klippen mit ausgespültem Steinbogen und Gischt auf Bahn 14](docs/screenshots/klippen.png)
+
+An den Steilwänden von Bahn 11 ziehen sich helle und eisenfarbene Bänder durch den Kalkstein. Auf Bahn 14 öffnet sich ein Felsentor zum Meer. Um die beiden Pfeiler und die vorgelagerten Riffe schäumt die Brandung. Der Wind verändert, wie weit sie aufläuft.
+
+Im [Naturatelier](https://marea-golf-2027.enzo-cage.chatgpt.site/#natur-109) findest du alle 18 Felsformen unter **109 bis 126**. Dreh den Gezeitenfelsen ins Licht, um die kleinen Seepocken am Beckenrand zu sehen. Die Küste folgt der Geländeform aus Blood. Die Gezeiten und der Bewuchs sind rein visuell.
+
 ## San Teo
 
 ![Die Nachbarinsel rechts hinter der Kleinen Bucht im Morgenlicht](docs/screenshots/bucht.png)

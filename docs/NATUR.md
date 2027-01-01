@@ -2,6 +2,8 @@
 
 Die Auswahl enthält 112 Modelle aus vier ausdrücklich mit [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) veröffentlichten Archiven. Der [Katalog](../public/nature/catalog.json) verknüpft jeden deutschen Anzeigenamen mit dem Kürzel der Sammlung und dem ursprünglichen Modellnamen. Das Kürzel `marea` kennzeichnet die [122 eigens für die Insel entworfenen Formen](../src/nature).
 
+Die Marea-Modelle 109 bis 112 entstehen in [geology.ts](../src/nature/geology.ts). Bei den 14 CC0-Felsen 113 bis 126 verbindet [weathering.ts](../src/nature/weathering.ts) zunächst gemeinsame Kanten, verfeinert die Flächen und arbeitet Schichten, Spalten und verwitterte Ecken heraus. Die GLB-Quelldateien bleiben unverändert. Atelier, Einzel-Export und Golfkurs verwenden die bearbeiteten Formen.
+
 ![Alle 234 Modelle mit Kennung und Herkunft](natur.png)
 
 | Sammlung | Herkunft und Ausgabe | Enthalten | Lizenzbeleg |

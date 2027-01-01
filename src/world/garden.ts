@@ -1,3 +1,5 @@
+import { buttresses, type Reef } from './cliffs.ts'
+import { block, travertine, chalk } from '../nature/stone.ts'
 import * as T from 'three'
 import { Engine, Lie, type Hole } from '../engine'
 import { Batch, TAU, random, tint, v } from './geometry'
@@ -43,7 +45,7 @@ function blossom(art:Batch,rng:Rng,x:number,y:number,z:number,s:number){
   }
 }
 
-export function garden(e:Engine,h:Hole,sun:Sun) {
+export function garden(e:Engine,h:Hole,sun:Sun,reefs:Reef[]) {
   const wood = new Batch(), leaves = new Batch(), grass = new Batch(), blooms = new Batch()
   const rng=random(h.n*883)
   const ground=(x:number,z:number)=>e.land(h.n,x,z)
@@ -86,6 +88,7 @@ export function garden(e:Engine,h:Hole,sun:Sun) {
       if(g.inland>4)grassTuft(grass,rng,x,g.y,z,rng(.043,.195),sun.pal.fairway)
     }
   }
+  buttresses(wood,e,h,reefs)
   // Stacked, eroded limestone breaks up the waterline.
   for(let j=0;j<h.length*3.1;j++){
     const x=rng(-105,105),z=rng(-48,h.length+41)
@@ -93,7 +96,18 @@ export function garden(e:Engine,h:Hole,sun:Sun) {
     if(h.n===7&&Math.hypot((x+23)*1.25,z-h.length+11)<18.4)continue
     if(g.inland>1.3 || g.inland< -8)continue
     const size=rng(.65,3.8)
-    wood.blob(x,g.inland>1 ? g.y*.43 : .15,z,size*1.41,Math.max(size,g.y*.6),size*1.31,tint(sun.pal.stone,rng(.71,1)),0,.06)
+    const rock=random(rng(0,0x100000000))
+    const rise=Math.max(size*rock(.5,1.3),g.y*.81)
+    const a=rock(0,TAU)
+    const d=size*rock(.71,1.22)
+    reefs.push({x,z,r:size*1.09,d:d*.84,angle:a})
+    block(wood,rock,x,-.87,z,size*1.31,rise+.86,d,a,size>2.42?1:0)
+    for(let i=0;i<3;i++){
+      const t=a+rock(-1.68,1.68)
+      const r=size*rock(.29,.69)
+      const px=x+Math.sin(t)*size*1.29,pz=z+Math.cos(t)*size*1.21
+      if(ground(px,pz).inland<.24)block(wood,rock,px,-.57,pz,r,r*rock(.54,1.6)+.52,r*.72,a+.2,0,i===0?travertine:chalk)
+    }
   }
   return [wood.mesh(sun.solid),leaves.mesh(sun.canopy),grass.mesh(sun.grass,false),blooms.mesh(sun.solid)]
 }

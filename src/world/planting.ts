@@ -213,7 +213,12 @@ export function planting(e:Engine,h:Hole,fixtures:Fixture[]=e.objects(h.n)) {
     const s=id===110?rng(7.7,14.8):rng(1.8,6.2)
     const dx=x+sea*rng(1.9,11)
     if (land(dx,z).inland>-1.2)continue
-    sow(id,dx,-s*.1,z,s,'shore',rng(-.44,.44),rng(.83,1.37))
+    // The sea arch opens out to the water. Eroded stacks can be broad
+    // shelves, tilted spurs or taller fingers, even along the same reef.
+    const facing=rng(-.44,.44)
+    const yaw=id===110?Math.PI*.5+facing:facing+i*2.39996323
+    const vertical=rng(.83,1.37)*(id===109?.78+.31*Math.sin(z*.39+dx*.61):1)
+    sow(id,dx,-s*(id===112?.038:.09),z,s,'shore',yaw,vertical)
     if(shores.length>0){
       const gift=pick(shores)
       const floatingItem=floating.has(gift)

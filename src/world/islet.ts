@@ -1,5 +1,6 @@
 import type { Vector3 } from 'three'
 import { Batch, TAU, random, tint, v, type Paint } from './geometry.ts'
+import { block } from '../nature/stone.ts'
 import { strata, type Ring } from '../nature/sculpt.ts'
 
 type Random=ReturnType<typeof random>
@@ -32,24 +33,11 @@ export function shoals(n:number,length:number){
  * successive strata, with separate sunlit caps and water-darkened feet. */
 export function outcrop(b:Batch,rng:Random,x:number,y:number,z:number,r:number,h:number,depth:number,angle:number){
   const count=5+Math.floor(rng(0,4))
-  const tilt=rng(-.27,.23)
-  const wall=Array.from({length:count},(_,i)=>{
-    const a=angle+i*TAU/count+rng(-.068,.068)
-    return {x:r*Math.cos(a)*rng(.87,1.14),z:depth*Math.sin(a)*rng(.88,1.15),split:rng(-.053,.053)}
-  })
-  let last:Vector3[]=[]
-  const palette=[0xac8579,0xc39980,0xe5bd99,0xf2d6af,0xffe6c1]
-  const lift=rng(-.39,.34)
-  for(const [j,[level,w]] of [[0,1.18],[.43,1.02],[.47,.96],[.91,.86],[1,.68]].entries()){
-    const color=tint(palette[j],rng(.85,1.05))
-    const row=wall.map(p=>v(x+p.x*w+lift*r*level,y+h*(level+p.split+tilt*p.x/r),z+p.z*w+level*depth*.11))
-    for(let i=0;i<count;i++){
-      const n=(i+1)%count
-      if(j)b.quad(last[i],row[i],row[n],last[n],tint(color,rng(.91,1.07)))
-      if(j===4)b.tri(row[i],v(x+r*lift,y+h*1.03,z),row[n],color)
-    }
-    last=row
-  }
+  // Each rock gets its own erosion seed. Keep the old site stream aligned
+  // so changes to the stratigraphy never relocate the houses or arches.
+  const key=Math.floor(rng(0,0x100000000))
+  for(let i=0;i<6+9*count;i++)rng()
+  block(b,random(key),x,y,z,r,h,depth,angle,h>3.1?1:0)
 }
 
 function bed(b:Batch,rng:Random,seed:number){

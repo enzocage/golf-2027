@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { block } from '../nature/stone.ts'
 import { outcrop } from './islet'
 import { Batch, TAU, random, tint, v } from './geometry'
 import type { Sun } from './sun'
@@ -118,7 +119,6 @@ export function coastline(n: number, length: number, sun: Sun) {
   const group = new Batch(), rocks = new Batch()
   const rng = random(121*n)
   const pal=sun.pal
-  const stone=pal.stone.clone().lerp(pal.shadow,.18)
   const center=length/2
   // Leave stretches of open horizon. The far ridges have wide bases and
   // compressed blue values, so individual landforms stay behind the course.
@@ -158,7 +158,7 @@ export function coastline(n: number, length: number, sun: Sun) {
       const w=s*rng(.21,.56)
       outcrop(rocks,rng,dx,-.81,dz,w,w*rng(.8,2.2),w*.73,a)
     }
-    rocks.blob(x+s,0,z+s,s*.42,s*.14,s*.27,stone,1,.12)
+    block(rocks,random(x*117),x+s,-.65,z+s,s*.44,s*.23,s*.28,n*.7,0)
   }
   const art=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false})
   const m=group.mesh(art,false,false)

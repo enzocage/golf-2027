@@ -3,6 +3,7 @@ import { Batch, TAU, random, tint, v, destroy, clamp } from '../world/geometry'
 import { Sun } from '../world/sun'
 import { sky, clouds, gull, coastline } from '../world/sky'
 import { contact } from '../world/terrain'
+import { block, cobble } from './stone.ts'
 import { Animal } from './fauna'
 import type { Specimen } from './models'
 import type { Engine } from '../engine'
@@ -30,11 +31,12 @@ export function island(sun:Sun,x:number,width:number,depth:number,beach:boolean)
     }
     prev=row
   })
+  const stones=random(47558)
   for(let i=0;i<22;i++){
     const a=rng(0,TAU)
     const s=rng(.09,.36)
     const rr=rng(1.09,1.31)
-    b.blob(x+Math.cos(a)*width*rr,-.96,Math.sin(a)*depth*rr,s*1.38,s,s,0xffebcc,0,.09)
+    block(b,stones,x+Math.cos(a)*width*rr,-1.23,Math.sin(a)*depth*rr,s*1.38,s*1.6+.23,s,a,0)
   }
   for(let i=0;i<37;i++){
     const a=rng(0,TAU)
@@ -42,7 +44,7 @@ export function island(sun:Sun,x:number,width:number,depth:number,beach:boolean)
     const u=x+Math.cos(a)*width*rr, w=Math.sin(a)*depth*rr
     if(i%5===0||beach){
       const size=rng(.031,.123)
-      b.blob(u,-.023,w,size*1.23,size*.62,size,beach?0xf6c999:0xf9e8ca,0,.11)
+      cobble(b,stones,u,-.023,w,size*1.23,size*.62,size,beach?0xf6c999:0xf9e8ca,.082)
       if(beach)continue
     }
     for(let j=0;j<4;j++){

@@ -3,6 +3,7 @@ import { Engine, Lie, type Hole, type Point, type Wind } from '../engine'
 import { landmark, type Location } from '../game/ambience'
 import { Sun } from './sun'
 import { Patches } from './patches'
+import type { Reef } from './cliffs'
 import { sea } from './sea'
 import { airborne } from './breeze'
 import { fairway, anchor, contact } from './terrain'
@@ -75,16 +76,27 @@ export class Island {
     this.air=airborne(sun)
     this.world.add(this.air)
     const terrain=fairway(engine,h,sun)
-    this.patches.push(Patches.grid(terrain))
-    this.world.add(terrain,sea(engine,h,sun,this.patches),coastline(n,h.length,sun),cloudbank)
-    cloudbank.position.set(0,0,h.length*.46)
+    const reefs:Reef[]=[]
+    const margin=garden(engine,h,sun,reefs)
     const objects=engine.objects(n)
+    const sites=planting(engine,h,objects)
+    for(const p of sites)if(p.type==='shore'){
+      const {x,z,yaw,scale:s}=p
+      if(p.id===110){
+        for(const sign of [-1,1]){
+          const u=sign*.351*s
+          reefs.push({x:x+u*Math.cos(yaw),z:z-u*Math.sin(yaw),r:.132*s,d:.159*s,angle:-yaw})
+        }
+      }else reefs.push({x,z,r:.345*s,d:.274*s,angle:-yaw})
+    }
+    this.patches.push(Patches.grid(terrain))
+    this.world.add(terrain,sea(engine,h,sun,this.patches,reefs),coastline(n,h.length,sun),cloudbank)
+    cloudbank.position.set(0,0,h.length*.46)
     this.landmark=landmark(h,objects)
-    for(const mesh of garden(engine,h,sun)){
+    for(const mesh of margin){
       this.world.add(mesh)
       this.patches.push(Patches.grid(mesh,11,0,1.08))
     }
-    const sites=planting(engine,h,objects)
     const terraces=foundations(engine,h,sites).mesh(sun.solid)
     this.world.add(terraces)
     this.patches.push(Patches.grid(terraces))

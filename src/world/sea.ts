@@ -1,13 +1,14 @@
 import * as T from 'three'
 import { type Engine, type Hole } from '../engine'
 import { Patches, type Cell } from './patches'
+import type { Reef } from './cliffs'
 import { shoals } from './islet'
 import { TAU, random } from './geometry'
 import type { Sun } from './sun'
 
 // A small field of signed coastline distances, sampled once from Blood and
 // used solely for shoals and animated foam. It also covers the isolated green.
-export function shoreline(e: Engine,h: Hole) {
+export function shoreline(e: Engine,h: Hole,reefs:Reef[]) {
   const width=360, height=Math.ceil(h.length+190)
   const coast=shoals(h.n,h.length)
   const values = new Uint8Array(width*height)
@@ -15,7 +16,26 @@ export function shoreline(e: Engine,h: Hole) {
     const d=Math.max(e.land(h.n,x-179.5,z-69.5).inland,coast(x-179.5,z-69.5))
     values[z*width+x] = Math.round(T.MathUtils.clamp((4-d)*6,0,255))
   }
-  const map=new T.DataTexture(values,width,height,T.RedFormat)
+  // A second channel carries an independent distance to the submerged
+  // footprint. Leave the passage through each arch clear. Restrict each
+  // stamp to its immediate vicinity, even on the longest holes.
+  const data=new Uint8Array(width*height*2)
+  for(let i=0;i<values.length;i++){
+    data[2*i]=values[i]
+    data[2*i+1]=255
+  }
+  for(const {x,z,r,d,angle} of reefs){
+    const c=Math.cos(angle),s=Math.sin(angle)
+    const px=x+179.5,pz=z+69.5,span=Math.max(r,d)+6
+    for(let j=Math.max(0,Math.floor(pz-span));j<height&&j<pz+span;j++)
+      for(let i=Math.max(0,Math.floor(px-span));i<width&&i<px+span;i++){
+        const u=(i-px)*c+(j-pz)*s,w=(j-pz)*c-(i-px)*s
+        const dist=(Math.sqrt(u*u/(r*r)+w*w/(d*d))-1)*Math.min(r,d)
+        const id=(j*width+i)*2+1
+        data[id]=Math.min(data[id],Math.max(0,Math.round((dist+1)*40)))
+      }
+  }
+  const map=new T.DataTexture(data,width,height,T.RGFormat)
   map.minFilter=map.magFilter=T.LinearFilter
   map.needsUpdate=true
   return map
@@ -133,7 +153,7 @@ function whitecaps(e:Engine,h:Hole,clock:Tide,patches:Patches[]){
   return mesh
 }
 
-export function sea(e: Engine, h: Hole, sun: Sun,patches:Patches[]) {
+export function sea(e: Engine, h: Hole, sun: Sun,patches:Patches[],reefs:Reef[]) {
   const pal=sun.pal
   const side=168
   const rows=h.length>360?196:154
@@ -147,7 +167,7 @@ export function sea(e: Engine, h: Hole, sun: Sun,patches:Patches[]) {
     const x=u*(137+1163*u*u*u*u),z=v*(h.length*.55+58+(1242-h.length*.55)*v**6)
     pos.setXYZ(i,x+rng(-.48,.48),.06,z+rng(-.66,.66)+h.length*.5)
   }
-  const foam=shoreline(e,h)
+  const foam=shoreline(e,h,reefs)
   const clock={t:sun.clock,breeze:{value:sun.flow},offset:{value:sun.drift},travel:sun.travel}
   const mat = new T.ShaderMaterial({
     uniforms:{
@@ -184,8 +204,10 @@ export function sea(e: Engine, h: Hole, sun: Sun,patches:Patches[]) {
         if(n.y<0.) n=-n;
         vec2 uv=point.xz;
         vec2 st=(uv+vec2(180.,70.))/vec2(360.,size);
-        float d=texture2D(shore,st).r * 42.5-4.;
-        if(any(lessThan(st,vec2(.001)))||any(greaterThan(st,vec2(.999)))) d=42.;
+        vec2 coast=texture2D(shore,st).rg;
+        float d=coast.r*42.5-4.;
+        float reef=coast.g*6.375-1.;
+        if(any(lessThan(st,vec2(.001)))||any(greaterThan(st,vec2(.999)))) {d=42.;reef=42.;}
         float dist=distance(cameraPosition,p);
         float shallow=1.-smoothstep(1.1,28.,d+1.6*sin(.071*uv.y-.18*t));
         float facet=dot(n,normalize(vec3(.64,.5,.5)));
@@ -203,6 +225,11 @@ export function sea(e: Engine, h: Hole, sun: Sun,patches:Patches[]) {
         float pulse=sin(d*1.42+t*1.19+sin(.22*uv.x+.44*uv.y)*.61);
         float foam=(1.-smoothstep(.5,5.6+6.2*surge,d))*smoothstep(.87,1.43,pulse+fizz*.74);
         float breaker=clamp(lip+lace*step(.23,fizz)+foam*.92+.76*smoothstep(.42,.88,point.y)*surge*step(.36,fizz),0.,1.);
+        float curl=reef-(.31+.46*surge)*rise+.31*fizz+.13*sin(uv.y*3.4+uv.x-t);
+        float wash=1.-smoothstep(.26,.86,curl);
+        float spray=(1.-smoothstep(.09,.39,abs(curl-1.09-.21*rise)))*step(.51,fizz);
+        color*=1.-.19*(1.-smoothstep(.51,2.65,reef));
+        breaker=max(breaker,max(wash,spray)*(.69+.26*fizz));
         color=mix(color,vec3(.87,1.,.975),breaker*.94);
 
         // Tapered kites of light ride the sun path. An opacity envelope

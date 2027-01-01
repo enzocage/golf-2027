@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { escarpment } from './cliffs.ts'
 import Delaunator from 'delaunator'
 import { Engine, Lie, type Hole, type Land } from '../engine'
 import { Batch, random, tint, up, v } from './geometry'
@@ -88,6 +89,7 @@ export function fairway(e: Engine, h: Hole, sun: Sun) {
   const tea = pal.green.clone().lerp(pal.fairway, .54)
   const herb = pal.rough.clone().lerp(new T.Color(0x567c57),.47)
   const seats=new T.Color(0xb68f69)
+  const cliff=escarpment(mesh,h.n)
   const redRock = pal.stone.clone().lerp(new T.Color(0xc78263),.4)
   for (let i=0; i<tri.length; i+=3) {
     const a=vertices[tri[i]], b=vertices[tri[i+1]], c=vertices[tri[i+2]]
@@ -109,6 +111,10 @@ export function fairway(e: Engine, h: Hole, sun: Sun) {
     const color=tint(base,1 + mowing + rng(-scatter, scatter))
     if(h.n===10&&rock&&z>h.length-8&&Math.abs(x)<44)color.lerp(seats,.76)
     if (rock && axis.y < .66) color.lerp(pal.shadow, rng(.08,.31))
+    if(rock && g.inland<3.5 && (a.inland<3.5 || b.inland<3.5 || c.inland<3.5)){
+      cliff(a,flip?c:b,flip?b:c,.945+.35*(color.r-base.r))
+      continue
+    }
     for (const pt of flip ? [a,c,b] : [a,b,c]) {
       soft.copy(axis).lerp(pt.normal,green ? 0 : rock ? .14 : .30).normalize()
       mesh.vertex(pt.pos.x,pt.pos.y,pt.pos.z,soft,color)

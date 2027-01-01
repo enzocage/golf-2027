@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { Batch, v } from '../world/geometry.ts'
+import { weathered } from './weathering.ts'
 import { fauna } from './fauna.ts'
 import { hellas } from './hellas.ts'
 import { ancient } from './ancients.ts'
@@ -34,7 +35,10 @@ export function generate({group,model}:Entry) {
   const draw={baum:grove,nadel:grove,palme:south,busch:scrub,blume:flowers,gras:field,fels:rocks,ufer:shore,
     wiese:meadow,halme:grassesInWind,urbaum:ancient,ruine:hellas,tier:fauna}
   draw[group](model,b)
-  const geo=b.geometry()
+  return onPlinth(b.geometry())
+}
+
+function onPlinth(geo:T.BufferGeometry) {
   geo.computeBoundingBox()
   const box=geo.boundingBox!, center=box.getCenter(v()), s=box.getSize(v())
   const scale=1/Math.max(s.x,s.y,s.z)
@@ -69,7 +73,8 @@ async function load():Promise<Specimen[]> {
       const o=bundles.get(source)?.getObjectByName(model) as T.Mesh | undefined
       if(!o?.isMesh)throw Error('Modell fehlt • '+model)
       mesh=o.geometry.toNonIndexed()
-      mesh.computeVertexNormals()
+      if(record.group==='fels')mesh=onPlinth(weathered(mesh,model))
+      else mesh.computeVertexNormals()
     }
     mesh.computeBoundingBox()
     mesh.computeBoundingSphere()
