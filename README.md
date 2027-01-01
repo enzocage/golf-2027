@@ -200,6 +200,10 @@ Schau auf Bahn 3 vom Grün aus nach rechts. Auf der kleinen Nachbarinsel führt 
 
 ## Naturmodelle
 
+**[Die Natur von Marea · Bildführer zum Herunterladen (PDF, 10 Seiten)](https://github.com/enzocage/marea-golf/raw/refs/heads/main/docs/spielauswahl.pdf)**
+
+Alle 132 Favoriten mit Bild, Name und Modellnummer. Tippe auf ein Modell, um es im Naturatelier zu drehen. Die 27 Tierbilder auf den Seiten 8 bis 10 öffnen direkt den jeweiligen Standort. Die Bilder im PDF sind auch offline sichtbar. Für die Links brauchst du Zugang zum [Onlinespiel](https://marea-golf-2027.enzo-cage.chatgpt.site/).
+
 ![Schaumkronen und türkises Flachwasser vor der Möweninsel](docs/screenshots/moeweninsel.png)
 
 Zwei Wolkenschichten ziehen über die Insel. Licht und Schatten wandern über die Bahn, Gräser und Kronen reagieren auf den Wind. Wellen heben einzelne Schaumkronen an, während die Brandung der tatsächlichen Küstenlinie folgt. Bei Bedarf reduziert die automatische Grafikeinstellung Auflösung, Schattendetails und Sichtweite kleiner Pflanzen.
@@ -215,6 +219,8 @@ Mit dem Herz oder **F** merkst du dir Modelle. **Meine Auswahl** startet auf ein
 Auf den 18 Bahnen findest du 122 eigene Modelle und 112 ausgewählte Arbeiten von Kenney, Quaternius, sjolle und FabinhoSC. Die [Bepflanzung](src/world/planting.ts) folgt Gelände und Wasserlinie. Die Grafik wechselt mit der Entfernung zwischen drei Detailstufen. [Alle 234 in der Bildübersicht](docs/natur.png) · [Quellen, Lizenzen und Aufbereitung](docs/NATUR.md) · [Katalog](public/nature/catalog.json)
 
 ### Blumenwiesen
+
+[![Schwalbenschwänze über den Sonnenblumen an Bahn 8](docs/screenshots/sonnenblumen.jpg)](https://marea-golf-2027.enzo-cage.chatgpt.site/#natur-145)
 
 ![30 verschiedene Wildblumen und sechs Ziergräser im Spiel](docs/screenshots/blumen.png)
 
