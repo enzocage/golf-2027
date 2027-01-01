@@ -28,24 +28,24 @@ const cheek=(b:Sculpt)=>{
     return color.multiplyScalar(.978+.05*f+.023*Math.sin(252*q.z+q.x*70))
   },64,5,(q,a)=>{
     const l=Math.abs(q.z)
-    q.z*=1+.105*bell((q.x-.092)/.061,(q.y+.033)/.033)-.077*bell((q.x-.067)/.044,(q.y-.025)/.023)
+    q.z*=1+.105*bell((q.x-.092)/.061,(q.y+.033)/.033)-.123*bell((q.x-.076)/.049,(q.y-.026)/.022)
     q.y+=.008*bell((q.x-.076)/.047,(l-.078)/.033)*Math.max(0,Math.cos(a))
   })
 }
 function eyes(s:number,material:T.Material){
   const root=new T.Group()
-  root.position.copy(sideOf(s,.072,.028,-.0056))
-  root.rotation.y=s*.445
+  root.position.copy(sideOf(s,.079,.028,-.0103))
+  root.rotation.y=s*.514
   root.rotation.z=-.106
   const glint=new Sculpt()
   const towards=new T.Quaternion().setFromEuler(root.rotation)
   const back=towards.clone().invert()
-  const at=(x:number,y:number,h=0)=>v(x,y,s*(.0152-.0086*(x/.041)**2-.0061*(y/.03)**2+h))
+  const at=(x:number,y:number,h=0)=>v(x,y,s*(.0148-.0078*(x/.041)**2-.0047*(y/.03)**2+h))
   glint.grid(28,9,(u,t)=>{
     const a=TAU*u
-    return at(.037*t*Math.cos(a),.0212*t*Math.sin(a))
+    return at(.035*t*Math.cos(a),.0208*t*Math.sin(a))
   },(_,t)=>mix(0xe4c090,0xa35a35,.12+.29*t),true,s<0)
-  const center=.0049
+  const center=.0044
   const lens=(x:number,y:number,h=0)=>at(x+center,y+.0005,.0011+h)
   for(const [r,h,c] of [[.0247,.00019,coffee],[.0221,.00052,iris]]){
     glint.grid(48,6,(u,t)=>lens(Math.cos(u*TAU)*r*t,Math.sin(u*TAU)*r*t,h),
@@ -53,7 +53,7 @@ function eyes(s:number,material:T.Material){
   }
   // A rounded horizontal pupil, not a dot.
   const gate=(a:number)=>Math.sign(a)*Math.abs(a)**.53
-  glint.grid(36,4,(u,t)=>lens(.0186*gate(Math.cos(TAU*u))*t,.0069*gate(Math.sin(TAU*u))*t,.0012),
+  glint.grid(36,4,(u,t)=>lens(.018*gate(Math.cos(TAU*u))*t,.0078*gate(Math.sin(TAU*u))*t,.0012),
     0x20161a,true,s<0)
   for(const [x,y,r] of [[.008,.007,.0049],[-.009,-.005,.0019]]){
     glint.grid(12,2,(u,t)=>lens(x+r*Math.cos(u*TAU)*t,y+r*Math.sin(u*TAU)*t,.00184),white,true,s<0)
@@ -182,7 +182,7 @@ export function face(coat:T.Material,details:T.Material){
       lock(f,q,q.clone().add(v(-.039,-.012,s*.007)),end,
         .014,i%2?caramel:russet,i%2?0xe49954:0xcd8145,v(0,1,0),.26)
     }
-    f.tube(t=>sideOf(s,.101-.062*t,.057+.013*Math.sin(Math.PI*t)+.002*t,-.001),
+    f.tube(t=>sideOf(s,.109-.064*t,.056+.013*Math.sin(Math.PI*t)+.002*t,-.002),
       t=>.0013+.0065*Math.sin(Math.PI*t)**.65,mix(flax,cream,.32),9,22)
   }
   const rng=random(914)

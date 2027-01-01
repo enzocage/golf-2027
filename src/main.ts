@@ -38,7 +38,7 @@ async function boot() {
   const route=()=>{
     if(location.hash.startsWith('#natur')){
       if(studio)return
-      if(home?.dressing||game&&(game.replay||game.dressing||game.drag||game.phase!=='ready')){
+      if(home?.visit||home?.dressing||game&&(game.replay||game.dressing||game.drag||game.phase!=='ready')){
         location.hash=''
         return
       }

@@ -39,6 +39,7 @@ export class Caddie {
     this.root.name='Brisa'
     this.root.scale.setScalar(goatScale)
   }
+  get head(){return this.face.head}
   update(t:number,wind:T.Vector2,action:Action={},ground:Ground=level){
     const m=behaviour(t,wind,this.root.rotation.y,action,this.root.position)
     const {graze,down,breath,motion,tilt,travel,sway,turn,lean,rollBody,watch}=m

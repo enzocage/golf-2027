@@ -15,6 +15,7 @@ import { clock, el, icon, pad, read, save } from './elements'
 import { audioControls, bindAudio, mixer, syncAudio } from './mixer'
 import { PadMenu,readPad } from './gamepad'
 import { fullButton } from './fullscreen'
+import { VisitBrisa,locateBrisa } from './brisa'
 import { Dressing,portrait } from './players'
 import { instructions,settings } from './panels'
 import { challenge, competition } from './duel'
@@ -42,6 +43,7 @@ export class Home{
   controller=new AbortController()
   player=selectedPlayer()
   dressing?:Dressing
+  visit?:VisitBrisa
   saved?:Progress
   score?:Progress
   active=true
@@ -82,6 +84,7 @@ export class Home{
           ${audioControls()}${fullButton()}
           <button class="round" id="options" aria-label="Einstellungen" title="Einstellungen">${icon(Settings2)}</button>
         </header>
+        <button id="brisa" aria-label="Brisa besuchen" aria-keyshortcuts="B"><span>Brisa besuchen</span></button>
         <div class="mast">
           <div class="brand">${ornament}<h1>Marea</h1><p>Golf im Mittelmeerlicht</p></div>
           <div class="start-actions">
@@ -110,10 +113,19 @@ export class Home{
     el('studio').onclick=()=>{location.hash='natur'}
     el('help').onclick=()=>this.help()
     el('options').onclick=()=>this.options()
+    el('brisa').onclick=()=>{
+      if(this.visit)return
+      this.visit=new VisitBrisa(this.renderer,this.e,()=>{
+        this.visit=undefined
+        this.blockPad=true
+        this.resize()
+      })
+    }
     el('dress').onclick=()=>this.figure()
     if(this.score)el('last').onclick=()=>showCard(this.panel,this.e,this.score!,()=>this.panel.close())
     window.addEventListener('keydown',ev=>{
-      if(this.panel.open||this.dressing||ev.ctrlKey||ev.altKey||ev.metaKey||ev.repeat)return
+      if(this.panel.open||this.dressing||this.visit||ev.ctrlKey||ev.altKey||ev.metaKey||ev.repeat)return
+      if(ev.code==='KeyB')el('brisa').click()
       if(ev.code==='KeyG')this.figure()
       if(ev.code==='KeyK')el('last')?.click()
       if((ev.code==='Enter'||ev.code==='Space')&&ev.target===document.body){
@@ -128,7 +140,8 @@ export class Home{
     el('dress').innerHTML=portrait(this.player)+'<span>'+players[this.player].name+'</span>'+icon(ChevronRight,17)
   }
   resize(){
-    if(this.dressing)this.dressing.resize()
+    if(this.visit)this.visit.resize()
+    else if(this.dressing)this.dressing.resize()
     else this.detail.apply(this.renderer,this.s)
   }
   options(){
@@ -221,18 +234,21 @@ export class Home{
     this.previous=pressed
   }
   frame(now:number){
+    if(this.visit){this.visit.frame(now);return}
     if(this.dressing){this.dressing.frame(now);return}
     this.gamepad()
-    if(!this.active||this.dressing)return
+    if(!this.active||this.dressing||this.visit)return
     this.detail.measure(this.renderer,this.s,now,now-this.last)
     this.last=now
     const t=now-this.born
     welcome(this.s,preferences.reducedMotion?0:t)
     this.s.draw(this.renderer,t)
+    locateBrisa(this.s,el('brisa'))
     sound.update(this.s,8)
   }
   dispose(keepIsland=false){
     this.active=false
+    this.visit?.dispose()
     this.controller.abort()
     this.panel.close()
     if(!keepIsland)this.s.dispose()

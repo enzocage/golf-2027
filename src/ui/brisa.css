@@ -1,0 +1,42 @@
+#brisa{position:absolute;background:transparent;border-radius:42%;cursor:pointer;touch-action:manipulation}
+#brisa span{position:absolute;top:-34px;margin:auto;background:var(--paper);color:var(--ink);box-shadow:var(--shadow);border-radius:20px;white-space:nowrap;padding:7px 14px;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s}
+#brisa:focus-visible span{opacity:1}
+@media(hover:hover){#brisa:hover span{opacity:1;transform:translateY(-2px)}}
+.with-brisa #ui{visibility:hidden}
+#brisa-visit{--side:max(var(--edge),env(safe-area-inset-left));width:100%;height:100dvh;max-width:none;max-height:none;overflow:hidden;padding:0;margin:0;border-radius:0;background:transparent;box-shadow:none;outline:none}
+#brisa-visit::backdrop{background:transparent;backdrop-filter:none}
+#brisa-visit header{position:absolute;z-index:3;top:max(var(--edge),env(safe-area-inset-top));left:var(--side);right:max(var(--edge),env(safe-area-inset-right));margin:0}
+#brisa-title{position:absolute;left:50%;transform:translateX(-50%);color:var(--paper);font-size:clamp(2rem,6.65vh,4.35rem);font-weight:655;font-style:italic;letter-spacing:-.06em;text-shadow:0 2px 14px #18496d6e;pointer-events:none}
+#brisa-visit .round,#brisa-back{background:var(--paper);box-shadow:var(--shadow)}
+#brisa-visit button[aria-pressed=true]{background:var(--gold)}
+#brisa-turn{position:absolute;inset:0;touch-action:none;cursor:grab}
+#brisa-turn:active{cursor:grabbing}
+#brisa-left,#brisa-right{position:absolute;top:calc(50% - 23px)}
+#brisa-left{left:var(--side)}
+#brisa-right{right:max(var(--edge),env(safe-area-inset-right))}
+#brisa-visit footer{position:absolute;bottom:max(var(--edge),env(safe-area-inset-bottom));left:0;right:0;margin:0;pointer-events:none}
+.brisa-actions{display:flex;align-items:center;padding:5px;border-radius:27px;pointer-events:auto;gap:4px}
+.brisa-actions button{height:52px;padding:0 19px;border-radius:23px}
+.brisa-actions button svg{color:var(--jade)}
+.brisa-actions button[aria-pressed=true] svg{color:var(--ink)}
+@media(hover:hover){.brisa-actions button:hover{background:#e8eddf}}
+@media(max-width:795px){
+ .brisa-actions{gap:1px}
+ .brisa-actions button{flex-direction:column;gap:3px;height:60px;font-size:clamp(.65rem,2.9vw,.84rem);width:clamp(56px,18vw,93px);padding:0 3px;border-radius:20px}
+}
+@media(max-width:550px){
+ #brisa-left,#brisa-right{width:37px;height:37px;top:auto;bottom:calc(97px + env(safe-area-inset-bottom))}
+ #brisa-back{width:42px;padding:0}
+ #brisa-back span{display:none}
+}
+@media(max-height:490px) and (min-aspect-ratio:1/1){
+ #brisa-visit header{top:max(8px,env(safe-area-inset-top))}
+ #brisa-visit footer{bottom:max(7px,env(safe-area-inset-bottom))}
+ #brisa-visit .round,#brisa-back{width:37px;min-height:37px;height:37px;padding:0}
+ #brisa-visit h2{font-size:1.75rem}
+ #brisa-back span{display:none}
+ .brisa-actions{padding:3px}
+ .brisa-actions button{gap:5px;flex-direction:row;font-size:.81rem;width:auto;height:35px;padding:0 11px}
+ .brisa-actions svg{height:17px;width:17px}
+}
+@media(max-height:490px) and (max-width:535px){.brisa-actions button{width:17vw;padding:0}.brisa-actions button svg{display:none}}

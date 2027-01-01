@@ -17,6 +17,7 @@
     "portraits": "node scripts/portraits.mjs",
     "pairs": "node scripts/portraits.mjs --pairs",
     "thumbnails": "node scripts/thumbnails.mjs",
+    "test:brisa": "node scripts/brisa-test.mjs",
     "test:players": "node scripts/players-test.mjs",
     "test:fullscreen": "node scripts/fullscreen-test.mjs",
     "test:controls": "node scripts/controls-test.mjs",

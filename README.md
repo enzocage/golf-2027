@@ -105,6 +105,10 @@ Beim Drive verlagert sich das Gewicht auf den vorderen Fuß. Die Hüfte führt d
 
 ## Brisa
 
+![Brisa mit einem Schwalbenschwanz auf der Nase](docs/screenshots/brisa.png)
+
+Tippe auf der Startseite auf Brisa oder drücke **B**. In der Bucht kannst du sie rufen, am Kopf kraulen, Lavendel anbieten, einen Schwalbenschwanz beobachten oder sie dösen lassen. Die Tasten **1–5** spielen dieselben Begegnungen ab. Ziehe mit der Maus oder einem Finger für die Rundumsicht. Mit der Lupe oder **Z** kommst du näher. **Esc** führt dich zurück.
+
 Brisa bleibt an ihrem Platz, wenn du zielst. Achte auf ihre Ohren, wenn Wind aufkommt. Lässt du dir am Abschlag Zeit, geht sie ein paar Schritte, schnuppert am Lavendel und knabbert eine Blüte ab. Ihre Glocke und die Schläger in den Satteltaschen schwingen dabei nach.
 
 Beim Abschlag verfolgt sie den Ball mit dem Kopf. Auf dem Grün legt sie sich auf die tiefere Seite des Lochs. Das hilft beim Lesen des Gefälles. Nach drei misslungenen Schlägen kommt sie zu dir und stupst dich an.
@@ -249,7 +253,7 @@ Die [Hinweise zu Bibliotheken, Schriften, Symbolen und Naturmodellen](docs/HINWE
 
 `npm run build` erzeugt die eigenständige `index.html` und die Webversion in `dist/online/`. Übernimm für eine Website den vollständigen Inhalt dieses Ordners einschließlich `music/`, `audio/`, `nature/`, Manifest und App-Symbolen. Mit `npm run icons` lassen sich die PNG-Symbole aus [icon.svg](public/icon.svg) neu erzeugen.
 
-Die [zehn neuen Figuren](src/game/collections.ts) entstehen aus [modellierten Gesichtern, Kleidung und einem gemeinsamen Skelett](src/world/golf). `npm run portraits` rendert die Porträts für die Auswahl. `npm run pairs` erzeugt das Bild der fünf Paare für diese Seite. Mit `npm run test:players` prüfst du die Auswahl und den Probeschwung im Browser.
+Die [zehn neuen Figuren](src/game/collections.ts) entstehen aus [modellierten Gesichtern, Kleidung und einem gemeinsamen Skelett](src/world/golf). `npm run portraits` rendert die Porträts für die Auswahl. `npm run pairs` erzeugt das Bild der fünf Paare für diese Seite. Mit `npm run test:players` prüfst du die Auswahl und den Probeschwung im Browser. `npm run test:brisa` prüft die Begegnungen mit [Brisa](src/world/caddie), die Touch-Steuerung und die Rückkehr zum Abschlag.
 
 Der Kern in [engine/flight.blood](engine/flight.blood) integriert Luftwiderstand, Magnus-Auftrieb, Seitendrall und Wind mit 60 festen Zeitschritten pro Sekunde. Alle 18 Bahnen liegen in [engine/course.blood](engine/course.blood). Zweimal Par 36, zusammen 6.100 Meter. [engine/play.blood](engine/play.blood) berechnet die komplette Spur eines Schlags einschließlich Wind, Boden, Hindernissen, Ausrollen, Wasserkontakt und Lochrand. Der typisierte [Browser-Adapter](src/engine.ts) liest diese Daten aus dem WebAssembly-Modul. Three.js zeichnet die Insel mit prozeduralen Modellen, animiertem Wasser und Schatten.
 
