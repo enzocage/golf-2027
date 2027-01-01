@@ -143,7 +143,10 @@ export function address(p:Design,state:Motion){
   const y=delta.addScaledVector(x,-toe).normalize()
   const z=v().crossVectors(x,y).normalize()
   const q=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z))
-  return {x,q,grip,length,toe,face,angle}
+  // The shaft may lean towards the target as well as across the feet.
+  // Counter both rotations so the striking plane is square to +Z at contact.
+  const headFrame=q.clone().invert().multiply(ori(Math.PI,0,0))
+  return {x,q,grip,length,toe,face,headFrame}
 }
 
 export const wristOffset=(s:number)=>v(-.023,-.032*s-.041,-s*.032)
@@ -152,7 +155,7 @@ const wristAt=(q:T.Quaternion,s:number)=>wristOffset(s).applyQuaternion(q)
 /** A two-lever arc. The club stays in the hands while its angle to
  * the lead forearm changes throughout the takeaway and the release. */
 function clubPose(p:Design,state:Motion,k:Stage,f:Frame){
-  const {q,grip,length,x,toe,angle}=address(p,state)
+  const {q,grip,length,x,toe,headFrame}=address(p,state)
   const {hands,lag,finish,step,after,rest}=k
   const {putt,through,back,walk=0,fall=0,sit=0,leap=0}=state
   const pivot=grip.clone()
@@ -277,7 +280,7 @@ function clubPose(p:Design,state:Motion,k:Stage,f:Frame){
     return {s,shoulder,elbow,wrist}
   }
   const arms=[arm(-1,trail,pivot.clone().add(offB)),arm(1,lead,pivot.clone().add(offA))]
-  return {pivot,q,length,sweet,arms,toe,angle,hello}
+  return {pivot,q,length,sweet,arms,toe,headFrame,hello}
 }
 
 export function swingPose(p:Design,t:number,state:Motion){

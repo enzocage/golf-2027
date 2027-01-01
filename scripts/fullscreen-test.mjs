@@ -8,17 +8,21 @@ const browser=await chromium.launch({
   args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']
 })
 try{
-  const page=await browser.newPage({viewport:{width:968,height:545}})
   const errors=[]
-  page.on('pageerror',err=>errors.push(String(err)))
-  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
-  await hosted(page)
-  await page.addInitScript(()=>{
-    let tick, time=1000
-    performance.now=()=>time
-    window.requestAnimationFrame=fn=>{tick=fn;return 0}
-    window.step=dt=>{time+=dt;tick(time)}
-  })
+  const startPage=async storageState=>{
+    const tab=await browser.newPage({viewport:{width:968,height:545},storageState})
+    tab.on('pageerror',err=>errors.push(String(err)))
+    tab.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
+    await hosted(tab)
+    await tab.addInitScript(()=>{
+      let tick, time=1000
+      performance.now=()=>time
+      window.requestAnimationFrame=fn=>{tick=fn;return 0}
+      window.step=dt=>{time+=dt;tick(time)}
+    })
+    return tab
+  }
+  let page=await startPage()
   const ready=()=>page.waitForSelector('body[data-ready]',{state:'attached',timeout:30000})
   const press=async sel=>{
     await page.locator(sel).evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
@@ -198,7 +202,11 @@ try{
   await screen(false)
   assert.equal(await page.evaluate(()=>window.attempts),2)
   assert.match(await page.locator('#screen-info').textContent(),/blockiert/)
-  // Grant automatic fullscreen to this one disposable test context.
+  // Simulate a fresh pre-authorized visit with the existing save. Chromium
+  // temporarily suppresses automatic re-entry after a manual exit in a tab.
+  const saved=await page.context().storageState()
+  await page.close()
+  page=await startPage(saved)
   const input=await page.context().newCDPSession(page)
   const {targetInfo}=await input.send('Target.getTargetInfo')
   const browserContextId=targetInfo.browserContextId
@@ -207,7 +215,7 @@ try{
     permission:{name:'fullscreen',allowWithoutGesture:true},
     setting:'granted',origin:'http://localhost',browserContextId
   })
-  await page.reload()
+  await page.goto('http://localhost/')
   await ready()
   await screen(true)
   await press('#fullscreen')

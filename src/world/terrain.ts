@@ -39,6 +39,19 @@ export function fairway(e: Engine, h: Hole, sun: Sun) {
     }
   }
 
+  // Match Blood's five 5 m terrace drops at the Treppen. A coarse
+  // triangle across a lip can otherwise hide the ball and both shoes.
+  if(h.n===8){
+    for(let i=0;i<5;i++)for(let row=0;row<=16;row++){
+      const z=39+42*i+row*5/16
+      const center=e.route(h.n,z)
+      for(let x=center-52;x<=center+52;x+=1.38){
+        const g=e.land(h.n,x,z)
+        if(g.inland>0)add(x,z,g)
+      }
+    }
+  }
+
   // Insert the actual sand and green boundaries before triangulating.
   // Joining two unlike coarse faces used to make metre-wide teeth on the
   // bunker lips. Bisection uses the same lie function as the golf ball.

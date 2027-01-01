@@ -114,7 +114,7 @@ export class IslandGolfer {
       h.visible=i===(state.putt?2:state.club<2?0:1)
       if(!h.visible)continue
       h.position.set(club.toe,length,0)
-      h.rotation.z=club.angle
+      h.quaternion.copy(club.headFrame)
     }
   }
 }
