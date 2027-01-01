@@ -37,7 +37,7 @@ async function boot() {
   }
   const route=()=>{
     if(location.hash.startsWith('#natur')){
-      if(studio)return
+      studio?.dispose()
       if(home?.visit||home?.dressing||game&&(game.replay||game.dressing||game.drag||game.phase!=='ready')){
         location.hash=''
         return
@@ -46,7 +46,9 @@ async function boot() {
       current?.controller.abort()
       current?.panel.close()
       sound.view(true)
-      studio=new Studio(renderer,engine,catalog,()=>{location.hash=''},Number(location.hash.split('-')[1])-1||0,game?'Zum Golfplatz':'Startseite',location.hash.endsWith('-ort'))
+      const mode=location.hash==='#natur-standard'?'standard':location.hash.endsWith('-ort')?'field':'model'
+      studio=new Studio(renderer,engine,catalog,()=>{location.hash=''},Number(location.hash.split('-')[1])-1||0,
+        game?'Zum Golfplatz':'Startseite',mode)
     }else{
       const current=home??game
       if(!studio&&current)return
@@ -58,7 +60,7 @@ async function boot() {
       else title()
     }
   }
-  if(query.has('natur'))location.hash='natur'
+  if(query.has('natur')&&!location.hash.startsWith('#natur'))history.replaceState(null,'','#natur')
   route()
   window.addEventListener('hashchange',route)
   window.addEventListener('resize',()=>(studio??game??home)?.resize())

@@ -15,6 +15,7 @@ import './studio.css'
 const moods=['Morgen','Mittag','Nachmittag','Abend']
 const normal=(s:string)=>s.toLocaleLowerCase('de').replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u').replace(/ß/g,'ss').trim()
 const source=(item:Specimen)=>sources[item.source]
+const standard='standard'
 const choice=(obj:Record<string,string>)=>Object.entries(obj).map(([id,name])=>'<option value="'+id+'">'+name+'</option>').join('')
 // Optional breaks at word boundaries for narrow catalogue cells.
 const splitTitle=(s:Specimen)=>s.group==='tier'?s.title.replace(/^(Schnee|Eich|Braunbrust|Land|Smaragd|Strand|Schwalben|Rosa|Seiden|Hirten|Glocken|Enten)/,'$1&shy;'):s.title
@@ -34,7 +35,7 @@ function page(){
           ${icon(Search,19)}<input type="search" id="search" placeholder="Modelle suchen" aria-label="Modelle durchsuchen" autocomplete="off">
         </div>
         <div class="selectors">
-          <label><select aria-label="Kategorie" id="group"><option value="">Alle Kategorien</option>${choice(groups)}</select>${icon(ChevronDown,15)}</label>
+          <label><select aria-label="Kategorie" id="group"><option value="">Alle Kategorien</option><option value="standard">Spielauswahl</option>${choice(groups)}</select>${icon(ChevronDown,15)}</label>
           <label><select aria-label="Herkunft" id="author"><option value="">Alle Quellen</option>${choice(Object.fromEntries(Object.entries(sources).map(([id,s])=>[id,s.title])))}</select>${icon(ChevronDown,15)}</label>
         </div>
         <div id="count"></div>
@@ -114,7 +115,7 @@ export class Studio {
   initial:number
   label:string
   last=0
-  constructor(renderer:WebGLRenderer,engine:Engine,catalog:Specimen[],exit:()=>void,initial=0,label='Zum Golfplatz',field=false){
+  constructor(renderer:WebGLRenderer,engine:Engine,catalog:Specimen[],exit:()=>void,initial=0,label='Zum Golfplatz',mode:'model'|'field'|'standard'='model'){
     this.renderer=renderer
     this.engine=engine
     this.catalog=catalog
@@ -131,7 +132,10 @@ export class Studio {
     el('catalog').style.setProperty('--rows',Math.ceil(catalog.length/12)*100+'%')
     el('leave').onclick=exit
     this.listen()
-    if(field&&this.selected.group==='tier'){
+    if(mode===standard){
+      el<HTMLSelectElement>('group').value=standard
+      this.selected=catalog[Number(priorityIds[0])-1]
+    }else if(mode==='field'&&this.selected.group==='tier'){
       this.field=true
       el<HTMLSelectElement>('group').value='tier'
     }
@@ -140,9 +144,14 @@ export class Studio {
     this.update()
     this.toActive()
   }
-  get list(){return this.catalog.filter(s=>this.saved.has(s.id))}
+  get standard(){return el<HTMLSelectElement>('group').value===standard}
+  get list(){
+    return this.standard?priorityIds.map(id=>this.catalog[Number(id)-1]):this.catalog.filter(s=>this.saved.has(s.id))
+  }
+  get listSize(){return this.standard?priorityIds.length:this.saved.size}
+  get listTitle(){return this.standard?'Spielauswahl':'Meine Auswahl'}
   get available(){return this.shown.length?this.shown:this.catalog}
-  get pageCount(){return Math.max(1,Math.ceil(this.saved.size/this.pageSize))}
+  get pageCount(){return Math.max(1,Math.ceil(this.listSize/this.pageSize))}
   get preview(){
     if(this.collection){
       const offset=this.pageIndex*this.pageSize
@@ -187,7 +196,7 @@ export class Studio {
       this.closeField()
       this.stage.show(this.preview,this.collection)
     }
-    el('info').innerHTML=group?`<small>Deine Insel · ${this.saved.size} gemerkt</small><h2>Meine Auswahl</h2><span>${this.pageCount>1?'Seite '+(this.pageIndex+1)+' von '+this.pageCount:'Gemeinsame Ansicht'}</span>`:
+    el('info').innerHTML=group?`<small>${this.standard?'Auf den 18 Bahnen · '+this.listSize+' Modelle':'Deine Insel · '+this.listSize+' gemerkt'}</small><h2>${this.listTitle}</h2><span>${this.pageCount>1?'Seite '+(this.pageIndex+1)+' von '+this.pageCount:'Gemeinsame Ansicht'}</span>`:
       `<small>${s.id} · ${groups[s.group]}</small><h2>${s.title}</h2><div class="credit"><a href="${src.url}" target="_blank" rel="noopener noreferrer">${src.title}${s.source==='marea'?'':' · CC0'} ${icon(ExternalLink,12)}</a> · ${s.triangles.toLocaleString('de-DE')} Dreiecke</div>`
     el('captions').innerHTML=pair?this.preview.map(s=>`<button data-star="${s.id}" class="paper" aria-pressed="${this.saved.has(s.id)}">${icon(Heart,15)} ${s.id} · ${s.title}</button>`).join(''):''
     el('compare').innerHTML=icon(group||pair?X:Columns2,18)+(group?'Einzelansicht':pair?'Vergleich aus':'Vergleich')
@@ -262,7 +271,14 @@ export class Studio {
   filter(){
     const query=normal(el<HTMLInputElement>('search').value)
     const g=el<HTMLSelectElement>('group').value,a=el<HTMLSelectElement>('author').value
-    this.shown=this.catalog.filter(s=>(!this.favoritesOnly||this.saved.has(s.id))&&(!g||g===s.group)&&(!a||a===s.source)
+    const priority=this.standard
+    const list=priority?this.list:this.catalog
+    el('selection').innerHTML=icon(Trees)+this.listTitle
+    for(const [id,verb] of [['copy','kopieren'],['download','als Text speichern']]){
+      const btn=el(id)
+      btn.setAttribute('aria-label',btn.title=this.listTitle+' '+verb)
+    }
+    this.shown=list.filter(s=>(!this.favoritesOnly||this.saved.has(s.id))&&(!g||priority||g===s.group)&&(!a||a===s.source)
       &&(!query||normal(s.id+' '+s.title+' '+s.model+' '+source(s).title+' '+groups[s.group]).includes(query)))
     el('count').innerHTML='<b>'+this.shown.length+' von '+this.catalog.length+'</b> Modellen'
     el('items').innerHTML=this.shown.length?this.shown.map(s=>`<div class="specimen"><button data-read="${s.id}" title="${s.title} · ${source(s).title}">
@@ -281,6 +297,10 @@ export class Studio {
     for(const id of ['search','group','author'])el<HTMLInputElement>(id).value=''
     this.favoritesOnly=false
     this.filter()
+    if(this.collection){
+      if(!this.listSize)this.collection=false
+      this.update()
+    }
   }
   toActive(){
     const b=el('items').querySelector<HTMLButtonElement>('[data-read="'+this.selected.id+'"]')
@@ -312,7 +332,7 @@ export class Studio {
     else this.saved.add(id)
     if(!save('natur',[...this.saved]))this.toast('Nur in dieser Sitzung gespeichert. Lade die Liste als Text herunter.')
     if(this.favoritesOnly)this.filter()
-    if(this.collection){
+    if(this.collection&&!this.standard){
       if(!this.saved.size)this.collection=false
       this.update()
     }
@@ -322,7 +342,7 @@ export class Studio {
     return 'Marea · Meine Naturauswahl\n\n'+this.list.map(s=>s.id+' · '+s.title+' · '+source(s).title+' ('+s.model+')').join('\n')
   }
   async share(copy:boolean){
-    if(!this.saved.size){this.toast('Mit dem Herz merkst du dir Modelle.');return}
+    if(!this.listSize){this.toast('Mit dem Herz merkst du dir Modelle.');return}
     const text=this.text()
     if(copy){
       try{
@@ -337,7 +357,7 @@ export class Studio {
         dialog.showModal()
         box.select()
       }
-    }else download(new Blob([text],{type:'text/plain;charset=utf-8'}),'marea-auswahl.txt')
+    }else download(new Blob([text],{type:'text/plain;charset=utf-8'}),this.standard?'marea-spielauswahl.txt':'marea-auswahl.txt')
   }
   async export(){
     const s=this.selected
@@ -355,8 +375,27 @@ export class Studio {
     const signal=this.controller.signal
     const listen=(id:string,fn:()=>void)=>{el(id).onclick=fn}
     el('search').oninput=()=>this.filter()
-    el('group').onchange=el('author').onchange=()=>this.filter()
-    listen('bookmarks',()=>{this.favoritesOnly=!this.favoritesOnly;this.filter()})
+    el('author').onchange=()=>this.filter()
+    el('group').onchange=()=>{
+      if(this.standard){
+        this.favoritesOnly=false
+        for(const id of ['search','author'])el<HTMLInputElement>(id).value=''
+      }
+      this.filter()
+      if(this.collection){
+        this.pageIndex=0
+        if(!this.listSize)this.collection=false
+        this.update()
+      }
+    }
+    listen('bookmarks',()=>{
+      if(this.standard){
+        this.resetFilters()
+        if(this.collection)this.select(this.selected)
+      }
+      this.favoritesOnly=!this.favoritesOnly
+      this.filter()
+    })
     listen('like',()=>this.toggle(this.selected.id))
     listen('prev',()=>this.next(-1))
     listen('next',()=>this.next(1))
@@ -364,7 +403,7 @@ export class Studio {
     listen('download',()=>this.share(false))
     listen('model-download',()=>this.export().catch(()=>this.toast('Export fehlgeschlagen')))
     listen('selection',()=>{
-      if(!this.saved.size){this.toast('Tippe auf ein Herz, um deine Insel zu bepflanzen.');return}
+      if(!this.listSize){this.toast('Tippe auf ein Herz, um deine Auswahl zusammenzustellen.');return}
       this.paired=undefined
       this.pageIndex=0
       this.collection=true
@@ -372,7 +411,12 @@ export class Studio {
       this.update()
     })
     listen('compare',()=>{
-      if(this.paired||this.collection){this.paired=undefined;this.collection=false;this.update();return}
+      if(this.paired||this.collection){
+        this.paired=undefined
+        this.select(this.available.includes(this.selected)?this.selected:this.available[0])
+        this.toActive()
+        return
+      }
       this.paired=this.selected
       if(this.available.length===1)this.resetFilters()
       this.next(1)

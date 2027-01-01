@@ -6,6 +6,8 @@ Die Marea-Modelle 109 bis 112 entstehen in [geology.ts](../src/nature/geology.ts
 
 Die [27 Inseltiere und die Möwe](../src/nature/creatures) sind eigene, prozedural modellierte Figuren. Drei Detailstufen teilen sich pro Art ein Skelett mit denselben Gelenken. Das Naturatelier zeigt die hochauflösende Form einzeln oder zu zweit und verwendet in der Sammlung vereinfachte Geometrie. Der Einzel-Export enthält eine statische Ruhepose mit den Farben und Normalen der Figur.
 
+Beim Besuch **Auf dem Platz** wählt die [Standortliste](../src/nature/residents.ts) ein bestimmtes Tier aus den regulär für eine Bahn berechneten Gruppen. Die Kamera folgt dessen Position. Das Atelier blendet für die Nahaufnahme störende Vordergrundpflanzen aus. Die [132 Standardfavoriten](naturauswahl.txt) bleiben in der Kategorie **Spielauswahl** unabhängig von der persönlichen Merkliste sichtbar.
+
 ![Alle 234 Modelle mit Kennung und Herkunft](natur.png)
 
 | Sammlung | Herkunft und Ausgabe | Enthalten | Lizenzbeleg |

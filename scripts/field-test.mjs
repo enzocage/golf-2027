@@ -89,6 +89,25 @@ try{
   await tick()
   assert.equal(await page.locator('#num').textContent(),'03')
   assert.equal(await snapshot(),before)
+  // A device can have a pre-existing, very different personal list.
+  await page.evaluate(()=>{
+    localStorage['marea.natur']='["003","105"]'
+    location.hash='natur-standard'
+  })
+  await wait('#bookmarks')
+  assert.equal(await page.locator('#bookmarks').textContent(),'2')
+  assert.equal(await page.locator('[data-read]').count(),132)
+  assert.equal(await page.locator('#group').inputValue(),'standard')
+  await click('#selection')
+  assert.match(await page.locator('#info h2').textContent(),/Spielauswahl/)
+  await click('#next')
+  assert.match(await page.locator('#info').textContent(),/Seite 2 von 4/)
+  await click('#bookmarks')
+  assert.deepEqual(await page.locator('[data-read]').evaluateAll(items=>items.map(b=>b.dataset.read)),['003','105'])
+  assert.equal(await page.evaluate(()=>localStorage['marea.natur']),'["003","105"]')
+  await click('#leave')
+  await wait('#menu')
+  assert.equal(await snapshot(),before)
   assert.deepEqual(errors,[])
-  console.log('Field • direct link, resting GPU, pinch, orbit, rotation, resume and return to the same round verified')
+  console.log('Field • direct link, resting GPU, pinch, orbit, rotation, resume and return to the same round and private bookmarks verified')
 }finally{await browser.close()}

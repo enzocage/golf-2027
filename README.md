@@ -2,7 +2,7 @@
 
 Spiele 18 Löcher vom Morgenlicht am Meer bis zur Heimkehr in den Hafen. Schlage den Ball über die Kleine Bucht und durch die Bögen eines verfallenen Aquädukts. Brisa, die Ziege, trägt deine Schläger. [Blood](https://github.com/anomalyco/blood) berechnet die Schläge im Browser über WebAssembly.
 
-**[Offline-Version laden](https://github.com/enzocage/marea-golf/raw/refs/heads/main/index.html)** · [Steuerung](#spielen) · [Spielfiguren](#spielfiguren) · [Brisa](#brisa) · [Vollbild](#vollbild) · [Auf dem Handy](#auf-dem-handy) · [Naturatelier](#naturmodelle) · [Entwicklung](#entwicklung)
+**[Offline-Version laden](https://github.com/enzocage/marea-golf/raw/refs/heads/main/index.html)** · [Steuerung](#spielen) · [Spielfiguren](#spielfiguren) · [Brisa](#brisa) · [Vollbild](#vollbild) · [Auf dem Handy](#auf-dem-handy) · [Naturatelier](#naturmodelle) · [Inseltiere](#tiere-der-insel) · [Entwicklung](#entwicklung)
 
 ![Startbildschirm mit Livia und Brisa über der Bucht](docs/screenshots/marea.png)
 
@@ -206,7 +206,9 @@ Zwei Wolkenschichten ziehen über die Insel. Licht und Schatten wandern über di
 
 Im Menü **Naturatelier** öffnen oder lokal [direkt ins Atelier](http://localhost:5173/#natur) springen. Ziehen dreht, das Mausrad zoomt, die Symbole oben wechseln das Licht. Bei **Vergleich** bleibt das erste Modell links stehen. Rechts erscheint jedes neu gewählte Modell. Alle Modelle sind für den Größenvergleich auf die längste Achse normiert.
 
-Mit dem Herz oder F Favoriten merken. **Meine Auswahl** zeigt bis zu 36 davon pro Seite. Mit den Pfeilen kannst du durch alle Seiten blättern. Die vollständige Liste lässt sich kopieren und als Text speichern. Das Dateisymbol neben **Merken** exportiert ein Modell als GLB mit Herkunftshinweis. Die [132 Standardfavoriten](docs/naturauswahl.txt) sind im Spiel auf allen 18 Bahnen hinterlegt. Bei der Auswahl innerhalb ihres Lebensraums bekommen sie das vierfache Gewicht. Alle 27 Tiermodelle sind dabei. Im Atelier startet eine neue Merkliste mit diesen 132 Modellen. Bereits gespeicherte persönliche Listen bleiben erhalten.
+Die [Spielauswahl im Atelier](https://marea-golf-2027.enzo-cage.chatgpt.site/#natur-standard) zeigt die [132 Standardfavoriten](docs/naturauswahl.txt) für alle 18 Bahnen. Darunter sind alle 27 Tiermodelle. Bei der Auswahl innerhalb ihres Lebensraums bekommen die Favoriten das vierfache Gewicht. Du findest die Liste unter **Alle Kategorien → Spielauswahl**. Tippe unten auf **Spielauswahl**, um durch vier Seiten zu blättern.
+
+Mit dem Herz oder **F** merkst du dir Modelle. **Meine Auswahl** startet auf einem neuen Gerät mit den 132 Favoriten. Deine vorhandene Liste bleibt erhalten. Das Herz oben bringt dich zu deiner persönlichen Auswahl zurück. Mit den Symbolen unten kannst du die jeweilige Liste kopieren oder als Text speichern. Das Dateisymbol neben **Merken** exportiert das einzelne Modell als GLB mit Herkunftshinweis.
 
 ![Silberolive und Zitronenbaum im Vergleich bei Morgenlicht](docs/screenshots/naturatelier.png)
 
