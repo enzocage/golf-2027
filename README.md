@@ -242,6 +242,8 @@ Die großen Stufen am Grün von Bahn 10 folgen der in Blood berechneten Platzfor
 
 [Wollschaf, Lamm, Esel, Kuh und Damwild](https://marea-golf-2027.enzo-cage.chatgpt.site/#natur-208) haben einzeln bewegliche Ohren, Lider, Kiefer und Gelenke. Beim Grasen treibt die Höhe der Schnauze die Halsbewegung. Die Hufe behalten unabhängig davon Bodenkontakt.
 
+Der [Hirtenhund](https://marea-golf-2027.enzo-cage.chatgpt.site/#natur-215) zieht die Zunge ein, bevor er am Boden schnuppert. Der Kater blinzelt und lässt seine Schwanzspitze kreisen. Hase und Kaninchen spitzen die Ohren. Das [Eichhörnchen](https://marea-golf-2027.enzo-cage.chatgpt.site/#natur-219) dreht eine Eichel zwischen den Pfoten. Beim Igel stellen sich die hell und dunkel gebänderten Stacheln auf.
+
 Im Naturatelier die Kategorie **Tiere** wählen. Die Tiere bewegen sich in der Einzelansicht, im Vergleich und in der Favoritenübersicht. Die GLB-Datei enthält die statische Form in Ruheposition.
 
 ![Alle Tiermodelle im Atelier](docs/screenshots/tiere.png)

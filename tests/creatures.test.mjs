@@ -2,10 +2,11 @@ import test from 'node:test'
 import { strict as assert } from 'node:assert'
 import { MeshLambertMaterial,Vector3 } from 'three'
 import { Animal } from '../src/nature/fauna.ts'
+import { neighbours } from '../src/nature/creatures/neighbours.ts'
 import { grazing } from '../src/nature/creatures/pasture.ts'
 
 const fur=new MeshLambertMaterial()
-const characters=[...grazing]
+const characters=[...grazing,...neighbours]
 test('Each creature keeps the same joints, normalised bone influences and finite geometry at all three distances',()=>{
   for(const name of characters){
     const a=new Animal(name,fur)
@@ -63,6 +64,24 @@ test('Planted hooves remain on the turf throughout a grazing cycle',()=>{
       a.root.updateMatrixWorld(true)
       for(const i of ground)assert.ok(Math.abs(a.mesh.getVertexPosition(i,q).y)<.0001,name)
     }
+    a.dispose()
+  }
+})
+test('Noses, jaws and the dog’s tongue stay above the turf during a sniff',()=>{
+  const point=new Vector3()
+  for(const name of neighbours){
+    if(name==='squirrel')continue
+    const a=new Animal(name,fur,1)
+    const {mesh}=a,ids=mesh.geometry.attributes.skinIndex
+    const samples=[]
+    for(let i=0;i<ids.count;i+=3)if(['head','nose','jaw','tongue'].includes(mesh.skeleton.bones[ids.getX(i)].name))samples.push(i)
+    let low=Infinity
+    for(let t=0;t<27.1;t+=.166){
+      a.animate(t)
+      a.root.updateMatrixWorld(true)
+      for(const i of samples)low=Math.min(low,mesh.getVertexPosition(i,point).y)
+    }
+    assert.ok(low>=-.002&&low<.051,name+' '+low)
     a.dispose()
   }
 })
