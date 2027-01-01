@@ -114,6 +114,8 @@ export class Woodland {
   private frustum=new T.Frustum()
   private sphere=new T.Sphere()
   quality=1
+  /** A separate studio visit can look straight through a foreground leaf. */
+  subject?:{point:T.Vector3,span:number}
 
   constructor(sun:Sun,catalog:Specimen[],plants:Plant[]){
     this.key=sun.key
@@ -186,8 +188,12 @@ export class Woodland {
   // changed, and keep a margin outside the frustum for shadow casters.
   update(camera:T.PerspectiveCamera,avoid?:T.Vector3){
     const dir=camera.getWorldDirection(v())
+    const focus=this.subject
     const pos=camera.position
-    if(!this.needsRefresh && this.point.distanceToSquared(pos)<.13 && this.direction.dot(dir)>.9997 &&
+    const axis=focus?focus.point.clone().sub(pos):undefined
+    const reach=axis?.length()??0
+    axis?.normalize()
+    if(!this.needsRefresh && this.point.distanceToSquared(pos)<(focus?.003:.13) && this.direction.dot(dir)>.9997 &&
       Math.abs(camera.fov-this.fov)<.5 && (!avoid||this.saved.distanceToSquared(avoid)<.01))return
     const force=this.needsRefresh
     this.needsRefresh=false
@@ -215,6 +221,16 @@ export class Woodland {
           // Clear foliage from the ball and camera after a shot into the rough.
           if(dist<s*.52+.48 || (avoid && Math.abs(avoid.y-center.y)<s+.45 &&
              (center.x-avoid.x)**2+(center.z-avoid.z)**2<(s*.38+.58)**2))slot=-1
+        }
+        if(slot>=0&&axis&&focus){
+          const q=p.bounds.center
+          const x=q.x-pos.x,y=q.y-pos.y,z=q.z-pos.z
+          const ahead=x*axis.x+y*axis.y+z*axis.z
+          if(ahead<reach+.087*s&&ahead>-.61*s){
+            const da=x*x+y*y+z*z-ahead*ahead
+            const width=.421*focus.span+.592*s
+            if(da<width*width)slot=-1
+          }
         }
         const shadow=slot>=0&&slot<2&&light.intersectsSphere(p.bounds)?slot:-1
         if(slot>=0&&!this.frustum.intersectsSphere(p.bounds))slot=-1

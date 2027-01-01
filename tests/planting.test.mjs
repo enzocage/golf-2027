@@ -4,6 +4,8 @@ import { readFile } from 'node:fs/promises'
 import { Engine, Lie } from '../src/engine.ts'
 import { priorities, weighted } from '../src/nature/priorities.ts'
 import { planting } from '../src/world/planting.ts'
+import { homeOf, viewpoint } from '../src/nature/residents.ts'
+import { names } from '../src/game/course.ts'
 
 const raw=await readFile(new URL('../public/marea.wasm',import.meta.url))
 const e=new Engine((await WebAssembly.instantiate(raw)).instance)
@@ -20,6 +22,20 @@ test('The 132 standard favourites match the uploaded catalog entries and weight 
     assert.ok(row.endsWith(' ('+record.model+')'))
   }
   assert.deepEqual(weighted([19,20,104,108]),[19,20,20,20,20,104,108,108,108,108])
+})
+test('All 27 field views lead to a real member of the chosen species at the named hole',()=>{
+  const sites=new Map()
+  const species=catalog.flatMap((s,i)=>s.group==='tier'?[i+1]:[])
+  assert.equal(species.length,27)
+  for(const id of species){
+    const [n,k,angle,tilt,time,zoom=1]=viewpoint(id)
+    assert.ok(n>=1&&n<=18&&Number.isInteger(n))
+    if(!sites.has(n))sites.set(n,planting(e,e.hole(n)).filter(p=>p.type==='animal'))
+    const subject=sites.get(n).filter(p=>p.id===id)[k]
+    assert.ok(subject,'missing '+id+' on '+n)
+    assert.equal(homeOf(id),'Bahn '+n+' · '+names[n-1])
+    assert.ok(Number.isFinite(angle)&&tilt>0&&tilt<1.31&&time>=0&&zoom>=.61&&zoom<=2.7)
+  }
 })
 test('Every catalog entry grows somewhere on the island, away from the cups',()=>{
   const all=new Set()

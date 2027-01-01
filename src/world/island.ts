@@ -67,7 +67,7 @@ export class Island {
   animals:Wildlife
   shelter=v()
 
-  constructor(engine:Engine,n:number,catalog:Specimen[],player=0) {
+  constructor(engine:Engine,n:number,catalog:Specimen[],player=0,visitor?:{id:number,member:number}) {
     this.e=engine
     const h=this.h=engine.hole(n)
     const sun=this.sun=new Sun(this.scene,h)
@@ -79,9 +79,10 @@ export class Island {
     this.world.add(this.air)
     const terrain=fairway(engine,h,sun)
     const reefs:Reef[]=[]
-    const margin=garden(engine,h,sun,reefs)
     const objects=engine.objects(n)
     const sites=planting(engine,h,objects)
+    const subject=visitor?sites.filter(p=>p.type==='animal'&&p.id===visitor.id)[visitor.member]:undefined
+    const margin=garden(engine,h,sun,reefs,subject)
     for(const p of sites)if(p.type==='shore'){
       const {x,z,yaw,scale:s}=p
       if(p.id===110){

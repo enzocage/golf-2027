@@ -1,11 +1,13 @@
 import { Mesh, type WebGLRenderer } from 'three'
-import { ChevronLeft, ChevronRight, Download, ExternalLink, Heart, Leaf, Minus, Plus, Search, X, RotateCcw, Sun, Sunset, Sunrise, Moon, Columns2, Clipboard, Trees, Rotate3D, ChevronDown, FileDown } from 'lucide'
+import { Binoculars, Play, Pause, ChevronLeft, ChevronRight, Download, ExternalLink, Heart, Leaf, Minus, Plus, Search, X, RotateCcw, Sun, Sunset, Sunrise, Moon, Columns2, Clipboard, Trees, Rotate3D, ChevronDown, FileDown } from 'lucide'
 import type { Engine } from '../engine'
 import { assetURL } from '../assets'
 import { icon, el, read, save } from '../ui/elements'
 import { clamp } from '../world/geometry'
 import { fullButton, isFull } from '../ui/fullscreen'
 import { Stage } from './stage'
+import { FieldVisit } from './field'
+import { homeOf } from './residents'
 import { priorityIds } from './priorities'
 import { sources, groups, type Specimen } from './models'
 import './studio.css'
@@ -14,6 +16,8 @@ const moods=['Morgen','Mittag','Nachmittag','Abend']
 const normal=(s:string)=>s.toLocaleLowerCase('de').replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u').replace(/ß/g,'ss').trim()
 const source=(item:Specimen)=>sources[item.source]
 const choice=(obj:Record<string,string>)=>Object.entries(obj).map(([id,name])=>'<option value="'+id+'">'+name+'</option>').join('')
+// Optional breaks at word boundaries for narrow catalogue cells.
+const splitTitle=(s:Specimen)=>s.group==='tier'?s.title.replace(/^(Schnee|Eich|Braunbrust|Land|Smaragd|Strand|Schwalben|Rosa|Seiden|Hirten|Glocken|Enten)/,'$1&shy;'):s.title
 const swatch=(s:Specimen,total:number)=>'<span class="thumb" style="background-position:'+(s.index%12)*100/11+'% '+Math.floor(s.index/12)*100/(Math.ceil(total/12)-1)+'%"></span>'
 const action=(id:string,label:string,node:Parameters<typeof icon>[0],cls='round')=>`<button id="${id}" class="${cls}" title="${label}" aria-label="${label}">${icon(node,19)}</button>`
 
@@ -45,8 +49,14 @@ function page(){
     <section class="viewport" id="stage">
       <div class="stage-head">
         <div id="sunlight" class="paper">${[Sunrise,Sun,Sunset,Moon].map((node,i)=>`<button data-light="${i}" title="${moods[i]}" aria-label="${moods[i]}">${icon(node,19)}<span>${moods[i]}</span></button>`).join('')}</div>
+        <div id="spot-name" class="paper" hidden></div>
         <div class="flex">${fullButton('studio-screen')}<button class="pill" id="leave">${icon(X,18)}<span>Zum Golfplatz</span></button></div>
       </div>
+      <div id="field-actions" hidden>
+        <button id="habitat" class="pill" aria-pressed="false"></button>
+        ${action('pause-field','Bewegung anhalten',Pause)}
+      </div>
+      <div id="field-loading" class="paper" role="status" hidden></div>
       <div id="studio-actions">
         ${action('turn','Automatisch drehen',Rotate3D)}
         ${action('larger','Vergrößern',Plus)}
@@ -87,6 +97,9 @@ export class Studio {
   renderer:WebGLRenderer
   engine:Engine
   stage:Stage
+  visit?:FieldVisit
+  private load=0
+  private field=false
   catalog:Specimen[]
   shown:Specimen[]=[]
   selected:Specimen
@@ -101,7 +114,7 @@ export class Studio {
   initial:number
   label:string
   last=0
-  constructor(renderer:WebGLRenderer,engine:Engine,catalog:Specimen[],exit:()=>void,initial=0,label='Zum Golfplatz'){
+  constructor(renderer:WebGLRenderer,engine:Engine,catalog:Specimen[],exit:()=>void,initial=0,label='Zum Golfplatz',field=false){
     this.renderer=renderer
     this.engine=engine
     this.catalog=catalog
@@ -118,6 +131,10 @@ export class Studio {
     el('catalog').style.setProperty('--rows',Math.ceil(catalog.length/12)*100+'%')
     el('leave').onclick=exit
     this.listen()
+    if(field&&this.selected.group==='tier'){
+      this.field=true
+      el<HTMLSelectElement>('group').value='tier'
+    }
     this.filter()
     this.resize()
     this.update()
@@ -146,12 +163,30 @@ export class Studio {
     this.renderer.domElement.style.left=rect.left+'px'
     this.renderer.domElement.style.top=rect.top+'px'
     this.stage.resize(rect.width,rect.height,this.renderer)
+    this.visit?.resize(rect.width,rect.height)
   }
+  get camera(){return this.visit??this.stage}
   update(){
     const s=this.selected,src=source(s)
     const group=this.collection,pair=!!this.paired
     this.pageIndex=Math.min(this.pageIndex,this.pageCount-1)
-    this.stage.show(this.preview,this.collection)
+    const animal=s.group==='tier'&&!pair&&!group
+    if(!animal)this.field=false
+    const live=this.field
+    el('field-actions').hidden=!animal
+    el('pause-field').hidden=!live
+    el('habitat').innerHTML=icon(live?RotateCcw:Binoculars,18)+(live?'Zum Modell':'Auf dem Platz')
+    el('habitat').setAttribute('aria-pressed',String(live))
+    el('sunlight').hidden=live
+    el('spot-name').hidden=!live
+    el('stage').toggleAttribute('data-field',live)
+    if(live){
+      el('spot-name').textContent=homeOf(Number(s.id))
+      if(!this.visit||this.visit.id!==Number(s.id))this.openField(s)
+    }else{
+      this.closeField()
+      this.stage.show(this.preview,this.collection)
+    }
     el('info').innerHTML=group?`<small>Deine Insel · ${this.saved.size} gemerkt</small><h2>Meine Auswahl</h2><span>${this.pageCount>1?'Seite '+(this.pageIndex+1)+' von '+this.pageCount:'Gemeinsame Ansicht'}</span>`:
       `<small>${s.id} · ${groups[s.group]}</small><h2>${s.title}</h2><div class="credit"><a href="${src.url}" target="_blank" rel="noopener noreferrer">${src.title}${s.source==='marea'?'':' · CC0'} ${icon(ExternalLink,12)}</a> · ${s.triangles.toLocaleString('de-DE')} Dreiecke</div>`
     el('captions').innerHTML=pair?this.preview.map(s=>`<button data-star="${s.id}" class="paper" aria-pressed="${this.saved.has(s.id)}">${icon(Heart,15)} ${s.id} · ${s.title}</button>`).join(''):''
@@ -164,9 +199,48 @@ export class Studio {
       el(id).setAttribute('aria-label',label)
       el(id).title=label
     }
-    el('turn').setAttribute('aria-pressed',String(this.stage.turn))
+    el('turn').setAttribute('aria-pressed',String(this.camera.turn))
     el('sunlight').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===this.light)))
     this.stars()
+  }
+  private closeField(){
+    this.load++
+    this.visit?.dispose()
+    this.visit=undefined
+    el('field-loading').hidden=true
+  }
+  private openField(s:Specimen){
+    this.closeField()
+    const seq=this.load
+    const banner=el('field-loading')
+    banner.hidden=false
+    banner.textContent='Auf dem Weg · '+homeOf(Number(s.id))
+    this.pauseIcon()
+    // Paint the destination first. Ignore obsolete choices when switching
+    // through the catalogue quickly or returning to an ongoing round.
+    window.setTimeout(()=>{
+      if(seq!==this.load||this.controller.signal.aborted)return
+      try{
+        this.visit=new FieldVisit(this.engine,this.catalog,Number(s.id))
+        this.resize()
+        el('turn').setAttribute('aria-pressed','false')
+      }catch(err){
+        console.error(err)
+        this.inField(false)
+        this.toast('Dieser Ort konnte nicht geladen werden.')
+      }finally{banner.hidden=true}
+    },32)
+  }
+  private pauseIcon(){
+    const paused=this.visit?.paused??false
+    const btn=el('pause-field')
+    btn.innerHTML=icon(paused?Play:Pause,19)
+    btn.setAttribute('aria-label',btn.title=paused?'Bewegung fortsetzen':'Bewegung anhalten')
+    btn.setAttribute('aria-pressed',String(paused))
+  }
+  private inField(on:boolean){
+    this.field=on
+    this.update()
   }
   stars(){
     const active=this.selected.id
@@ -192,7 +266,7 @@ export class Studio {
       &&(!query||normal(s.id+' '+s.title+' '+s.model+' '+source(s).title+' '+groups[s.group]).includes(query)))
     el('count').innerHTML='<b>'+this.shown.length+' von '+this.catalog.length+'</b> Modellen'
     el('items').innerHTML=this.shown.length?this.shown.map(s=>`<div class="specimen"><button data-read="${s.id}" title="${s.title} · ${source(s).title}">
-      <small>${s.id}</small>${swatch(s,this.catalog.length)}<span class="spec-name">${s.title}</span></button>
+      <small>${s.id}</small>${swatch(s,this.catalog.length)}<span class="spec-name">${splitTitle(s)}</span></button>
       <button class="star" data-star="${s.id}" aria-label="${s.title} merken">${icon(Heart,16)}</button></div>`).join(''):
       `<div class="empty">${icon(Leaf,38)}<h3>${this.favoritesOnly&&!this.saved.size?'Noch keine Favoriten':'Keine Treffer'}</h3>
         <button class="pill" id="clear-filters">Alle anzeigen</button></div>`
@@ -224,7 +298,9 @@ export class Studio {
       this.update()
       return
     }
-    const list=this.available
+    // Stay on the course until the visitor chooses a non-animal item.
+    const list=this.field?this.available.filter(s=>s.group==='tier'):this.available
+    if(!list.length)return
     const position=list.indexOf(this.selected)
     const next=list[(position+by+list.length)%list.length]
     if(this.paired===next && list.length>2)this.select(list[(position+2*by+list.length)%list.length])
@@ -302,12 +378,18 @@ export class Studio {
       this.next(1)
       this.toast('Links bleibt das erste Modell. Wähle das zweite im Katalog.')
     })
+    listen('habitat',()=>this.inField(!this.field))
+    listen('pause-field',()=>{
+      if(!this.visit)return
+      this.visit.paused=!this.visit.paused
+      this.pauseIcon()
+    })
     listen('larger',()=>this.zoom(1.15))
     listen('smaller',()=>this.zoom(1/1.15))
-    listen('reset-view',()=>{this.stage.fit();this.update()})
+    listen('reset-view',()=>{this.camera.fit();this.update()})
     listen('turn',()=>{
-      this.stage.turn=!this.stage.turn
-      el('turn').setAttribute('aria-pressed',String(this.stage.turn))
+      this.camera.turn=!this.camera.turn
+      el('turn').setAttribute('aria-pressed',String(this.camera.turn))
     })
     el('ui').addEventListener('click',ev=>{
       const button=(ev.target as Element).closest('button')
@@ -327,22 +409,41 @@ export class Studio {
       }
     },{signal})
     const canvas=this.renderer.domElement
-    let x=0,y=0,id=-1
+    const fingers=new Map<number,{x:number,y:number}>()
+    const gesture=()=>{
+      const [a,b]=fingers.values()
+      return b?{x:(a.x+b.x)*.5,y:(a.y+b.y)*.5,span:Math.hypot(a.x-b.x,a.y-b.y)}:{...a,span:0}
+    }
     canvas.addEventListener('pointerdown',ev=>{
-      x=ev.clientX;y=ev.clientY;id=ev.pointerId
-      canvas.setPointerCapture(id)
-      this.stage.turn=false
+      if(ev.button!==0||fingers.size===2)return
+      fingers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY})
+      canvas.setPointerCapture(ev.pointerId)
+      this.camera.turn=false
       el('turn').setAttribute('aria-pressed','false')
     },{signal})
     canvas.addEventListener('pointermove',ev=>{
-      if(id!==ev.pointerId||!canvas.hasPointerCapture(id))return
-      this.stage.angle+=(ev.clientX-x)*.012*(this.collection?-1:1)
-      this.stage.tilt=clamp(this.stage.tilt+(ev.clientY-y)*.007,-.009,1.31)
-      x=ev.clientX;y=ev.clientY
+      if(!fingers.has(ev.pointerId)||!canvas.hasPointerCapture(ev.pointerId))return
+      const prev=gesture()
+      fingers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY})
+      const now=gesture()
+      const camera=this.camera
+      camera.angle+=(now.x-prev.x)*.012*(this.collection||this.field?-1:1)
+      camera.tilt=clamp(camera.tilt+(now.y-prev.y)*.007,-.009,1.31)
+      if(prev.span>8&&now.span>8)this.zoom(now.span/prev.span)
     },{signal})
+    for(const type of ['pointerup','pointercancel','lostpointercapture'] as const){
+      canvas.addEventListener(type,ev=>fingers.delete(ev.pointerId),{signal})
+    }
+    window.addEventListener('blur',()=>fingers.clear(),{signal})
     canvas.addEventListener('wheel',ev=>{ev.preventDefault();this.zoom(Math.exp(-ev.deltaY*.0012))},{signal,passive:false})
     window.addEventListener('keydown',ev=>{
       if(el<HTMLDialogElement>('list').open||ev.target instanceof HTMLInputElement||ev.target instanceof HTMLSelectElement||ev.metaKey||ev.ctrlKey)return
+      if(this.field&&ev.code==='Escape'&&!isFull()){ev.preventDefault();this.inField(false);return}
+      if(this.field&&ev.code==='Space'&&!(ev.target instanceof HTMLButtonElement)){
+        ev.preventDefault()
+        if(!ev.repeat)el('pause-field').click()
+        return
+      }
       if(ev.key==='ArrowRight')this.next(1)
       if(ev.key==='ArrowLeft')this.next(-1)
       if(ev.key==='Escape'&&!isFull())el('leave').click()
@@ -351,15 +452,17 @@ export class Studio {
       if(ev.key==='-')this.zoom(.91)
     },{signal})
   }
-  zoom(amount:number){this.stage.zoom=clamp(this.stage.zoom*amount,.61,2.7)}
+  zoom(amount:number){const camera=this.camera;camera.zoom=clamp(camera.zoom*amount,.61,2.7)}
   frame(t:number){
-    if(t-this.last<.024&&!this.stage.stale)return
+    if(t-this.last<.024&&(this.visit||!this.stage.stale))return
     this.last=t
-    this.stage.draw(this.renderer,t)
+    if(this.visit)this.visit.draw(this.renderer,t)
+    else if(!this.field)this.stage.draw(this.renderer,t)
   }
   dispose(){
     clearTimeout(this.timer)
     this.controller.abort()
+    this.closeField()
     this.stage.dispose()
     el('ui').replaceChildren()
     const c=this.renderer.domElement

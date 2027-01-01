@@ -236,6 +236,12 @@ Die großen Stufen am Grün von Bahn 10 folgen der in Blood berechneten Platzfor
 
 ### Tiere der Insel
 
+Besuche den [Hirtenhund am Leuchtturm](https://marea-golf-2027.enzo-cage.chatgpt.site/#natur-215-ort), das [Eichhörnchen im Pinienwald](https://marea-golf-2027.enzo-cage.chatgpt.site/#natur-219-ort) oder den [Pfau am Amphitheater](https://marea-golf-2027.enzo-cage.chatgpt.site/#natur-234-ort). Im **Naturatelier** unter **Tiere** öffnet **Auf dem Platz** den Standort des jeweiligen Tiers auf seiner Bahn. Deine Runde wartet dort, wo du sie unterbrochen hast.
+
+![Nahansicht des Hirtenhunds mit Blick über die Bucht und zum Leuchtturm](docs/screenshots/inseltiere.png)
+
+Ziehe zum Drehen. Zoome mit zwei Fingern, dem Mausrad oder den Tasten **+** und **−**. Mit **Pause** kannst du ein Detail von allen Seiten betrachten. Die Pfeile wechseln zum nächsten Tier. **Zum Modell** bringt dich zurück auf die kleine Insel.
+
 ![Flamingos und Abendlicht an der Lagune](docs/screenshots/flamingos.png)
 
 [27 Tiermodelle](src/nature/fauna.ts) von 208 bis 234. An der Kleinen Bucht hoppeln Kaninchen zwischen den Blumen. An der Zisterne watscheln Entenküken über die Wiese. Am Waldrand grast Damwild, an der Lagune halten Flamingos das Gleichgewicht. Die [Tiergruppen](src/world/habitats.ts) bewegen sich auf kleinen Flächen am Rand. Die Flugbahn des Balls bleibt frei von Tierkollisionen.

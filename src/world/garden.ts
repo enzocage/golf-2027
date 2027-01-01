@@ -6,6 +6,7 @@ import { Batch, TAU, random, tint, v } from './geometry'
 import type { Sun } from './sun'
 
 type Rng = ReturnType<typeof random>
+type PointOfInterest={x:number,z:number,scale:number}
 
 function grassTuft(art: Batch,rng:Rng,x:number,y:number,z:number,size:number,color:T.Color) {
   for(let k=0;k<4;k++){
@@ -45,8 +46,11 @@ function blossom(art:Batch,rng:Rng,x:number,y:number,z:number,s:number){
   }
 }
 
-export function garden(e:Engine,h:Hole,sun:Sun,reefs:Reef[]) {
+export function garden(e:Engine,h:Hole,sun:Sun,reefs:Reef[],subject?:PointOfInterest) {
   const wood = new Batch(), leaves = new Batch(), grass = new Batch(), blooms = new Batch()
+  // Consume the same seeded samples even where a close-up needs a clear sight line.
+  const hidden=new Batch()
+  const at=(b:Batch,x:number,z:number)=>subject&&Math.hypot(subject.x-x,subject.z-z)<1.244+subject.scale*.554?hidden:b
   const rng=random(h.n*883)
   const ground=(x:number,z:number)=>e.land(h.n,x,z)
   for(let i=0;i<h.length*6;i++){
@@ -55,17 +59,17 @@ export function garden(e:Engine,h:Hole,sun:Sun,reefs:Reef[]) {
     const g=ground(x,z)
     if(g.lie!==Lie.rough && g.lie!==Lie.lavender)continue
     const size=rng(.14,.46)
-    grassTuft(grass,rng,x,g.y,z,size,sun.pal.rough)
+    grassTuft(at(grass,x,z),rng,x,g.y,z,size,sun.pal.rough)
     if(i%11===0) {
       const r=rng(.41,1.55)
-      leaves.blob(x,g.y+r*.26,z,r,r*.75,r*.83,tint(0x75a654,rng(.61,1.03)),0,.56)
+      at(leaves,x,z).blob(x,g.y+r*.26,z,r,r*.75,r*.83,tint(0x75a654,rng(.61,1.03)),0,.56)
     }
-    if(i%5===0 && g.lie===Lie.lavender) lavender(blooms,rng,x,g.y,z,rng(.28,.65))
+    if(i%5===0 && g.lie===Lie.lavender) lavender(at(blooms,x,z),rng,x,g.y,z,rng(.28,.65))
   }
   if(h.n===13){
     for(let i=0;i<350;i++){
       const x=rng(-6,75),z=223-x*.4+rng(-14,14),g=ground(x,z)
-      if(g.lie===Lie.lavender)lavender(blooms,rng,x,g.y,z,rng(.34,.72))
+      if(g.lie===Lie.lavender)lavender(at(blooms,x,z),rng,x,g.y,z,rng(.34,.72))
     }
   }
   // Flowering margins, including a few clusters in the near field at address.
@@ -77,15 +81,15 @@ export function garden(e:Engine,h:Hole,sun:Sun,reefs:Reef[]) {
         const g=ground(px,pz)
         if(g.inland<3.6 || Math.abs(px)<2.86)continue
         const s=rng(.125,.33)
-        grassTuft(grass,rng,px,g.y,pz,s,tint(0x86be55,rng(.8,1.15)))
-        if(k%6===0)lavender(blooms,rng,px,g.y,pz,s*1.11,true)
-        if(k===1)blossom(blooms,rng,px,g.y,pz,s)
+        grassTuft(at(grass,px,pz),rng,px,g.y,pz,s,tint(0x86be55,rng(.8,1.15)))
+        if(k%6===0)lavender(at(blooms,px,pz),rng,px,g.y,pz,s*1.11,true)
+        if(k===1)blossom(at(blooms,px,pz),rng,px,g.y,pz,s)
       }
     }
     for (let j=0;j<220;j++) {
       const x=sign*rng(2.4,8.3), z=rng(-3.2,7)
       const g=ground(x,z)
-      if(g.inland>4)grassTuft(grass,rng,x,g.y,z,rng(.043,.195),sun.pal.fairway)
+      if(g.inland>4)grassTuft(at(grass,x,z),rng,x,g.y,z,rng(.043,.195),sun.pal.fairway)
     }
   }
   buttresses(wood,e,h,reefs)

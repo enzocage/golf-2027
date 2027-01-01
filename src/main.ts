@@ -46,7 +46,7 @@ async function boot() {
       current?.controller.abort()
       current?.panel.close()
       sound.view(true)
-      studio=new Studio(renderer,engine,catalog,()=>{location.hash=''},Number(location.hash.split('-')[1])-1||0,game?'Zum Golfplatz':'Startseite')
+      studio=new Studio(renderer,engine,catalog,()=>{location.hash=''},Number(location.hash.split('-')[1])-1||0,game?'Zum Golfplatz':'Startseite',location.hash.endsWith('-ort'))
     }else{
       const current=home??game
       if(!studio&&current)return
