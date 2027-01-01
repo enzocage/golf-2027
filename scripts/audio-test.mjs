@@ -108,11 +108,12 @@ try{
   assert.ok(!played.some(([d])=>d===112),'no background cue over the MP3 playlist')
   await page.waitForFunction(()=>window.tracks.some(a=>a.currentTime>.2),null,{polling:100,timeout:10000})
   const songCount=await page.evaluate(()=>window.mareaMusic.length)
-  assert.ok(songCount>=6)
+  assert.ok(songCount>=9)
   const titles=new Set()
   await page.locator('#audio').evaluate(el=>el.click())
   for(let i=0;i<songCount;i++){
     const title=await page.locator('#track-name').textContent()
+    if(!i)assert.equal(title,'Mediterranean Solitude')
     assert.ok(!titles.has(title),'no duplicates in a cycle')
     titles.add(title)
     if(i===songCount-1)break

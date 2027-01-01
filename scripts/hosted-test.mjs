@@ -58,7 +58,7 @@ try{
   await wait(()=>window.decoded.length===6)
   assert.ok(!sources.includes('/audio/score.mp3'))
   assert.ok(!sources.includes('/nature/previews.webp'))
-  assert.equal(new Set(sources.filter(s=>s.startsWith('/music/'))).size,1)
+  assert.deepEqual([...new Set(sources.filter(s=>s.startsWith('/music/')))],['/music/marea-07.mp3'])
   assert.deepEqual(await page.evaluate(()=>window.decoded.sort((a,b)=>a-b)),[29,30,32,32,32,54])
   await click('#audio')
   assert.equal(await page.locator('#music-level').inputValue(),'20')
@@ -66,6 +66,7 @@ try{
   for(let i=0;i<songs.length;i++){
     await playing(i+1)
     const title=await page.locator('#track-name').textContent()
+    if(!i)assert.equal(title,'Mediterranean Solitude')
     assert.ok(!seen.has(title))
     seen.add(title)
     if(i===songs.length-1)break

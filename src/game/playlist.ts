@@ -9,6 +9,8 @@ declare global { interface Window { mareaMusic?:Track[] } }
 export class TrackBag{
   private bag:number[]=[]
   private prior=-1
+  private opener:number
+  constructor(opener=-1){this.opener=opener}
   next(size:number){
     if(!size)return -1
     if(!this.bag.length){
@@ -17,7 +19,10 @@ export class TrackBag{
         const j=Math.floor(Math.random()*(i+1))
         ;[ids[i],ids[j]]=[ids[j],ids[i]]
       }
-      if(ids.length>1&&ids.at(-1)===this.prior){
+      if(this.prior<0&&this.opener>=0&&this.opener<size){
+        const index=ids.indexOf(this.opener)
+        ;[ids[index],ids[size-1]]=[ids[size-1],ids[index]]
+      }else if(ids.length>1&&ids.at(-1)===this.prior){
         const index=Math.floor(Math.random()*(ids.length-1))
         ;[ids[index],ids[ids.length-1]]=[ids[ids.length-1],ids[index]]
       }
@@ -29,7 +34,8 @@ export class TrackBag{
 
 export class CourseMusic {
   private list:Track[]=[]
-  private bag=new TrackBag()
+  // Entry zero opens the first round. Later rounds draw from the same shuffle.
+  private bag=new TrackBag(0)
   private current?:{audio:HTMLAudioElement,level:GainNode}
   private ctx?:AudioContext
   private master?:AudioNode
