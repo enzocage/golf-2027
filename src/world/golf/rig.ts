@@ -1,12 +1,12 @@
 import * as T from 'three'
-import { clamp, lerp, smooth, v } from '../geometry.ts'
+import { clamp, smooth } from '../geometry.ts'
 import type { Motion } from '../player.ts'
 import type { Sun } from '../sun.ts'
 import { ankle, chest, forearm, hem, hip, kneeAt, neck, ori, poseLimb, ribs, skin,
   sleeve, thigh, upperArm } from './anatomy.ts'
 import { clubs } from './club.ts'
 import { design } from './design.ts'
-import { hand } from './hands.ts'
+import { hand, relaxedGlove } from './hands.ts'
 import { leg, shoe, waistband } from './lower.ts'
 import { visage } from './portrait.ts'
 import { Sculpt } from './sculpt.ts'
@@ -44,7 +44,8 @@ export class IslandGolfer {
     this.soles=sides.map(s=>shoe(p,s).mesh(sun.actor))
     const hands=sides.map(s=>hand(p,s))
     this.gloves=hands.map(h=>h.closed.mesh(sun.actor))
-    this.palm=hands[1].open.mesh(sun.actor)
+    this.palm=new T.Mesh(relaxedGlove(hands[1].open),sun.actor)
+    this.palm.castShadow=this.palm.receiveShadow=true
     this.stick=clubs(sun,p)
     this.root.add(this.body,...this.soles,...this.gloves,this.palm,this.head,this.stick.shaft)
     this.root.scale.setScalar(p.size)
@@ -58,7 +59,7 @@ export class IslandGolfer {
   update(t:number,state:Motion){
     const p=this.persona
     const {k,f,legs,club}=swingPose(p,t,state)
-    const {walk=0,wave=0,sad=0,miss=0,joy=0,breeze=0,leap=0,fall=0,sit=0}=state
+    const {walk=0,wave=0,sad=0,miss=0,joy=0,breeze=0,fall=0,sit=0}=state
     const bones=this.body.skeleton.bones
     const set=(i:number,at:T.Vector3,q:T.Quaternion)=>{
       bones[i].position.copy(at)
@@ -92,22 +93,21 @@ export class IslandGolfer {
       glove.quaternion.copy(club.q)
       if(s>0){
         const open=smooth(k.rest,.03,.77)
-        const display=clamp(wave+leap+fall,0,1)
         this.palm.visible=k.rest>=.37
         glove.visible=!this.palm.visible
-        const base=arm.wrist.clone().sub(arm.elbow).normalize()
-        const q=new T.Quaternion().setFromUnitVectors(v(0,1,0),base)
-        const fan=ori(.173*Math.sin(f.time*8)+.065,.024,.041*wave,'ZXY')
-        q.slerp(fan,display*(1-fall))
-        this.palm.quaternion.copy(glove.quaternion).multiply(ori(0,0,Math.PI)).slerp(q,open)
-        this.palm.position.copy(arm.wrist)
+        if(this.palm.visible&&club.hello){
+          const {q,curl}=club.hello
+          this.palm.morphTargetInfluences![0]=curl
+          this.palm.quaternion.copy(glove.quaternion).multiply(ori(0,0,Math.PI)).slerp(q,open)
+          this.palm.position.copy(arm.wrist)
+        }
       }
     }
     const {shaft,bar,heads}=this.stick
     shaft.visible=sit<.099&&fall<.13
     shaft.position.copy(club.pivot)
     shaft.quaternion.copy(club.q)
-    const length=lerp(club.length,clamp((.033-club.pivot.y)/v(0,1).applyQuaternion(club.q).y,.76,.898),smooth(k.rest,.84,1))
+    const length=club.length
     bar.scale.y=length
     for(let i=0;i<3;i++){
       const h=heads[i]

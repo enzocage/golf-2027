@@ -6,7 +6,7 @@ export const collections=['Riviera','Levante','Olivenhain','Azulejo','Abendrot']
 export const firstGuest=9
 export const guests:Person[]=[
   {name:'Livia',role:'Segelmacherin',gender:'w',
-    line:'Sie näht die roten Segel im Hafen. Vor dem Abschlag streicht sie einmal über die Naht am Handschuh.',
+    line:'Sie näht die roten Segel im Hafen. Auf dem Kragen trägt sie die blaue Naht ihrer ersten Jolle.',
     skin:0xf9b18a,hair:0x9c3d2c,shirt:0xe7463f,trim:0xfff4db,pants:0xfff6e5,accent:0x1b5462,
     size:.973,breadth:.96,stride:1.04,backdrop:'#a8dfd8'},
   {name:'Matteo',role:'Gitarrenbauer',gender:'m',

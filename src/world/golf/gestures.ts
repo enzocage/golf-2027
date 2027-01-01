@@ -1,0 +1,70 @@
+import * as T from 'three'
+import { clamp, lerp, v } from '../geometry.ts'
+import { place } from './anatomy.ts'
+import type { Design } from './design.ts'
+import type { Vec } from './sculpt.ts'
+
+/** Direction of the fingers and the inside face of the palm. The
+ * thumb is on the -Z side of the open hand. */
+function palm(direction:Vec,inside:Vec){
+  const y=direction.normalize()
+  const z=inside.cross(y).normalize()
+  const x=y.clone().cross(z)
+  return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z))
+}
+
+type Frame={time:number,life:number,spine:Vec,rib:T.Quaternion,neck:Vec,gaze:T.Quaternion}
+
+export function greeting(p:Design,f:Frame,amount:number,leap:number,celebrate=false){
+  const {time,life}=f
+  const idle=palm(v(.174+.048*life,-1,.014),v(.125,0,-1))
+  const beat=Math.sin(time*(p.mature?5.4:7.8))
+  const arc=Math.cos(time*(p.mature?5.4:7.8))
+  let target=v(.247,1.549+.036*arc,.464+.057*beat)
+  let pose=palm(v(-.067,1,.29*beat),v(1,0,.33))
+  let curl=.046
+  // Follow the moving brim or the rim of the spectacles. Keep the
+  // fingertip in head space so the hand doesn't slide as the head nods.
+  if(p.hat==='panama'||p.hat==='cap'||p.hat==='kerchief'||p.hat==='porkpie'){
+    const glasses=p.hat==='kerchief',cap=p.hat==='cap'
+    const contact=glasses?v(.127,.01,.095):cap?v(.147,.055,.129):
+      p.hat==='porkpie'?v(.098,.044,.14):v(.114,.043,.173)
+    const direction=glasses?v(-.27,.819,-.478):cap?v(-.68,.514,-.71):v(-.426,.631,-.777)
+    pose=palm(direction,v(-.97,-.45,.089)).premultiply(f.gaze)
+    const local=contact.multiplyScalar(p.head).applyQuaternion(f.gaze)
+    target=f.neck.clone().add(local).sub(v(.025,.146,-.04).applyQuaternion(pose))
+    curl=glasses?.388:.201
+  }else if(p.i===2){
+    target=v(.184,1.724+arc*.051,.569+beat*.079)
+    pose=palm(v(-.094,1,.475*beat+.173),v(1,0,.1))
+  }else if(p.i===5){
+    // A small wave, near the shoulder.
+    target=v(.281,1.393+.012*arc,.433+.031*beat)
+    pose=palm(v(.134,1,.11*beat),v(1,0,.34))
+    curl=.219
+  }else if(p.i===6){
+    target=place(f.spine,f.rib,.171,-.144,.125)
+    pose=palm(v(.086,.633,-1),v(-1,-.18,.023)).premultiply(f.rib)
+    curl=.132
+  }else if(p.i===7){
+    target=v(.304,1.486+.037*arc,.387+.026*beat)
+    pose=palm(v(.181,1,-.189+.14*beat),v(1,0,.6))
+    curl=.183
+  }else if(p.i===8){
+    // A dancer's outward sweep, palm up.
+    target=v(.217,1.404+.071*arc,.703+.024*beat)
+    pose=palm(v(.354,.197+.224*arc,1),v(.63,1,-.15))
+    curl=.29
+  }
+  if(celebrate){
+    target=v(.247,1.588+.147*leap,.431+.049*leap)
+    pose=palm(v(.063,1,.129*beat-.19*leap),v(1,.04,.33))
+    curl=.052
+  }
+  const lift=clamp(amount+leap*(1-amount),0,1)
+  // Rotate through a palm-forward intermediate pose, avoiding an
+  // ambiguous half turn between fingers down and fingers up.
+  const forward=palm(v(1,.057,.137),v(.11,.29,-1))
+  const q=idle.slerp(forward,lift).slerp(forward.slerp(pose,lift),lift)
+  return {target,q,lift,curl:lerp(.96,curl,lift)}
+}

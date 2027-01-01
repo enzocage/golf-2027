@@ -2,6 +2,7 @@ import * as T from 'three'
 import { clamp, lerp, smooth, v } from '../geometry.ts'
 import type { Motion } from '../player.ts'
 import { ankle, forearm, hinge, hipSpacing, kneeAt, ori, place, upperArm } from './anatomy.ts'
+import { greeting } from './gestures.ts'
 import type { Design } from './design.ts'
 import type { Vec } from './sculpt.ts'
 
@@ -21,12 +22,12 @@ function motion(state:Motion,p:Design){
   const power=clamp(state.effort??Math.max(back,through),0,1.08)
   const step=clamp(state.follow??through,0,1)
   const maxArc=(club<2?1:1-.022*(club-1))*p.coil
-  const amplitude=(a:number)=>clamp((.88*a+.12*Math.sqrt(a))*maxArc,0,1.075)
+  const amplitude=(a:number)=>clamp(a*(1+.089*(1-a))*maxArc,0,1.075)
   const wind=amplitude(clamp(back,0,1.08))
-  const turn=release*(1-step)
+  const turn=smooth(release,0,1)*(1-step)
   const full=amplitude(power)
   const after=(.27+.73*full)*p.finish
-  const strike=full*turn*(1-step)
+  const strike=putt?0:full*turn*(1-step)
   // Lower body changes direction first, chest follows, hands store lag
   // until the last third of the downswing. Angles meet at impact.
   const loading=wind*(1-smooth(release,0,.92))
@@ -34,7 +35,7 @@ function motion(state:Motion,p:Design){
   const hands=wind
   const lag=full*Math.sin(release*Math.PI)**2*(.2+.63*release)
   const fast=1-(1-step)**2.32
-  const roll=putt?.222*(back-through)+.038:0
+  const roll=putt?.242*(back-through)+.056:0
   const finish=putt?0:fast*after
   const waist=putt?0:-.755*loading+.57*strike+1.45*finish
   const shoulders=putt?0:-1.55*torso+.173*strike+1.842*finish
@@ -51,14 +52,16 @@ function silhouette(p:Design,t:number,state:Motion,k:Stage){
   const time=t*p.stride+p.i*.83
   const life=Math.sin(time*1.877)
   const stride=walk*(state.stride??Math.sin(time*9.5))
-  const height=Math.abs(stride)*.022+joy*.17-.082*curl-.458*sit-.24*sit*(state.perch?1:0)-.647*fall
-  const sway=rest*(.013*Math.sin(time*1.08)+.026*(p.female?1:-1))*(1-walk)
+  const height=-.025*stride*stride+joy*.15-.082*curl-.458*sit-.24*sit*(state.perch?1:0)-.647*fall
+  const poise=[.048,-.037,-.047,.042,.034,-.018,.027,-.039,.044,.036][p.i]
+  const sway=rest*(.013*Math.sin(time*1.08)+poise)*(1-walk)
   const base=v(lerp(-.071+.048*finish,-.004,rest)+miss*.123,
     p.leg+height-lerp(.048+.021*strike-.025*Math.min(1,finish),.015,rest)+.003*life,
     shift*ready+sway)
-  const pitch=ready*(-.071-.084*strike-.114*loading-.122*finish+roll)+lean*.24+rest*(.035*life-.055*wave)
-  const bend=lerp(tilt,.054+.032*life,rest)+.176*sad+.218*curl-1.42*fall+.051*miss
-  const hips=ori(ready*(.036*loading-.071*finish)+.04*stride,
+  const nod=[-.069,-.138,.065,-.076,.012,-.098,-.191,-.052,.099,-.145][p.i]
+  const pitch=ready*(-.071-.084*strike-(state.putt?0:.114*loading)-.122*finish+roll)+lean*.24+rest*(.023*life-.727*poise-.055*wave)
+  const bend=lerp(tilt,.05+.027*life-.264*nod*wave,rest)+.176*sad+.218*curl-1.42*fall+.051*miss
+  const hips=ori(ready*(.036*loading-.071*finish)-.026*stride,
     -(waist*ready+rest*.079*Math.sin(time*.7)+stride*.154),-.158*ready-.14*curl+.74*fall)
   const trunk=ori(pitch*.64,-ready*(waist*.39+shoulders*.61)-.08*rest,-bend*.877)
   const rib=ori(pitch,-shoulders*ready-rest*(.147+.069*life)-.11*stride,-bend)
@@ -67,11 +70,12 @@ function silhouette(p:Design,t:number,state:Motion,k:Stage){
   const spine=place(base,ori(pitch*.433,0,-bend),0,p.high-p.leg+.004*life,0)
   const middle=place(base,ori(pitch*.33,0,-bend*.916),0,(p.high-p.leg)*.49,0)
   const neck=place(spine,ori(pitch*.5,0,-bend*.94),.026,p.neck-p.high,0)
-  neck.z+=ready*(.046*loading-.031*strike)
-  const track=clamp(ready*smooth(k.step,.039,.57)+rest*(state.look||0),-.4,1.3)
-  const gaze=ori(rest*(.073*wave+.061*life)+miss*.074-.12*lean,
+  if(!state.putt)neck.z+=ready*(.046*loading-.031*strike)
+  const follow=state.putt?.706*smooth(k.step,.19,.968):smooth(k.step,.039,.57)
+  const track=clamp(ready*follow+rest*(state.look||0),-.4,1.3)
+  const gaze=ori(rest*(.073*wave+.049*life+poise)+miss*.074-.12*lean,
     -ready*(.024+.09*loading)-1.392*track-rest*(.283+.092*life),
-    lerp(-(state.putt?.819:.69)*(1-track)+.078*track,.034+.032*life,rest)+.12*joy-.27*sad-.24*curl+.91*fall,
+    lerp(state.putt?-.819+.624*track:-.69+.768*track,.027+.028*life+nod*wave,rest)+.12*joy-.27*sad-.24*curl+.91*fall,
     'YXZ')
   const shouldersAt=(s:number)=>place(spine,rib,.008,0,p.shoulder*s)
   return {time,life,stride,base,hips,trunk,rib,spine,middle,neck,gaze,shouldersAt}
@@ -88,8 +92,8 @@ function lowerBody(p:Design,s:number,state:Motion,k:Stage,f:Frame){
   const hip=place(f.base,f.hips,0,0,hipSpacing(p)*s)
   const yaw=s*(state.putt?.1:back?.13:.315)*(1-walk)+lift*1.33
   const foot=ori(0,-yaw,-lift*1.02-leap*.43+fall*.84+.35*step,'YXZ')
-  const origin=v(.015-.023*s+step*.244-leap*.116,
-    ankle+Math.max(0,step)*.104+leap*.197+fall*.045,s*lerp(stance,.156,rest)-walk*.039*s)
+  const origin=v(.015-.023*s+step*.21-leap*.072,
+    ankle+Math.max(0,step)*.101+leap*.222+fall*.045,s*lerp(stance,.156,rest)-walk*.039*s)
   if(back){
     // Pivot around the toe. The heel rises without sliding the shoe.
     const tip=v(.18,-ankle,0)
@@ -115,11 +119,11 @@ export function address(p:Design,state:Motion){
   const high=p.leg-.048+(p.high-p.leg)*Math.cos(tilt)
   const reach=putt?.114:club<2?.205:.171-.0062*(club-2)
   const grip=v(-.071+(p.high-p.leg)*Math.sin(tilt)+reach,
-    high-p.arm*.942+.021+.59*reach**2,
+    high-p.arm*.942+(putt?.041:.021)+.59*reach**2,
     putt?-.004:club<2?-.028:.009)
   const delta=face.clone().sub(grip)
   const length=Math.sqrt(Math.max(.01,delta.lengthSq()-toe**2))
-  const angle=Math.atan2(delta.x,-delta.y)-Math.atan2(toe,length)
+  const angle=Math.atan2(delta.x,-delta.y)-Math.asin(clamp(toe/Math.hypot(delta.x,delta.y),-1,1))
   const x=v(Math.cos(angle),Math.sin(angle),0)
   const y=delta.addScaledVector(x,-toe).normalize()
   const z=v().crossVectors(x,y).normalize()
@@ -152,25 +156,26 @@ function clubPose(p:Design,state:Motion,k:Stage,f:Frame){
     const theta=a-b
     const load=Math.sin(u*Math.PI)
     const radius=.544
-    pivot.x+=.051*load-.308*smooth(u,.46,1)-.61*smooth(finish,.195,.98)
+    pivot.x+=.03*load-.442*smooth(u,.47,.964)-.61*smooth(finish,.195,.98)
     pivot.y+=radius*(1-Math.cos(theta))+.038*finish+.11*smooth(u,.62,.97)
     pivot.z-=radius*Math.sin(theta)+.107*smooth(u,.31,1)-.041*smooth(finish,.43,1)
     pivot.x-=.056*lag
     pivot.y-=.036*lag
-    const cock=2.61*u+1.95*smooth(u,.21,1)+.45*lag
+    const cock=2.955*u+1.44*smooth(u,.24,1)+.297*lag
     const flight=after*(3.51*(1-(1-step)**4.44)+1.088*smooth(step,.187,.762))
     const flatten=.149*smooth(u,.31,1)+.187*smooth(finish,.26,.88)
     const axis=x.clone().applyQuaternion(ori(0,0,-flatten))
     const arc=new T.Quaternion().setFromAxisAngle(axis,cock-flight)
     q.premultiply(arc)
+    q.premultiply(ori(0,-.196*smooth(u,.697,.968),0))
     const wrap=smooth(step,.21,.92)*smooth(finish,.29,.813)
     q.premultiply(ori(-.647*wrap,.825*wrap,0,'YXZ'))
     q.multiply(ori(0,-1.03*smooth(u,0,.84)+1.28*smooth(finish,0,.87),0))
   }
-  const normal=ori(0,.039,.155+.18*walk+.115*f.stride,'YXZ').multiply(ori(0,0,Math.PI))
+  const carry=ori(.143+.037*f.life+.303*leap,0,.346+walk*.33+.088*f.stride,'ZXY')
+  const normal=carry.multiply(ori(Math.PI,0,0))
   const idle=v(.231+.13*f.stride-.06*walk+.022*Math.sin(f.time*1.17),
     Math.max(.761,p.high-p.arm+.05)+.019*f.life+.033*f.stride,-.339)
-  normal.premultiply(ori(.128+.06*f.life+leap*.52,0,-.55-.31*walk))
   normal.premultiply(ori(0,0,-.54*fall))
   idle.y+=.17*leap-.064*(state.curl??0)
   idle.lerp(v(.335,.618,-.159),sit)
@@ -180,7 +185,14 @@ function clubPose(p:Design,state:Motion,k:Stage,f:Frame){
   pivot.lerp(idle,rest)
   pivot.addScaledVector(place(v(),f.rib,.384,-.174,.058),drop)
   pivot.y+=unload*.071*(1-drop)
-  q.slerp(normal,rest)
+  // Determine which way to unwind against a constant rest frame. The
+  // animated wrist can cross the quaternion hemisphere boundary as the
+  // golfer breathes. A per-frame shortest arc could reverse mid-gesture.
+  const neutral=ori(.143,0,.346,'ZXY').multiply(ori(Math.PI,0,0))
+  const sign=q.dot(neutral)<0?-1:1
+  const w=1-rest
+  q.set(q.x*w+sign*rest*normal.x,q.y*w+sign*rest*normal.y,
+    q.z*w+sign*rest*normal.z,q.w*w+sign*rest*normal.w).normalize()
 
   const lead=f.shouldersAt(1),trail=f.shouldersAt(-1)
   const lengthArm=upperArm(p)+forearm(p)
@@ -194,19 +206,32 @@ function clubPose(p:Design,state:Motion,k:Stage,f:Frame){
     clampReach(lead,offA,blend*(1-rest))
     clampReach(trail,offB,Math.max(smooth(rest,0,.266),blend))
   }
+  const low=place(pivot,q,toe,length,0).y
+  if(low<.061&&rest>0)pivot.y+=(.061-low)*smooth(rest,.13,.69)
   const sweet=place(pivot,q,toe,length,0)
+  const hello=rest>0?greeting(p,f,state.wave??0,leap,state.joy!==undefined):undefined
   const arm=(s:number,shoulder:Vec,wrist:Vec)=>{
     const {wave=0,lean=0,toss=0}=state
     const trail=s<0
     const free=place(f.spine,f.rib,.068-f.stride*.187,-p.arm*.891,p.shoulder+.109)
     free.x+=.033*f.life
-    free.lerp(v(.218,1.53+.039*Math.sin(f.time*9),.51+.068*Math.cos(f.time*9)),wave)
-    free.lerp(v(.205,1.735,.484),leap)
+    if(!trail&&hello){
+      free.lerp(hello.target,hello.lift)
+      const curve=4*hello.lift*(1-hello.lift)
+      free.x+=curve*.183
+      free.z+=curve*.083
+    }
     free.lerp(v(.398,.743,.123),sit*(1-wave))
     free.lerp(v(.305,.768,.261+lean*.07),Math.abs(lean))
     free.lerp(v(.296+toss*.251,.934+toss*.353,.186),toss)
     free.lerp(v(-.524,.134,.624),fall)
     if(!trail)wrist.lerp(free,rest)
+    // Keep relaxed and gesturing hands inside the same two-bone reach
+    // envelope as the locked grip, even on a large step or a tumble.
+    if(rest>.93&&(!trail||fall>.14||sit>.1)){
+      const range=wrist.distanceTo(shoulder)
+      if(range>lengthArm-.002)wrist.lerp(shoulder,1-(lengthArm-.002)/range)
+    }
     const pole=place(v(),f.rib,-.51,-.89,s*.6)
     pole.x-=.321*(1-rest)
     pole.y-=.38*(hands+finish)
@@ -217,7 +242,7 @@ function clubPose(p:Design,state:Motion,k:Stage,f:Frame){
     return {s,shoulder,elbow,wrist}
   }
   const arms=[arm(-1,trail,pivot.clone().add(offB)),arm(1,lead,pivot.clone().add(offA))]
-  return {pivot,q,length,sweet,arms,toe,angle}
+  return {pivot,q,length,sweet,arms,toe,angle,hello}
 }
 
 export function swingPose(p:Design,t:number,state:Motion){

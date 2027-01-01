@@ -39,8 +39,8 @@ export function shoot(){
     player.stick.shaft.visible=false
     camera.position.set(3.38,1.74,2.47)
     if(id<firstGuest)camera.lookAt(.044,id===1||id===2?1.525:1.454,0)
-    else camera.lookAt(.035,player.head.position.y-(id===11?.019:.069),player.head.position.z)
-    camera.zoom=id<firstGuest?1:id===11?1.435:1.615
+    else camera.lookAt(.035,player.head.position.y-(id===11?.019:id===13||id===15?.044:.069),player.head.position.z)
+    camera.zoom=id<firstGuest?1:id===11?1.435:id===13||id===15?1.52:1.615
     camera.updateProjectionMatrix()
     gl.setViewport(c*side,(rows-r-1)*side,side,side)
     gl.render(scene,camera)

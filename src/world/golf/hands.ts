@@ -1,8 +1,34 @@
+import { smooth } from '../geometry.ts'
 import type { Design } from './design.ts'
 import { Sculpt, mix, shade } from './sculpt.ts'
 import { wristOffset } from './swing.ts'
 
 const white=0xfffaeb
+
+/** Curl from the knuckles instead of scaling a rigid hand. Both sets
+ * of positions and normals share one vertex order and one draw call. */
+export function relaxedGlove(hand:Sculpt){
+  const spread=hand.geometry()
+  hand.apply(0,p=>{
+    const thumb=p.z<-.045&&p.y<.103
+    if(thumb){
+      p.z+=smooth(p.y,.018,.079)*.022
+      p.x+=smooth(p.y,.018,.079)*.018
+      return
+    }
+    const u=smooth(p.y,.061,.17)
+    const curl=(.88+.27*smooth(p.z,-.033,.032))*u
+    const y=Math.max(0,p.y-.067)
+    const x=p.x
+    p.x=x*Math.cos(curl)+y*Math.sin(curl)*.64
+    p.y-=y*(1-Math.cos(curl*.917))+x*Math.sin(curl)
+    p.z*=1-.349*smooth(p.y,.07,.111)
+  })
+  const relaxed=hand.geometry()
+  spread.morphAttributes.position=[relaxed.getAttribute('position')]
+  spread.morphAttributes.normal=[relaxed.getAttribute('normal')]
+  return spread
+}
 /** Hands are modelled around the actual grip. The trailing index and
  * the lead little finger lock together, thumbs extend along the shaft. */
 export function hand(p:Design,s:number){

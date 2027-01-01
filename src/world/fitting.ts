@@ -136,7 +136,7 @@ export class Fitting {
       actor.update(now,{...state,ball:point.clone().divideScalar(actor.persona.size),tee,radius:r})
     }else{
       actor.update(t,{club:0,back:0,through:0,putt:false,rest:1,look:0,wave,tee:true})
-      actor.head.rotation.y+=(classic?.248:-.012)+(calm?0:.081*Math.sin(t*.63+id))
+      if(classic)actor.head.rotation.y+=.248+(calm?0:.081*Math.sin(t*.63+id))
     }
     const {core,peg}=this.golf
     core.visible=this.shade.visible=this.training&&u<(putt?.48:.1)

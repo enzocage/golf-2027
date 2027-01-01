@@ -1,7 +1,7 @@
-import { TAU, lerp, smooth } from '../geometry.ts'
+import { TAU, lerp, smooth, type Paint } from '../geometry.ts'
 import { chest, hip, neck, ribs, sleeve, upperArm, forearm } from './anatomy.ts'
 import type { Design } from './design.ts'
-import { mix, polar, profile, Sculpt, shade } from './sculpt.ts'
+import { mix, polar, profile, Sculpt, shade, type Vec } from './sculpt.ts'
 
 const cream=0xfff7e6,brass=0xe6a652
 const square=(n:number)=>n*n
@@ -10,49 +10,110 @@ const bell=(n:number)=>Math.exp(-square(n))
 function knit(p:Design,y:number,a:number){
   const u=p.high-y
   switch(p.pattern){
-    case 'riviera': {
-      if(p.female)return mix(p.shirt,0xb51b2c,.17*bell((u-.35)/.09))
-      if(u>.343)return p.trim
-      if(u>.295&&u<.303)return p.accent
-      if(u>.16&&u<.193||u>.218&&u<.228)return p.trim
-      return p.shirt
-    }
-    case 'breeze':{
-      const k=u-.097*Math.sin(a)-.027*Math.cos(a*3)
-      if(k<.052)return p.trim
-      if(k<.071)return p.accent
-      if(k<.091)return p.trim
+    case 'riviera':
+      return p.female?mix(p.shirt,0xb51b2c,.17*bell((u-.35)/.09)):p.shirt
+    case 'breeze':
       return mix(p.shirt,p.i===2?0x005354:0x0d3552,.68*smooth(u,.07,.45))
+    case 'grove':
+      return mix(p.shirt,p.pants,.16*smooth(u,.26,.4))
+    case 'tile':
+      return p.shirt
+    case 'dusk':
+      return p.female?mix(p.shirt,0x62163f,.44*smooth(u+.23*Math.sin(a),.12,.43)):
+        mix(p.shirt,p.pants,.33*smooth(u,.21,.4))
+  }
+}
+
+type Cloth=(a:number,y:number,d?:number)=>Vec
+/** A panel follows the same curved pattern and skin weights as the
+ * underlying shirt. Keep fine embroidery independent of the knit grid. */
+function embroider(b:Sculpt,p:Design,surface:Cloth){
+  const {high:h,female:f,accent,trim,shirt}=p
+  const panel=(start:(a:number)=>number,end:(a:number)=>number,c:Paint,rows=3,d=.0018)=>{
+    b.grid(84,rows,(u,t)=>{
+      const a=TAU*(u-.5)
+      const depth=lerp(end(a),start(a),t)
+      return surface(a,h-depth,d)
+    },(u,t)=>shade(c,.917+.043*Math.cos(TAU*37*u)+.059*t),true)
+  }
+  const band=(y:number,w:number,c:Paint,d=.0019)=>panel(()=>y,()=>y+w,c,Math.ceil(w/.009),d)
+  const yoke=(edge:(a:number)=>number,w:number,c:Paint)=>{
+    panel(()=>-.079,edge,c,26)
+    panel(edge,a=>edge(a)+w,accent)
+    panel(a=>edge(a)+w,a=>edge(a)+w+.009,c)
+  }
+  switch(p.pattern){
+    case 'riviera':
+      if(!f){
+        band(.16,.027,trim)
+        band(.213,.008,trim)
+        band(.293,.006,accent)
+        band(.348,h-p.leg-.448,trim)
+      }
+      break
+    case 'breeze':{
+      const curve=(a:number)=>.048+.073*Math.sin(a)+.028*Math.cos(3*a)
+      yoke(curve,.011,trim)
+      panel(a=>curve(a)+.033,a=>curve(a)+.037,trim)
+      break
     }
     case 'grove':{
-      const collar=.17-.219*Math.abs(Math.sin(a))**.81
-      if(u<collar+.029&&Math.cos(a)>0)return p.trim
-      if(p.female&&u<.01)return p.trim
-      if(p.female)return p.shirt
-      const rhombus=Math.abs((u-.193)/.087)+Math.abs((a*2.35+10.5)%1-.5)*2
-      if(rhombus<1)return shade(p.accent,.75)
-      if(Math.abs(rhombus-1.09)<.127)return p.trim
-      return p.shirt
+      const inset=(a:number)=>-.023+.189*Math.max(0,1-Math.abs(a)/1.277)+.02*bell((Math.abs(a)-Math.PI)/1.2)
+      const distance=f?.184:.232
+      if(!f){
+        // Woven argyle diamonds, crossed with ecru tracer lines.
+        const cell=TAU/13
+        for(let i=0;i<13;i++){
+          const a=cell*i
+          b.grid(9,12,(u,t)=>surface(a+cell*.94*(u-.5)*(1-Math.abs(2*t-1)),
+            h-distance+.139*(t-.5),.00189),(_,t)=>shade(accent,.747+.135*Math.sin(t*8)))
+          for(const s of [-1,1]){
+            b.grid(2,12,(u,t)=>surface(a+cell*((t-.5)*s+(u-.5)*.043),h-distance+.141*(t-.5),.00343),trim)
+          }
+        }
+        band(.315,.006,accent)
+      }
+      panel(()=>-.08,inset,trim,24,.004)
+      panel(inset,a=>inset(a)+.014,shade(shirt,.73),3,.0036)
+      panel(a=>inset(a)+.009,a=>inset(a)+.013,accent,2,.0042)
+      break
     }
     case 'tile':{
-      const band=p.female?.215:.141
-      if(Math.abs(u-band)>.082)return p.shirt
-      if(Math.abs(u-band)>.069)return p.trim
-      const dx=Math.abs((a*2.86479+18.5)%1-.5)*2
-      const dy=Math.abs((u-band)/.07)
-      if(dx+dy<.473)return p.accent
-      return dx+dy<1.136?p.trim:p.shirt
-    }
-    case 'dusk':{
-      const l=u+.23*Math.sin(a)
-      if(p.female){
-        if(l<-.018)return p.trim
-        if(l<.003)return p.accent
-        return mix(p.shirt,0x62163f,.44*smooth(l,.12,.43))
+      const y=f?.215:.181
+      band(y-.079,.011,trim)
+      band(y+.068,.011,trim)
+      band(y-.059,.118,mix(trim,accent,.168))
+      // Four brushstrokes around a central lozenge make up each tile.
+      const cell=TAU/14
+      for(let i=0;i<14;i++){
+        const a=i*cell
+        const tile=(x:number,z:number,r=.0035)=>surface(a+cell*x,h-y+.109*z,r)
+        for(const s of [-1,1])for(const l of [-1,1]){
+          b.grid(5,6,(u,t)=>{
+            const k=.061+.282*t
+            const w=(u-.5)*.292*Math.sin(Math.PI*t)**.724
+            return tile(s*(k+w),l*(k-w))
+          },shirt,false,s!==l)
+        }
+        b.grid(4,6,(u,t)=>tile((u-.5)*.314*(1-Math.abs(t*2-1)),(t-.5)*.264,.00384),accent)
+        b.grid(4,8,(u,t)=>tile(.5+(u-.5)*.222*(1-Math.abs(t*2-1)),(t-.5)*.52),shirt)
       }
-      const stripe=Math.abs(Math.sin(8*a+.31*u))
-      return stripe<.17?p.accent:stripe<.34?p.trim:mix(p.shirt,p.pants,.33*smooth(u,.21,.4))
+      break
     }
+    case 'dusk':
+      if(f){
+        const edge=(a:number)=>-.066+.259*Math.max(0,-Math.sin(a))
+        yoke(edge,.014,trim)
+        panel(a=>edge(a)+.032,a=>edge(a)+.036,accent)
+      }else{
+        const cell=TAU/12
+        for(let i=0;i<12;i++)for(const s of [-1,1]){
+          b.grid(2,42,(u,t)=>{
+            const a=(i+.5)*cell+s*.037+(u-.5)*(s>0?.048:.019)
+            return surface(a,lerp(p.leg+.103,h+.054,t),.0022)
+          },s>0?accent:trim)
+        }
+      }
   }
 }
 
@@ -95,6 +156,7 @@ export function tailored(p:Design,b:Sculpt){
     const ao=1-.29*bell((Math.abs(a)-1.51)/.34)*bell((q.y-h+.111)/.079)-.14*bell((q.y-belt)/.019)
     return shade(c,vertical*ao)
   },true)
+  embroider(b,p,surface)
   for(const s of [-1,1]){
     const seam=(t:number)=>surface(s*(1.585-.16*t),lerp(belt+.009,h-.083,t),.0014)
     if(sport)for(const a of [-.035,.035]){
@@ -112,7 +174,7 @@ export function tailored(p:Design,b:Sculpt){
   b.weight(chest)
   const c0=vintage?p.trim:evening&&!f?p.pants:trim
   const c1=p.accent
-  const placket=(u:number,t:number)=>surface((u-.5)*(sport?.107:.214),h+.062-t*(sport?.167:.187),.0025)
+  const placket=(u:number,t:number)=>surface((u-.5)*(sport?.107:.214),h+.062-t*(sport?.143:.183),vintage?.0054:.003)
   b.grid(7,18,placket,(u,t)=>shade(sport?shirt:vintage?p.trim:f?shirt:mix(shirt,c0,.16),.805+u*.181+.07*t))
   b.tube(t=>placket(0,t),.00172,sport?trim:shade(shirt,.57),6,17)
   if(sport){
@@ -137,7 +199,7 @@ export function tailored(p:Design,b:Sculpt){
       const a=s*lerp(.044,1.694,u)
       const point=stand(.5+a/TAU,.851)
       const tip=s*(evening?.619:vintage?.53:.651)
-      const drape=surface(lerp(tip,a,.149),h-.059+.117*u**2,.008)
+      const drape=surface(lerp(tip,a,.175),h-(vintage?.031:evening?.021:.045)+.099*u**2,.008)
       const blend=point.lerp(drape,t)
       blend.x+=.019*Math.sin(Math.PI*t)*Math.cos(a)
       blend.z+=.02*Math.sin(Math.PI*t)*Math.sin(a)
@@ -155,7 +217,8 @@ export function tailored(p:Design,b:Sculpt){
     }
   }
   // Embroidered sail on the lead side of the chest.
-  const stitch=(x:number,y:number)=>surface(.63+x*.18,h-.093+y*.024,.0039)
+  const badge=sport?.151:p.pattern==='tile'&&!f?.063:vintage?.081:.093
+  const stitch=(x:number,y:number)=>surface((vintage?.819:.63)+x*.18,h-badge+y*.024,.0056)
   const emblem=vintage?accent:p.pattern==='tile'?p.accent:trim
   b.grid(6,7,(u,t)=>stitch(lerp(.02,.871,u*(1-t)),-.563+1.57*t),emblem)
   b.grid(6,6,(u,t)=>stitch(lerp(-.171,-.683,u*(1-t)),-.563+1.069*t),vintage?trim:accent)
@@ -209,6 +272,8 @@ export function arm(p:Design,b:Sculpt,s:number){
     b.ring([[cuff+dy,l,l*.951,.011,z],[cuff+dy+width,l*1.017,l*.981,.011,z]],c,26,1)
   }
   b.weight(lower)
+  // A soft rounded wrist meets the glove at every angle of the cock.
+  b.oval(.004,wrist-.001,z,.0297,.0288,.027,s>0?cream:shade(skin,.92),16,10)
   if(s<0){
     // Woven band, small brass bezel and two hands.
     b.ring([[wrist+.026,.034,.032,.008,z],[wrist+.047,.035,.033,.008,z]],p.pattern==='grove'?0x743c26:accent,18,1)
@@ -218,7 +283,7 @@ export function arm(p:Design,b:Sculpt,s:number){
       b.tube([[.017,wrist+.044,z-.039],[.008,wrist+.036,z-.039],[.008,wrist+.027,z-.039]],.00136,cream,6,6)
     }
   }else{
-    b.ring([[wrist-.016,.031,.029,.008,z],[wrist+.01,.034,.031,.008,z],[wrist+.03,.034,.032,.008,z]],cream,18,2)
+    b.ring([[wrist-.022,.009,.009,.003,z],[wrist-.014,.03,.028,.005,z],[wrist+.01,.034,.031,.008,z],[wrist+.03,.034,.032,.008,z]],cream,18,2)
     b.ring([[wrist+.019,.035,.032,.008,z],[wrist+.025,.035,.033,.008,z]],accent,18,1)
   }
 }

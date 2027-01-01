@@ -122,8 +122,8 @@ export function followThrough(swing:Swing,time:number,back:number,moving:boolean
   const steps=moving&&!putt?smooth(time,.71,1.41):0
   const walk=steps*(1-smooth(time,2.38,2.975))
   const relax=smooth(time,putt?.66:.815,putt?1.27:1.55)
-  const follow=clamp(time/((putt?.36:.565)*tempo),0,1)
-  const through=putt?Math.sin(follow*Math.PI/2):1-(1-follow)**2
+  const follow=clamp(time/((putt?.294:.565)*tempo),0,1)
+  const through=putt?swing.power*Math.sin(follow*Math.PI/2):1-(1-follow)**2
   const state:Motion={club:swing.club,putt,...releaseAt(swing,time),back,through:through*(1-relax),follow,
     rest:relax,look:smooth(time,0,.48)*(1-relax*.824),walk,stride:Math.sin(time*9.79)}
   return {state,turn:steps*1.35,distance:steps*smooth(time,.74,2.93)*1.98}
