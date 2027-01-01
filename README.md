@@ -111,7 +111,7 @@ Wähle die Stärke der Böen von 0 bis 45 %. Der Wert beim Zielen ist der Grundw
 
 Ein Klick oder Tastendruck aktiviert die Tonwiedergabe im Browser. Das Lautsprechersymbol öffnet vier getrennte Regler für Wind, Hintergrund (Meer, Möwen und Tiere), Musik und Spielgeräusche (Schläger, Ball und Treffer). **Stumm** schaltet alles zusammen aus und erhält die eingestellten Pegel. Die gleichen Regler findest du unter **Einstellungen → Klang**. Unter **Hilfen** lassen sich kurze Klanghinweise einblenden.
 
-Die [Musik der Runde](public/music) besteht aus zwei Versionen von **Sunny Green**, **Intimo Jazz** und drei Versionen von **Ombre d’Estate**. Die [Titelliste](src/game/music.json) ordnet die sechs bereitgestellten Aufnahmen ihren Dateien zu. Im Online-Build wird jeweils nur das aktuelle Stück geladen. Der HTML-Download enthält die gesamte Musik.
+Die [Musik der Runde](public/music) besteht aus zwei Versionen von **Sunny Green**, **Intimo Jazz** und drei Versionen von **Ombre d’Estate**. Die [Titelliste](src/game/music.json) ordnet die sechs bereitgestellten Aufnahmen ihren Dateien zu. Im Online-Build wird jeweils nur das aktuelle Stück geladen. Die Effektdateien laden beim Aktivieren des Tons. Die Bildergalerie wird erst beim Öffnen des Naturateliers geladen. Der HTML-Download enthält die gesamte Musik und alle Effekte.
 
 Der **Musikregler** startet bei 20 % und merkt sich Änderungen. Über das Ordnersymbol im Mixer wählst du eigene MP3s für die laufende Sitzung. Sie bleiben auf deinem Gerät. Beim Start einer Runde und nach Liedende spielt ein zufälliger Titel. Jedes Stück kommt einmal dran, bevor sich die Liste neu mischt. Beim Wechsel zur nächsten Bahn läuft das aktuelle Stück weiter. Der Pfeil springt zum nächsten Lied.
 
@@ -201,7 +201,7 @@ Im Naturatelier die Kategorie **Tiere** wählen. Einzelansicht und Vergleich zei
 
 Die [Hinweise zu Bibliotheken, Schriften, Symbolen und Naturmodellen](docs/HINWEISE.txt) findest du auch im Spiel unter **Steuerung → Quellen und Lizenzen**.
 
-`npm run build` erzeugt die eigenständige `index.html` und die Webversion in `dist/online/`. Übernimm für eine Website den vollständigen Inhalt dieses Ordners einschließlich `music/`, Manifest und App-Symbolen. Mit `npm run icons` lassen sich die PNG-Symbole aus [icon.svg](public/icon.svg) neu erzeugen.
+`npm run build` erzeugt die eigenständige `index.html` und die Webversion in `dist/online/`. Übernimm für eine Website den vollständigen Inhalt dieses Ordners einschließlich `music/`, `audio/`, `nature/`, Manifest und App-Symbolen. Mit `npm run icons` lassen sich die PNG-Symbole aus [icon.svg](public/icon.svg) neu erzeugen.
 
 Der Kern in [engine/flight.blood](engine/flight.blood) integriert Luftwiderstand, Magnus-Auftrieb, Seitendrall und Wind mit 60 festen Zeitschritten pro Sekunde. Alle 18 Bahnen liegen in [engine/course.blood](engine/course.blood). Zweimal Par 36, zusammen 6.100 Meter. [engine/play.blood](engine/play.blood) berechnet die komplette Spur eines Schlags einschließlich Wind, Boden, Hindernissen, Ausrollen, Wasserkontakt und Lochrand. Der typisierte [Browser-Adapter](src/engine.ts) liest diese Daten aus dem WebAssembly-Modul. Three.js zeichnet die Insel mit prozeduralen Modellen, animiertem Wasser und Schatten.
 
@@ -213,6 +213,7 @@ npm run engine
 npm test
 npm run build
 npm run test:file
+npm run test:hosted
 npm run test:play
 npm run test:reactions
 npm run test:menu

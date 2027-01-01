@@ -69,6 +69,7 @@ export class Soundscape {
   private roll!:GainNode
   private turf!:BiquadFilterNode
   private samples=new Map<Reel,AudioBuffer>()
+  private requested=new Set<Reel>()
   private noise!:AudioBuffer
   private pattern=random(43011)
   private details?:Hole
@@ -99,6 +100,7 @@ export class Soundscape {
     this.playlist.load()
     window.addEventListener('marea-music',()=>{
       if(this.playlist.exists&&this.music){this.music.stop();this.music=undefined}
+      if(!this.playlist.exists&&this.ctx)this.request('score')
     })
     // New tabs start silently until a trusted input permits the AudioContext.
     const begin=(e:Event)=>{
@@ -179,11 +181,22 @@ export class Soundscape {
     this.gustFilter=rustle.tone
     this.wakeAt=ctx.currentTime+3.46
     this.volume()
-    const files:Reel[]=['clubs','foley','wind','cala','score','motions','fields']
-    for(const file of files)void this.load(ctx,file).catch(()=>console.warn('Klang fehlt',file))
+    const files:Reel[]=['clubs','foley','cala','wind','motions','fields']
+    for(const file of files)this.request(file)
+    if(!this.playlist.exists)this.request('score')
+  }
+  private request(file:Reel){
+    const c=this.ctx
+    if(!c||this.requested.has(file))return
+    this.requested.add(file)
+    void this.load(c,file).catch(()=>{
+      this.requested.delete(file)
+      console.warn('Klang fehlt',file)
+    })
   }
   private async load(ctx:AudioContext,file:Reel){
     const res=await fetch(assetURL('audio/'+file+'.mp3'))
+    if(!res.ok)throw Error('Klangdatei nicht verfügbar')
     const buffer=await ctx.decodeAudioData(await res.arrayBuffer())
     this.samples.set(file,buffer)
     if(file==='cala'||file==='wind'){
@@ -212,7 +225,7 @@ export class Soundscape {
       }
       this.fields={pan,place,cicadas:strand(.25,7.28,1.34),crickets:strand(7.84,15.77,1.13),beacon:strand(24.77,29.8,.85,place)}
     }
-    if(file==='score' && (this.mode==='home'||this.mode==='win'))this.theme()
+    if(file==='score')this.theme()
   }
 
   volume(){
@@ -249,6 +262,7 @@ export class Soundscape {
     this.silenceFlight()
     this.mix()
     if(course&&!home)this.playlist.begin()
+    if(this.ctx&&!this.playlist.exists)this.request('score')
     if(home)this.theme()
   }
   private set(mode:typeof this.mode){

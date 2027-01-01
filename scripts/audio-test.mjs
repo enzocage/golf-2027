@@ -68,9 +68,9 @@ try{
   const step=dt=>page.evaluate(d=>window.step(d),dt)
   if(await page.locator('#play').count())await page.locator('#play').click({timeout:10000})
   await page.keyboard.press('r')
-  await page.waitForFunction(()=>window.decoded.length===7&&window.ctx.state==='running',null,{polling:100,timeout:14000})
+  await page.waitForFunction(()=>window.decoded.length===6&&window.ctx.state==='running',null,{polling:100,timeout:14000})
   const files=await page.evaluate(()=>window.decoded.sort((a,b)=>a-b))
-  assert.deepEqual(files,[29,30,32,32,32,54,112])
+  assert.deepEqual(files,[29,30,32,32,32,54])
   const update=async dt=>{await page.waitForTimeout(dt);await step(dt)}
   await update(1450)
   const before=await page.evaluate(()=>window.level())
@@ -126,5 +126,5 @@ try{
   const clip=await page.evaluate(()=>window.finish())
   if(record)writeFileSync(record,Buffer.from(clip.split(',')[1],'base64'))
   assert.deepEqual(errors,[])
-  console.log('Offline audio • seven reels decoded, wind peak',before.toFixed(3),'• gull, swing, iron, cup, '+songCount+' different tracks verified')
+  console.log('Offline audio • six effects reels decoded, fallback dormant, wind peak',before.toFixed(3),'• gull, swing, iron, cup, '+songCount+' different tracks verified')
 }finally{await browser.close()}

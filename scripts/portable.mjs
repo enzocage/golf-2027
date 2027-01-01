@@ -1,5 +1,5 @@
 import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises'
-import { extname, join } from 'node:path'
+import { extname, join, dirname } from 'node:path'
 
 const mime = {
   '.wasm':'application/wasm', '.svg':'image/svg+xml', '.mp3':'audio/mpeg',
@@ -26,8 +26,7 @@ html = html.replace(/<script [^>]+src="[^"]+"[^>]*><\/script>/g,'')
 const styles = []
 for (const file of output.filter(x=>x.endsWith('.css'))) styles.push(await readFile('dist/assets/'+file,'utf8'))
 const code = await readFile('dist/assets/'+modules[0],'utf8')
-const embed = '<script>window.mareaFiles='+JSON.stringify(files)+'</script>\n' +
-  '<script type="module">'+code.replace(/<\/script/gi,'<\\/script')+'</script>'
+const embed = '<script type="module">'+code.replace(/<\/script/gi,'<\\/script')+'</script>'
 html = html.replace('</head>',()=>'<style>'+styles.join('\n')+'</style>\n</head>')
   .replace('</body>',()=>embed+'\n</body>')
 if (/<(?:script|link) [^>]*(?:src|href)="(?!data:)/i.test(html)) throw Error('Non-inline dependency')
@@ -43,8 +42,16 @@ for(const {file,title} of songs) {
   playlist.push({file:'data:audio/mpeg;base64,'+data.toString('base64'),title})
 }
 const serialized = entries => JSON.stringify(entries).replaceAll('<','\\u003c')
-const edition = entries => html.replace('<script>window.mareaFiles=',()=>
-  '<script>window.mareaMusic='+serialized(entries)+';window.mareaFiles=')
+const edition = (entries,assets) => html.replace('<script type="module">',()=>
+  '<script>window.mareaMusic='+serialized(entries)+';window.mareaFiles='+serialized(assets)+'</script>\n<script type="module">')
+const firstFrame={...files}
+for(const key of Object.keys(firstFrame)){
+  if(!key.startsWith('audio/')&&key!=='nature/previews.webp')continue
+  const path=join('dist/online',key)
+  await mkdir(dirname(path),{recursive:true})
+  await writeFile(path,await readFile(join('public',key)))
+  delete firstFrame[key]
+}
 // Install metadata belongs to the hosted edition only. The portable page
 // must make no separate file requests, even for home-screen icons.
 const manifest=JSON.parse(await readFile('public/marea.webmanifest','utf8'))
@@ -53,8 +60,10 @@ for(const file of ['marea.webmanifest','apple-touch-icon.png',...manifest.icons.
 }
 const appLinks='<link rel="manifest" href="./marea.webmanifest" crossorigin="use-credentials">\n'+
   '<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">'
-await writeFile('dist/online/index.html',edition(songs).replace('</head>',()=>appLinks+'\n</head>'))
-html=edition(playlist)
+const online=edition(songs,firstFrame).replace('</head>',()=>appLinks+'\n</head>')
+await writeFile('dist/online/index.html',online)
+console.log('Hosted index.html • '+(Buffer.byteLength(online)/1048576).toFixed(2)+' MiB')
+html=edition(playlist,files)
 await writeFile('dist/index.html',html)
 await writeFile('index.html',html)
 console.log('Portable index.html • '+(Buffer.byteLength(html)/1048576).toFixed(2)+' MiB')
