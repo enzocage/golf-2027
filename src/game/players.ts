@@ -1,3 +1,4 @@
+import { guests, firstGuest } from './collections.ts'
 import { read, save } from '../ui/elements.ts'
 
 export type Person={
@@ -34,13 +35,14 @@ export const players:Person[]=[
   {name:'Elio',role:'Pianist',line:'Er zählt beim Ausholen leise den Takt. Abends spielt er unten am Hafen.',gender:'m',
     skin:0x854531,hair:0xdee0d8,shirt:0xffe6a5,trim:0xfff6e5,pants:0x346460,accent:0x35615e,
     size:1.053,breadth:1.173,stride:.817,backdrop:'#b5d5e4'},
+  ...guests,
 ]
 
 export function playerId(value:unknown){
   return typeof value==='number'&&Number.isInteger(value)&&players[value]?value:0
 }
 let session:number|undefined
-export const selectedPlayer=()=>session??playerId(read('player',0))
+export const selectedPlayer=()=>session??playerId(read('player',firstGuest))
 export function selectPlayer(id:number){
   session=playerId(id)
   save('player',session)

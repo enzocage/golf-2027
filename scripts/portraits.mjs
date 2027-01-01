@@ -1,4 +1,4 @@
-// Render nine headshots with the same WebGL meshes as the live viewer.
+// Render the headshots with the same WebGL meshes as the live viewer.
 import { createServer } from 'vite'
 import { chromium } from 'playwright'
 import { existsSync } from 'node:fs'

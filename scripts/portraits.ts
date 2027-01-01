@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { firstGuest } from '../src/game/collections'
 import { players } from '../src/game/players'
 import { Golfer } from '../src/world/player'
 import { Sun } from '../src/world/sun'
@@ -6,8 +7,8 @@ import type { Hole } from '../src/engine'
 
 export function shoot(){
   const gl=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true})
-  const side=272
-  gl.setSize(side*3,side*3)
+  const side=256,cols=5,rows=Math.ceil(players.length/cols)
+  gl.setSize(side*cols,side*rows)
   gl.autoClear=false
   gl.setClearColor(0,0)
   gl.clear()
@@ -24,21 +25,24 @@ export function shoot(){
   edge.position.set(-4,2,-1)
   scene.add(edge)
   const proof=document.createElement('canvas'),ctx=proof.getContext('2d')!
-  proof.width=3*side
-  proof.height=3*side
+  proof.width=cols*side
+  proof.height=rows*side
   for(let id=0;id<players.length;id++){
-    const c=id%3,r=Math.floor(id/3)
+    const c=id%cols,r=Math.floor(id/cols)
     const player=new Golfer(sun,id)
     player.root.scale.setScalar(1)
     scene.add(player.root)
-    const t=[1.6,2.2,1.5,2.2,1.31,1,1.6,1.3,1.4][id]
+    const t=[1.6,2.2,1.5,2.2,1.31,1,1.6,1.3,1.4][id]??1.47+.099*(id%4)
     player.update(t,{club:0,back:0,look:0,through:0,rest:1,putt:false})
     player.head.rotation.set(0,-.214,.037*(id%3)-.021,'YXZ')
     player.gaze.scale.y=1
     player.stick.shaft.visible=false
     camera.position.set(3.38,1.74,2.47)
-    camera.lookAt(.044,id===1||id===2?1.525:1.454,0)
-    gl.setViewport(c*side,(2-r)*side,side,side)
+    if(id<firstGuest)camera.lookAt(.044,id===1||id===2?1.525:1.454,0)
+    else camera.lookAt(.035,player.head.position.y-(id===11?.019:.069),player.head.position.z)
+    camera.zoom=id<firstGuest?1:id===11?1.435:1.615
+    camera.updateProjectionMatrix()
+    gl.setViewport(c*side,(rows-r-1)*side,side,side)
     gl.render(scene,camera)
     player.dispose()
     ctx.fillStyle=players[id].backdrop

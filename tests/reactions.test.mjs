@@ -3,6 +3,7 @@ import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { Box3, MeshBasicMaterial, Vector3 } from 'three'
 import { Engine, Hit, PUTTER } from '../src/engine.ts'
+import { players } from '../src/game/players.ts'
 import { Golfer } from '../src/world/player.ts'
 import { movement, followThrough, outcome, overlook, verdict } from '../src/game/moment.ts'
 
@@ -45,9 +46,9 @@ test('Real Blood traces choose a walk, lean, celebration, or a quiet nudge on th
   assert.equal(verdict(h,{...clean.shot,contact:Hit.tree},clean.swing),'Baum getroffen')
 })
 
-test('All nine player rigs support four variations per reaction without clipping heads through the field',()=>{
+test('All player rigs support four variations per reaction without clipping heads through the field',()=>{
   const actor=new MeshBasicMaterial(),box=new Box3(),pos=new Vector3()
-  for(let id=0;id<9;id++){
+  for(let id=0;id<players.length;id++){
     const golfer=new Golfer({actor},id)
     for(const mood of ['ace','birdie','cup','close','water','nudge','walk','watch']){
       for(let variant=0;variant<4;variant++){
