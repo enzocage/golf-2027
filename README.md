@@ -50,6 +50,15 @@ Nach dem Schlag bleibt die Kamera hinter dem Ball. Sie steigt langsam über die 
 
 Bei einem Birdie läuft die Figur zur Fahne, bei einem Ass lässt sie sich ins Gras fallen. Nach drei misslungenen Schlägen stupst die Ziege sie an. Drücke die Leertaste oder tippe auf die Bahn oder die Ergebnismeldung, um die Szene zu überspringen. Unter **Einstellungen → Hilfen → Reaktionen nach dem Schlag** kannst du sie abschalten.
 
+### Mit Gamepad
+
+Am Standard-Gamepad zielst du mit dem linken Stick und schwingst mit dem rechten. Unter **Einstellungen → Spiel → Schwung-Stick** kannst du beide vertauschen. LB und RB wechseln den Schläger, Y öffnet den Möwenblick. Alternativ drückst du dreimal A. Mit B brichst du das Ausholen ab. Die gewählte Richtung und der Schläger bleiben erhalten.
+
+- **Start** öffnet die Pause. Im Menü wählst du mit ↑ und ↓ ein Feld und passt den Wert mit ← und → an. Mit A bestätigst du.
+- **X** öffnet das Replay. Mit LB und RB wechselst du die Kamera, mit dem linken Stick drehst du sie und mit LT und RT zoomst du. **Y** setzt die Kamera zurück. A pausiert, ← und → spulen, ↑ und ↓ ändern das Tempo. B führt zum Ball zurück.
+
+Beim Wechsel in einen anderen Tab pausiert ein laufender Ballflug. Ein begonnener Schwung wird bei Fokusverlust abgebrochen, damit kein versehentlicher Schlag zählt.
+
 ### Gegen Tomeu, Inés oder Alma
 
 ![Im Lochspiel zeigt die Rundenauswahl alle drei Schwierigkeitsstufen und die Vorgabe](docs/screenshots/duell.png)
@@ -203,6 +212,7 @@ npm run test:duel
 npm run test:day
 npm run test:players
 npm run test:fullscreen
+npm run test:controls
 npm run test:touch
 npm run test:studio
 npm run test:audio

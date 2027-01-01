@@ -16,6 +16,7 @@
     "thumbnails": "node scripts/thumbnails.mjs",
     "test:players": "node scripts/players-test.mjs",
     "test:fullscreen": "node scripts/fullscreen-test.mjs",
+    "test:controls": "node scripts/controls-test.mjs",
     "test:touch": "node scripts/touch-test.mjs",
     "test:duel": "node --experimental-strip-types scripts/duel-test.mjs",
     "test:day": "node --experimental-strip-types scripts/day-test.mjs",

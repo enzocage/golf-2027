@@ -9,7 +9,7 @@ button,select,input{font:inherit;color:inherit}
 button,select{cursor:pointer;touch-action:manipulation}
 button{border:none;background:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:750;padding:0;transition:background .16s,box-shadow .16s,transform .15s;border-radius:20px}
 button:active{transform:scale(.955)}
-button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #34718d;outline-offset:3px}
+button:focus-visible,select:focus-visible,input:focus-visible,.pad-focus:focus{outline:3px solid #34718d;outline-offset:3px}
 button:disabled{opacity:.55;cursor:default}
 h1,h2,h3,p{margin:0}
 h1,h2,h3{font-family:Fraunces,Georgia,serif;letter-spacing:-.04em;font-weight:620;line-height:1.04}

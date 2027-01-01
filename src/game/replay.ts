@@ -11,6 +11,7 @@ import { blend, lens, lenses, orbit, type ReplayData } from './director'
 import { contactPoint, ManualCamera, type Finger } from './touch'
 import type { ShotArt } from './effects'
 import { sound } from './sound'
+import { axis, type Edge } from '../ui/gamepad'
 import { fullButton, isFull } from '../ui/fullscreen'
 import { players, playerId } from './players'
 import { preferences } from './options'
@@ -122,6 +123,26 @@ export class Replay {
     play.title=this.moving?'Pause':this.time>=this.duration?'Noch einmal':'Abspielen'
     play.setAttribute('aria-label',play.title)
     el<HTMLSelectElement>('lens').value=String(this.chosen)
+  }
+  control(pad:Gamepad,edge:Edge,dt:number){
+    if(edge(1)||edge(9)||edge(2))return this.close()
+    if(edge(0))this.toggle()
+    if(edge(3))this.camera.reset()
+    if(edge(4))this.pick(this.chosen-1)
+    if(edge(5))this.pick(this.chosen+1)
+    if(edge(12)||edge(13)){
+      const i=rateList.indexOf(this.speed)+(edge(12)?1:-1)
+      this.speed=rateList[clamp(i,0,rateList.length-1)]
+      el<HTMLSelectElement>('rate').value=String(this.speed)
+    }
+    const seek=pad.buttons[15]?.pressed?1:pad.buttons[14]?.pressed?-1:0
+    if(seek){
+      this.moving=false
+      this.jump(this.time+seek*(edge(15)||edge(14)?1/30:dt*2))
+    }
+    const scale=(pad.buttons[6]?.value??0)-(pad.buttons[7]?.value??0)
+    if(Math.abs(scale)>.04)this.camera.scale(Math.exp(scale*dt*1.62))
+    this.camera.rotate(axis(pad.axes[0]??0)*dt*.54,axis(pad.axes[1]??0)*dt*.55)
   }
   private bind(canvas:HTMLCanvasElement){
     const signal=this.controller.signal

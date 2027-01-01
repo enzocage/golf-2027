@@ -128,6 +128,7 @@ export class Engine {
     const [power,timing,path] = this.data()
     return {power,timing,path}
   }
+  rise() { return this.api.mare_rise() }
   backswing(seconds:number) { return this.api.mare_backswing(seconds) }
   contact(power:number) { return this.api.mare_contact(power) }
   strokes(n:number,before:number,water:boolean) { return this.api.mare_score(n,before,+water) }

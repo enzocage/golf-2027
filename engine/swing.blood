@@ -16,9 +16,15 @@ pub fn swing_input(length: f64, across: f64, elapsed: f64, putting: bool, mut ou
     out[2] = std.f64.clamp(std.f64.signum(line) * std.f64.max(0.0, std.f64.abs(line) - 0.8), -18.0, 18.0)
 }
 
+priv const SWING_RATE: f64 = 1.19
+
+// Animation duration and strike evaluation share a single clock.
+@export("mare_rise")
+pub fn backswing_rise() -> f64 { 1.08 / SWING_RATE }
+
 @export("mare_backswing")
 pub fn backswing(seconds: f64) -> f64 {
-    let phase = std.f64.rem_euclid(seconds * 1.19, 2.16)
+    let phase = std.f64.rem_euclid(seconds * SWING_RATE, 2.16)
     1.08 - std.f64.abs(phase - 1.08)
 }
 

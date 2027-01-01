@@ -63,7 +63,8 @@ try{
   })
   await page.setContent(readFileSync('index.html','utf8'))
   await page.waitForSelector('body[data-ready]',{state:'attached',timeout:30000})
-  const press=()=>page.keyboard.press('Space')
+  // Use the fixture clock for deterministic clicks. The real keyboard uses device timestamps.
+  const press=()=>page.locator('#swing').evaluate(button=>button.click())
   const step=dt=>page.evaluate(d=>window.step(d),dt)
   if(await page.locator('#play').count())await page.locator('#play').click({timeout:10000})
   await page.keyboard.press('r')

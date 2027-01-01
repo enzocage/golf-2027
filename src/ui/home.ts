@@ -13,6 +13,7 @@ import { sound } from '../game/sound'
 import { Detail } from '../game/detail'
 import { clock, el, icon, pad, read, save } from './elements'
 import { audioControls, bindAudio, mixer, syncAudio } from './mixer'
+import { PadMenu,readPad } from './gamepad'
 import { fullButton } from './fullscreen'
 import { Dressing,portrait } from './players'
 import { instructions,settings } from './panels'
@@ -45,6 +46,7 @@ export class Home{
   score?:Progress
   active=true
   private previous:boolean[]=[]
+  private nav=new PadMenu()
   private blockPad=true
   private launch:(p:Progress)=>void
   route:Route='short'
@@ -204,23 +206,18 @@ export class Home{
     this.panel.scrollTop=0
   }
   private gamepad(){
-    const controller=navigator.getGamepads?.().find(g=>g?.connected)
-    if(!controller)return
+    const controller=readPad()
+    if(!controller){this.previous=[];this.blockPad=true;return}
     const pressed=controller.buttons.map(b=>b.pressed)
     if(!pressed.some(Boolean))this.blockPad=false
     const edge=(i:number)=>pressed[i]&&!this.previous[i]&&!this.blockPad
-    const items=[...(this.panel.open?this.panel:el('home-screen')).querySelectorAll<HTMLButtonElement>('button:not([disabled])')]
-      .filter(el=>el.getClientRects().length)
-    const i=items.findIndex(o=>o===document.activeElement)
-    if(edge(13)||edge(15))items[(i+1)%items.length]?.focus()
-    if(edge(12)||edge(14))items[(i-1+items.length)%items.length]?.focus()
-    if(edge(0)){
-      sound.unlock()
-      if(i<0&&!this.panel.open)el(this.saved?'continue':'play').click()
-      else items[Math.max(0,i)]?.click()
+    if(edge(0))sound.unlock()
+    if(edge(1)&&this.panel.open)this.panel.close()
+    else if(edge(3)&&!this.panel.open)this.figure()
+    else if(!this.blockPad){
+      const primary=this.panel.open?undefined:el(this.saved?'continue':'play')
+      this.nav.update(this.panel.open?this.panel:el('home-screen'),edge,pressed,clock(),primary)
     }
-    if(edge(1))this.panel.close()
-    if(edge(3)&&!this.panel.open)this.figure()
     this.previous=pressed
   }
   frame(now:number){

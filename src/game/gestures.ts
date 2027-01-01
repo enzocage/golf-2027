@@ -1,3 +1,4 @@
+import { Stroke } from './stroke'
 import type { Round } from './round'
 import { contactPoint, ManualCamera, pair, type Finger } from './touch'
 import { planToward } from './vista'
@@ -22,7 +23,6 @@ export class Gestures {
   private tap?:Finger&{at:number}
   private feedbackUntil=0
   private tipUntil=0
-  private prior?:Finger&{at:number}
   private native=false
   private crossed=false
   private zoom=1
@@ -57,7 +57,6 @@ export class Gestures {
     c.addEventListener('pointercancel',ev=>this.finish(ev,false),opts)
     c.addEventListener('lostpointercapture',ev=>this.finish(ev,false),opts)
     c.addEventListener('contextmenu',ev=>ev.preventDefault(),opts)
-    window.addEventListener('blur',()=>this.cancel(),opts)
     el('touch-club').onclick=()=>{
       if(this.game.phase!=='ready')return
       this.hintOff()
@@ -96,6 +95,7 @@ export class Gestures {
   private start(e:PointerEvent){
     const g=this.game
     if(e.pointerType!=='touch'&&preferences.touch!=='gestures'||g.panel.open||g.replay)return
+    if(g.drag&&!this.touches.size)return
     if(!this.native){this.hintOff();this.native=true;this.layout()}
     if(!el('touch-tools').hidden||!el('spin').hidden){
       el('touch-tools').hidden=el('spin').hidden=true
@@ -117,11 +117,10 @@ export class Gestures {
     const p=contactPoint(e)
     this.origin={...p,id:e.pointerId,at:e.timeStamp*.001,aim:g.swing.aim,club:g.swing.club,
       length:Math.max(47,Math.min(innerHeight*.214,167,(innerHeight-p.y-11)/1.085))}
-    this.prior={...p,at:e.timeStamp*.001}
     this.intent=g.phase==='flight'?'look':g.phase==='ready'?'wait':'ignore'
     if(this.intent==='look')this.camera.begin(this.touches)
     this.crossed=false
-    if(g.phase==='power'&&!g.drag||g.phase==='tempo')g.press()
+    if(g.phase==='power'&&!g.drag||g.phase==='tempo')g.press(e)
   }
   private move(ev:PointerEvent){
     const g=this.game,o=this.origin
@@ -147,7 +146,7 @@ export class Gestures {
       else{
         this.intent='pull'
         this.camera.reset()
-        g.drag={x:o.x,y:o.y,id:o.id,peak:0,turned:t,len:o.length}
+        g.drag=new Stroke(o.x,o.y,o.at,o.id,o.length,'touch')
         sound.swing()
         g.phase='power'
       }
@@ -164,25 +163,15 @@ export class Gestures {
       if(target!==g.swing.club)g.club(target-g.swing.club)
       this.feedback(clubs[target]+'   ·   '+(g.putt?g.swing.range:g.e.carries[target])+' m')
     }else if(this.intent==='pull'&&g.drag){
-      const k=dy/o.length
-      const d=g.drag
-      if(k>d.peak){d.peak=k;d.turned=t}
-      // A stationary hold at the top does not consume forward swing time.
-      if(k>.12&&k>=d.peak-.016)d.turned=t
-      g.power=clamp(k,0,1.08)
+      const sample=g.drag.sample(point.x,point.y,t)
+      g.power=g.drag.power
       const meter=el('lift')
       meter.hidden=false
       const x=clamp(o.x+(o.x<innerWidth*.5?35:-35),23,innerWidth-23)
       meter.style.cssText='left:'+x+'px;top:'+o.y+'px;height:'+o.length*1.08+'px;--pull:'+g.power/1.08*100+'%;--rec:'+g.swing.power/1.08*100+'%'
       this.feedback(fmt(g.power*100)+' %',.34)
-      if(d.peak>.095&&dy<=0&&this.prior){
-        const m=this.prior
-        const part=clamp((o.y-m.y)/Math.min(-.001,point.y-m.y),0,1)
-        const cross=lerp(m.x,point.x,part)-o.x
-        const seconds=lerp(m.at,t,part)-d.turned
-        // Discard a few pixels of touch noise without correcting real slices.
-        const side=Math.sign(cross)*Math.max(0,Math.abs(cross)-3.4)
-        const hit=g.e.input(d.peak,side/o.length,seconds,g.putt)
+      if(sample){
+        const hit=g.e.input(sample.length,sample.side,sample.seconds,g.putt)
         this.crossed=true
         this.intent='ignore'
         el('gesture').hidden=true
@@ -190,7 +179,6 @@ export class Gestures {
         g.fire({...g.swing,...hit})
       }
     }
-    this.prior={...point,at:t}
   }
   private release(){
     const g=this.game
@@ -221,7 +209,7 @@ export class Gestures {
           g.redraw()
           this.feedback(clubs[g.swing.club]+' · '+fmt(g.swing.power*100)+' %')
         }
-      }else if(preferences.turn==='tap')g.press()
+      }else if(preferences.turn==='tap')g.press(e)
       else if(this.tap&&t-this.tap.at<.34&&Math.hypot(x-this.tap.x,y-this.tap.y)<45){
         this.tap=undefined
         if(this.camera.active)this.resetView()
@@ -236,7 +224,7 @@ export class Gestures {
     if(this.intent==='pull')this.release()
     this.touches.clear()
     this.intent='wait'
-    this.origin=this.prior=this.tap=undefined
+    this.origin=this.tap=undefined
   }
   resetView(immediate=false){
     this.camera.reset(immediate)

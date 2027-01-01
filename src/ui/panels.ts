@@ -1,4 +1,4 @@
-import { Bird, Check, ChevronDown, Flag, MoveVertical, Music, Navigation2, Volume2, X } from 'lucide'
+import { Bird, Check, ChevronDown, Flag, Gamepad2, MoveVertical, Music, Navigation2, Volume2, X } from 'lucide'
 import { el, icon } from './elements'
 import { preferences, keep, type Options } from '../game/options'
 
@@ -55,7 +55,9 @@ export function instructions(){
   return item(MoveVertical,'Touch','Seitlich wischen zielt. Zum Schlagen ziehst du nach unten und durch den Startpunkt zurück. Zwei Finger drehen und zoomen die Kamera. Tippe auf den Schläger für die Auswahl. Doppeltippen öffnet den Möwenblick.')+
     item(Navigation2,'Zielen','A / D oder links und rechts. Wechsle den Schläger mit W / S oder dem Mausrad. R setzt die Empfehlung zurück.')+
     item(Bird,'Möwenblick','Mit F wechselst du ins Vollbild und zurück. Mit V steigen und landen. Tippe von oben auf die Bahn für Ziel und Kraftvorschlag. Mit dem Mausrad zoomst du.')+
-    item(MoveVertical,'Eine Geste','Halte in der Bildmitte gedrückt, ziehe nach unten und schwinge in etwa einer Viertelsekunde gerade durch den Startpunkt zurück. Am Gamepad steuert der rechte Stick den Schwung.')+
+    item(MoveVertical,'Eine Geste','Halte in der Bildmitte gedrückt, ziehe nach unten und schwinge in etwa einer Viertelsekunde gerade durch den Startpunkt zurück.')+
     item(Flag,'Oder drei Klicks','Drücke 3× Leertaste, A am Gamepad oder die gelbe Taste. Zuerst startest du, dann wählst du die Kraft. Triff beim dritten Klick die Mitte. Über 100 % halbiert sich das Zeitfenster.')+
+    item(Gamepad2,'Gamepad','Links zielen, rechts schwingen. LB / RB wechseln den Schläger. Y öffnet den Möwenblick, B bricht ab, Start öffnet das Menü. Im Menü mit ↑ und ↓ wählen, mit ← und → ändern und mit A bestätigen.')+
+    item(Gamepad2,'Replay mit Gamepad','X öffnet das Replay. LB / RB wechseln die Perspektive, der linke Stick dreht die Kamera, LT / RT zoomen. Mit A pausieren, mit ← und → spulen. ↑ und ↓ ändern das Tempo. Y setzt die Kamera zurück. B beendet das Replay.')+
     item(Music,'Den Platz lesen','Gelbe Punkte zeigen die Vorschau. Auf dem Grün fließen helle Punkte bergab. Wasser kostet einen Extraschlag. Bei sechs über Par endet die Bahn.')
 }

@@ -5,6 +5,7 @@ import { assetURL } from '../assets'
 import { players, playerId } from '../game/players'
 import { Fitting } from '../world/fitting'
 import { clock, el, icon, pad } from './elements'
+import { readPad } from './gamepad'
 import { fullButton, isFull } from './fullscreen'
 import './players.css'
 
@@ -122,7 +123,7 @@ export class Dressing {
   }
   frame(t:number){
     if(this.closed)return
-    const pad=navigator.getGamepads?.().find(g=>g?.connected)
+    const pad=readPad()
     if(pad){
       const values=pad.buttons.map(b=>b.pressed)
       const edge=(i:number)=>values[i]&&!this.pad[i]&&!this.blockPad

@@ -10,6 +10,7 @@ import { clock, el, icon, fmt, distance, pad, save, score } from '../ui/elements
 import { clubs, lies, names, holes, total } from './course'
 import { follow, approach } from './camera'
 import { ShotArt } from './effects'
+import { Stroke } from './stroke'
 import { Gestures } from './gestures'
 import { arrive, postcard } from './homecoming'
 import { finishSwing, Reaction } from './reaction'
@@ -92,7 +93,6 @@ function hud() {
   <dialog id="panel"></dialog>`
 }
 
-type Drag={x:number,y:number,id:number,peak:number,turned:number,len:number}
 export class Round {
   renderer:T.WebGLRenderer
   e:Engine
@@ -123,7 +123,11 @@ export class Round {
   last=clock()
   power=0
   startTime=0
-  drag?:Drag
+  drag?:Stroke
+  private marker?:Animation
+  private hiddenAt?:number
+  private width=innerWidth
+  private height=innerHeight
   aimHold=0
   keyStart=0
   panel!:HTMLDialogElement
@@ -174,6 +178,8 @@ export class Round {
   get remaining(){return Math.hypot(this.point.x,this.point.z-this.h.length)}
 
   setup() {
+    this.endMeter()
+    this.pad.reset()
     this.gestures.reset()
     this.s.weatherAt(0)
     sound.aim()
@@ -288,6 +294,12 @@ export class Round {
   }
   resize(){
     if(this.dressing)return this.dressing.resize()
+    if(this.width!==innerWidth||this.height!==innerHeight){
+      this.width=innerWidth
+      this.height=innerHeight
+      this.gestures.cancel()
+      if(this.drag)this.cancelSwing()
+    }
     this.detail.apply(this.renderer,this.replay?.s??this.s)
     this.gestures.layout()
     if(this.panel.open)this.s.draw(this.renderer,clock())
@@ -335,7 +347,7 @@ export class Round {
     const on=(id:string,f:()=>void)=>{el(id).onclick=f}
     const options={signal:this.controller.signal}
     const canvas=this.renderer.domElement
-    on('swing',()=>this.press())
+    el('swing').onclick=ev=>this.press(ev)
     on('notice',()=>this.skip())
     canvas.addEventListener('pointerdown',ev=>{
       if(this.panel.open||this.replay||this.phase!=='result'||ev.button!==0||!ev.isPrimary)return
@@ -368,11 +380,11 @@ export class Round {
       if(this.panel.open||this.replay||this.dressing)return
       if(ev.ctrlKey||ev.altKey||ev.metaKey)return
       if(ev.target instanceof HTMLInputElement)return
-      if(ev.code==='Space'){ev.preventDefault();if(!ev.repeat)this.press()}
+      if(ev.code==='Space'){ev.preventDefault();if(!ev.repeat)this.press(ev)}
       if(ev.code==='Escape'&&!isFull()){
         if(!el('spin').hidden)el('spin').hidden=true
         else if(this.survey.wanted)this.scan()
-        else if(this.phase==='power'||this.phase==='tempo')this.setup()
+        else if(this.phase==='power'||this.phase==='tempo')this.cancelSwing()
         else this.menu()
       }
       if(ev.repeat)return
@@ -393,51 +405,70 @@ export class Round {
       if(ev.code==='KeyT')this.rival.clips()
     },options)
     window.addEventListener('keyup',ev=>{if(['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(ev.code))this.aimHold=0},options)
-    window.addEventListener('blur',()=>{this.aimHold=0},options)
+    window.addEventListener('blur',()=>this.cancelSwing(),options)
+    document.addEventListener('visibilitychange',()=>{
+      const now=clock()
+      if(document.hidden){
+        this.cancelSwing()
+        this.hiddenAt??=now
+      }else if(this.hiddenAt!==undefined){
+        const away=now-this.hiddenAt
+        // The pause menu and replay already own their respective clocks.
+        if(!this.panel.open&&!this.replay)this.startTime+=away
+        if(this.portAt!==undefined)this.portAt+=away
+        this.stageStart+=away
+        this.last=now
+        this.hiddenAt=undefined
+      }
+    },options)
     canvas.addEventListener('wheel',ev=>{
       if(this.survey.wanted)this.survey.zoom=clamp(this.survey.zoom*Math.exp(-ev.deltaY*.0012),.73,2.4)
       else this.club(Math.sign(ev.deltaY))
     },options)
     canvas.addEventListener('pointerdown',ev=>{
       if(ev.pointerType==='touch'||preferences.touch==='gestures'||ev.button!==0||this.drag||this.panel.open)return
-      if(this.phase!=='ready'){if(preferences.turn==='tap')this.press();return}
+      if(this.phase!=='ready'){if(preferences.turn==='tap')this.press(ev);return}
       if(!el('spin').hidden){el('spin').hidden=true;return}
       if(this.survey.wanted){
         const p=this.survey.locate(this.s,ev.clientX,ev.clientY)
         if(p){this.swing=planToward(this.s,this.point,p,this.swing);this.redraw()}
         return
       }
-      if(preferences.turn==='tap'){this.press();return}
+      if(preferences.turn==='tap'){this.press(ev);return}
       canvas.setPointerCapture(ev.pointerId)
-      this.drag={x:ev.clientX,y:ev.clientY,id:ev.pointerId,peak:0,turned:clock(),len:clamp(innerHeight*.235,66,182)}
+      const length=clamp(Math.min(innerHeight*.235,(innerHeight-ev.clientY-7)/1.08),50,182)
+      this.drag=new Stroke(ev.clientX,ev.clientY,ev.timeStamp*.001,ev.pointerId,length,'mouse')
     },options)
-    canvas.addEventListener('pointermove',ev=>{
-      if(ev.pointerType==='touch'||preferences.touch==='gestures')return
+    const move=(ev:PointerEvent)=>{
       const d=this.drag
-      if(!d||d.id!==ev.pointerId)return
-      const k=(ev.clientY-d.y)/d.len
-      if(k>d.peak){d.peak=k;d.turned=clock()}
-      if(d.peak>.046){
+      if(!d||d.id!==ev.pointerId||this.panel.open)return
+      const contact=d.sample(ev.clientX,ev.clientY,ev.timeStamp*.001)
+      if(contact){
+        const hit=this.e.input(contact.length,contact.side,contact.seconds,this.putt)
+        this.fire({...this.swing,...hit})
+      }else if(d.active){
         if(this.phase==='ready')sound.swing()
         this.phase='power'
-        this.power=clamp(k,0,1.08)
+        this.power=d.power
         const meter=el('lift')
         meter.hidden=false
         const scale=Math.min(d.len*1.08,innerHeight-d.y-6)
         meter.style.cssText='left:'+clamp(d.x,25,innerWidth-30)+'px;top:'+d.y+'px;height:'+scale+'px;--pull:'+this.power/1.08*100+'%;--rec:'+this.swing.power/1.08*100+'%'
-        if(k<=0){
-          const hit=this.e.input(d.peak,(ev.clientX-d.x)/d.len,clock()-d.turned,this.putt)
-          this.fire({...this.swing,...hit})
-        }
       }
+    }
+    canvas.addEventListener('pointermove',ev=>{
+      if(!this.drag||ev.pointerType==='touch'||preferences.touch==='gestures')return
+      const samples=ev.getCoalescedEvents?.()
+      if(samples?.length)for(const sample of samples)move(sample)
+      else move(ev)
     },options)
-    canvas.addEventListener('lostpointercapture',ev=>{
-      if(ev.pointerType==='touch'||preferences.touch==='gestures')return
-      if(ev.pointerId===this.drag?.id) {
-        this.drag=undefined
-        if(this.phase==='power')this.setup()
-      }
-    },options)
+    for(const name of ['pointerup','pointercancel','lostpointercapture'] as const){
+      canvas.addEventListener(name,ev=>{
+        if(ev.pointerType==='touch'||preferences.touch==='gestures'||ev.pointerId!==this.drag?.id)return
+        if(name==='pointerup')move(ev)
+        if(this.drag)this.cancelSwing()
+      },options)
+    }
     this.panel.addEventListener('keydown',ev=>{
       if(this.portAt!==undefined&&ev.code==='KeyK')el('quay-next').click()
     })
@@ -451,7 +482,41 @@ export class Round {
   private skip(){
     if(!this.panel.open&&!this.replay&&this.phase==='result')this.advance()
   }
-  press() {
+  cancelSwing(){
+    this.aimHold=0
+    this.gestures.cancel()
+    this.pad.reset()
+    this.drag=undefined
+    this.stickPower=-1
+    if(this.phase!=='power'&&this.phase!=='tempo')return
+    this.endMeter()
+    this.phase='ready'
+    this.power=0
+    el('lift').hidden=el('meter').hidden=el('gesture').hidden=true
+    sound.aim()
+    this.redraw()
+  }
+  private endMeter(){
+    this.marker?.cancel()
+    this.marker=undefined
+  }
+  private startMeter(now:number){
+    this.endMeter()
+    const tempo=this.phase==='tempo'
+    this.meter(tempo?this.power:0,0)
+    const mark=el('mark')
+    if(!mark.animate)return
+    // A transform in track-relative units can keep moving on the compositor
+    // while WebGL is busy. Its duration comes from the same Blood function
+    // as the swing, including the selected accessibility speed.
+    this.marker=mark.animate([{transform:'translateX(0%)'},{transform:'translateX(100%)'}],{
+      duration:1000*(tempo?2*this.e.contact(this.power):this.e.rise())/preferences.pace,
+      direction:'alternate',iterations:tempo?1:Infinity,fill:'both',easing:'linear'
+    })
+    if(document.timeline.currentTime!==null)this.marker.startTime=this.startTime*1000
+    else this.marker.currentTime=Math.max(0,now-this.startTime)*1000
+  }
+  press(event?:Event) {
     if(this.phase==='result'){this.skip();return}
     this.gestures.resetView()
     if(this.drag||this.panel.open||this.phase==='flight')return
@@ -459,16 +524,21 @@ export class Round {
     if(this.stickPower>=0)return
     if(preferences.turn==='drag'){this.help();return}
     el('spin').hidden=true
-    const t=clock()
+    const now=clock()
+    // Input timestamps reflect contact even when a frame is still rendering.
+    const stamp=event?.isTrusted?event.timeStamp/1000:now
+    const t=stamp>0&&stamp<=now+.002&&now-stamp<5?stamp:now
     if(this.phase==='ready'){
       sound.swing()
       this.phase='power'
       this.startTime=t
+      this.startMeter(now)
       el('swing').textContent='Kraft'
     }else if(this.phase==='power'){
       this.power=clamp(this.e.backswing((t-this.startTime)*preferences.pace),.01,1.08)
       this.startTime=t
       this.phase='tempo'
+      this.startMeter(now)
       el('swing').textContent='Treffen'
     }else if(this.phase==='tempo'){
       const miss=(t-this.startTime)*preferences.pace-this.e.contact(this.power)
@@ -485,9 +555,10 @@ export class Round {
     el('zone').style.left=(Math.max(0,target-zone)*100)+'%'
     el('zone').style.width=(Math.min(1,target+zone)-Math.max(0,target-zone))*100+'%'
     const x=tempo?clamp(.5*t/this.e.contact(this.power),0,1):k/1.08
-    el('mark').style.left=100*x+'%'
+    if(!this.marker)el('mark').style.transform='translateX('+100*x+'%)'
   }
   fire(swing:Swing){
+    this.endMeter()
     this.drag=undefined
     this.aimHold=0
     this.phase='flight'
@@ -590,7 +661,7 @@ export class Round {
     const wasOpen=this.panel.open
     if(wasOpen)this.panel.close()
     this.aimHold=0
-    this.pad.peak=0
+    this.pad.reset()
     el('music-box').hidden=true
     syncAudio()
     const island=film.n===this.h.n?this.s:new Island(this.e,film.n,this.catalog,film.player??this.player)
@@ -600,6 +671,7 @@ export class Round {
     this.gestures.cancel()
     this.replay=new Replay(island,art,film,this.renderer.domElement,()=>{
       this.replay=undefined
+      this.pad.reset()
       if(island!==this.s)island.dispose()
       this.s.dress(this.player)
       this.s.setWind(saved)
@@ -627,8 +699,7 @@ export class Round {
   }
   open(title:string,html:string,closable=true){
     if(!this.panel.open)this.pausedAt=clock()
-    this.gestures.cancel()
-    this.aimHold=0
+    this.cancelSwing()
     this.panel.innerHTML='<header><h2>'+title+'</h2>'+(closable?'<button class="round" id="close" aria-label="Schließen">'+icon(X)+'</button>':'')+'</header>'+html
     if(closable)el('close').onclick=()=>this.close()
     this.panel.showModal()
@@ -649,6 +720,7 @@ export class Round {
     this.panel.close()
     this.dressing=new Dressing(this.renderer,this.e,this.player,id=>{
       this.dressing=undefined
+      this.pad.reset()
       if(id!==undefined){
         selectPlayer(id)
         this.player=id
@@ -660,6 +732,7 @@ export class Round {
     })
   }
   menu(){
+    this.cancelSwing()
     if(this.phase==='result'&&this.record.done){this.advance();return}
     this.open('Kleine Pause',`<div class="choices">
       ${this.phase==='ready'?'<button id="climate">'+icon(Wind)+' Wetter</button>':''}
@@ -696,18 +769,19 @@ export class Round {
     el('got').onclick=()=>this.close()
   }
   frame(now:number){
+    if(document.hidden)return
     if(this.dressing){this.dressing.frame(now);return}
+    const dt=clamp(now-this.last,0,.1)
+    if(!this.replay&&!this.panel.open&&this.phase==='ready')this.detail.measure(this.renderer,this.s,now,now-this.last)
+    this.last=now
+    this.pad.update(this,now,dt)
+    if(!this.alive||this.dressing)return
     if(this.replay){
       this.replay.frame(this.renderer,now)
       const scene=this.replay.s
       sound.update(this.replay.data.swing.aim,this.e.land(scene.h.n,scene.shelter.x,scene.shelter.z).inland,scene.sun.wind)
       return
     }
-    const dt=clamp(now-this.last,0,.1)
-    if(!this.panel.open&&this.phase==='ready')this.detail.measure(this.renderer,this.s,now,now-this.last)
-    this.last=now
-    this.pad.update(this,now,dt)
-    if(!this.alive||this.dressing||this.replay)return
     if(this.portAt!==undefined){
       arrive(this.s,now-this.portAt)
       this.s.draw(this.renderer,now)
@@ -724,7 +798,7 @@ export class Round {
       return
     }
     if(this.aimHold && now-this.keyStart>.17)this.aim(dt*this.aimHold*(now-this.keyStart<.76?8:34))
-    const elapsed=now-this.startTime
+    const elapsed=Math.max(0,now-this.startTime)
     const s=this.s
     if(this.phase==='flight'){
       const shot=this.shot!
@@ -764,7 +838,7 @@ export class Round {
         back=this.power
         if(this.phase==='tempo') {
           back*=1-.69*smooth(elapsed*preferences.pace,.07,this.e.contact(this.power))
-          if(elapsed*preferences.pace>this.e.contact(this.power)*2+.14)this.setup()
+          if(elapsed*preferences.pace>this.e.contact(this.power)*2+.14){this.cancelSwing();back=0}
         }
       }
       s.address(this.point,this.swing.aim,now,{...address,club:this.swing.club,putt:this.putt,back})
@@ -803,6 +877,7 @@ export class Round {
     }
   }
   dispose(){
+    this.endMeter()
     this.replay?.close()
     this.rival.dispose()
     this.panel.close()
