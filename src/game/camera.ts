@@ -1,6 +1,7 @@
 import type { Vector3 } from 'three'
 import { type Engine, type Point, type Hole, type Shot, type Swing, HZ, FRAME, PUTTER } from '../engine.ts'
 import type { Island } from '../world/island.ts'
+import { teeRelease } from '../world/golf/contact.ts'
 import { v, rad, up, smooth, lerp, clamp } from '../world/geometry.ts'
 
 export function trace(shot:Shot,time:number) {
@@ -135,9 +136,9 @@ export function follow(s:Island,shot:Shot,swing:Swing,time:number,calm=false){
   const {from,to,fov,ball}=chase(s.e,s.h,shot,swing,time,s.camera.aspect,calm)
   s.view(from,to,fov)
   if(putt&&Math.hypot(ball.x,s.h.length-ball.z)<8.3)s.stick.root.visible=false
-  s.golf.peg.visible=false
+  s.golf.peg.visible&&=time<teeRelease
   s.shelter.copy(ball)
-  s.placeBall(ball,time*32,putt)
+  s.placeBall(ball,time*32,putt,time)
   s.golf.core.visible=!(time>=shot.time && (shot.holed||shot.relief))
   s.sun.focus(ball.x,ball.y,ball.z,clamp(from.distanceTo(ball)*1.33,30,82))
   return ball

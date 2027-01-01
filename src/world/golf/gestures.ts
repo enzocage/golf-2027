@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { clamp, lerp, v } from '../geometry.ts'
+import { clamp, lerp, smooth, v } from '../geometry.ts'
 import { place } from './anatomy.ts'
 import type { Design } from './design.ts'
 import type { Vec } from './sculpt.ts'
@@ -32,6 +32,21 @@ const poses=[
 export function posture(p:Design){
   const [stance,step,weight,turn,x,z,tilt,roll,free]=poses[p.i]
   return {stance,step,weight,turn,x,z,tilt,roll,free}
+}
+
+/** Briefly read the line, look back down and settle the clubhead.
+ * Positive waggle moves it away from the back of the ball. */
+export function routine(p:Design,seconds:number,attention:number,putt:boolean){
+  if(attention<=0)return {glance:0,waggle:0}
+  const weight=smooth(attention,0,1)
+  const t=(Math.max(seconds,0)/p.tempo)%(10.7+p.i%4)
+  const start=1.12+.32*(p.i%3)
+  const duration=p.mature?1.19:p.i===2?.76:.953
+  const glance=smooth(t,start,start+.442)*(1-smooth(t,start+duration,start+duration+.417))
+  const tap=(x:number)=>Math.sin(Math.PI*clamp(x,0,1))**2
+  const wait=start+duration+.59
+  const waggle=tap((t-wait)/.656)+(.32+.28*(p.i%2))*tap((t-wait-.66)/.473)
+  return {glance:glance*weight*(putt?.613:.846),waggle:waggle*weight*(putt?.16:p.sway)}
 }
 
 type Frame={time:number,life:number,spine:Vec,rib:T.Quaternion,neck:Vec,gaze:T.Quaternion}

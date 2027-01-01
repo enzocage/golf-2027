@@ -9,6 +9,7 @@ import { sky, clouds, coastline, gull } from './sky'
 import { contact } from './terrain'
 import { Golfer } from './player'
 import { ball } from './equipment'
+import { contactRadius, teeHeight } from './golf/contact'
 import { firstGuest } from '../game/collections'
 import { followThrough } from '../game/moment'
 import { lead, previewBack, previewTimes } from '../game/swing-time'
@@ -189,9 +190,9 @@ export class Fitting {
     const toStage=(p:T.Vector3)=>p.setZ(-p.z).applyQuaternion(actor.root.quaternion)
     const wave=this.training||this.closeUp||calm?0:hello
     const u=this.frame-lead,putt=this.club===PUTTER,tee=this.club<2
-    const r=putt?.04:.059
+    const r=contactRadius(putt)
     const stance=actor.stance(this.club)
-    const point=v(stance.side,r+(tee?.059:0),stance.forward)
+    const point=v(stance.side,r+(tee?teeHeight:0),stance.forward)
     if(this.training){
       const swing=straight(this.club)
       const back=previewBack(swing,u,actor.tempo)
@@ -233,7 +234,7 @@ export class Fitting {
       actor.stick.shaft.getWorldPosition(center)
       height=(classic?.78:.581)*size
     }else if(detail===6){
-      toStage(center.set(stance.side,r+(tee?.059:0),stance.forward))
+      toStage(center.set(stance.side,r+(tee?teeHeight:0),stance.forward))
       center.y+=.043
       height=putt?.393:.485
     }

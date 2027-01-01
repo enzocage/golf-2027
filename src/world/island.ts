@@ -14,7 +14,8 @@ import { Wildlife } from './wildlife'
 import { Woodland } from './woodland'
 import type { Specimen } from '../nature/models'
 import { landmarks, type Animate } from './architecture'
-import { ball, flagstick, cup, teeMarkers, ballRadius } from './equipment'
+import { ball, flagstick, cup, teeMarkers } from './equipment'
+import { contactRadius, teeHeight, visibleBall } from './golf/contact'
 import { Golfer, type Motion } from './player'
 import { Caddie } from './goat'
 import { findPasture, idleGoat, type Spot } from './pasture'
@@ -193,8 +194,8 @@ export class Island {
     const stance=this.golfer.stance(state.club)
     const foot=ball.clone().addScaledVector(side,-stance.side).addScaledVector(forward,-stance.forward)
     const tee=this.golf.peg.visible=ground.lie===Lie.tee&&x===0&&z===0
-    const radius=state.putt?.04:.059
-    const center=ball.clone().addScaledVector(up,radius+(tee?.059:0))
+    const radius=contactRadius(state.putt)
+    const center=ball.clone().addScaledVector(up,radius+(tee?teeHeight:0))
     const addressed=this.pose(foot,a,t,{...state,tee,radius},center)
     if(!this.pasture||this.lie.x!==x||this.lie.z!==z){
       this.pasture=findPasture(this.e,h,point)
@@ -218,14 +219,15 @@ export class Island {
     this.goat.root.visible=this.goatShade.visible=ground.inland>2.7
   }
 
-  placeBall(p:T.Vector3,spin:number,putting=false) {
+  placeBall(p:T.Vector3,spin:number,putting=false,seconds=-1) {
     const {x,y,z}=p
-    const r=ballRadius(this.camera.position.distanceTo(v(x,y,-z)),putting)
+    const distance=this.camera.position.distanceTo(v(x,y,-z))
+    const {size,center}=visibleBall(distance,putting,this.golf.peg.visible,seconds)
     const g=this.e.land(this.h.n,x,z)
     const height=Math.max(0,y-g.y)
-    this.golf.core.position.set(x,y+r+(this.golf.peg.visible?.059:0),z)
+    this.golf.core.position.set(x,y+center,z)
     this.golf.core.rotation.set(spin,.46,.39)
-    this.golf.core.scale.setScalar(r)
+    this.golf.core.scale.setScalar(size)
     anchor(this.ballShade,this.e,this.h,x,z,.012)
     this.ballShade.scale.setScalar(putting?.77:1+Math.min(3,height*.27))
     this.ballShade.material.uniforms.strength.value=clamp(.89-height*.109,.12,.89)

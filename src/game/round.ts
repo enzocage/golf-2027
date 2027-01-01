@@ -118,7 +118,8 @@ export class Round {
   rival=new Flightmate(this)
   gestures=new Gestures(this)
   stickPower=-1
-  stageStart=0
+  private stageStart=0
+  private attention=0
   detail=new Detail()
   struck=false
   last=clock()
@@ -189,6 +190,7 @@ export class Round {
     this.survey.reset()
     this.art.clear()
     this.stageStart=clock()
+    this.attention=0
     this.s.seaBird.visible=false
     el('bird').setAttribute('aria-pressed','false')
     el('spin').hidden=true
@@ -492,6 +494,7 @@ export class Round {
     if(this.phase!=='power'&&this.phase!=='tempo')return
     this.endMeter()
     this.phase='ready'
+    this.stageStart=clock()
     this.power=0
     el('lift').hidden=el('meter').hidden=el('gesture').hidden=true
     sound.aim()
@@ -839,7 +842,12 @@ export class Round {
           if(elapsed*preferences.pace>this.e.contact(this.power)*2+.14){this.cancelSwing();back=0}
         }
       }
-      s.address(this.point,this.swing.aim,now,{...address,club:this.swing.club,putt:this.putt,back})
+      // Ease out even when a short drag starts during a glance. No
+      // address motion is carried into a committed shot or a replay.
+      const watch=this.phase==='ready'&&!this.drag&&!this.survey.wanted
+      this.attention=preferences.reducedMotion?0:clamp(this.attention+(watch?dt*3:-dt*4.5),0,1)
+      s.address(this.point,this.swing.aim,now,{...address,club:this.swing.club,putt:this.putt,back,
+        addressTime:now-this.stageStart,attention:this.attention})
       const {from,to,base}=approach(s,this.point,this.swing.aim,this.putt,back)
       this.survey.frame(s,this.point,this.swing.aim,now,from,to,base)
       this.gestures.animate(now,dt)

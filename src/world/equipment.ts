@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Batch, clamp, v } from './geometry'
+import { Batch, v } from './geometry'
 import { ink, coral, gold, cream, type Sun } from './sun'
 
 export function flagstick(sun:Sun) {
@@ -69,10 +69,6 @@ export function ball(sun:Sun){
   tee.post(0,.01,0,.066,.01,.024,cream)
   const peg=tee.mesh(sun.actor)
   return {core,peg}
-}
-
-export function ballRadius(cameraDistance:number,putting=false) {
-  return clamp(cameraDistance*.0099,putting?.035:.055,1.14)
 }
 
 export function teeMarkers(sun:Sun) {

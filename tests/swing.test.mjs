@@ -3,12 +3,14 @@ import assert from 'node:assert/strict'
 import { Line3 } from 'three'
 import { PUTTER, straight } from '../src/engine.ts'
 import { firstGuest, guests } from '../src/game/collections.ts'
-import { previewBack, strikeDelay } from '../src/game/swing-time.ts'
+import { previewBack, previewTimes, strikeDelay } from '../src/game/swing-time.ts'
 import { followThrough, movement } from '../src/game/moment.ts'
 import { v } from '../src/world/geometry.ts'
 import { ankle, forearm, place, upperArm } from '../src/world/golf/anatomy.ts'
 import { swingPose, wristOffset, setup } from '../src/world/golf/swing.ts'
 import { design } from '../src/world/golf/design.ts'
+import { routine } from '../src/world/golf/gestures.ts'
+import { contactRadius, teeHeight, visibleBall } from '../src/world/golf/contact.ts'
 
 const people=guests.map((_,i)=>design(i+firstGuest))
 const near=(x,y,tol=1e-7)=>assert.ok(Math.abs(x-y)<tol,x+' != '+y)
@@ -149,4 +151,65 @@ test('Idle gestures are distinct, and celebrations and walks respect each person
     }
   }
   assert.equal(greetings.size,people.length)
+})
+test('The visible ball meets the face at every zoom and leaves the tee without dropping',()=>{
+  for(const p of people)for(const club of [0,5,10])for(const tee of [true,false]){
+    const putt=club===10
+    const radius=contactRadius(putt)
+    const {side,forward}=setup(p,club)
+    const center=v(side,(radius+(tee?teeHeight:0))/p.size,forward)
+    const contact=swingPose(p,4,{club,putt,back:0,look:0,through:0,release:1,effort:1,tee,ball:center})
+    const face=contact.club.sweet.clone().multiplyScalar(p.size)
+    for(const d of [1.32,4,6.1,10.2,32,89]){
+      const {size,center}=visibleBall(d,putt,tee,0)
+      const ball=v(side*p.size,center,forward*p.size)
+      near(size,radius)
+      near(face.distanceTo(ball),size)
+      near(face.y,center)
+      near(center,visibleBall(d,putt,tee,-.022).center)
+      near(center,visibleBall(d,putt,tee,.00001).center)
+      near(visibleBall(d,putt,tee,.196).size,visibleBall(d,putt,tee,.196).center)
+      near(center-size,tee?teeHeight:0)
+    }
+  }
+})
+
+test('Reading the line and settling keep the feet still, the hands on the grip and the ball clear',()=>{
+  for(const p of people)for(const club of [0,7,10]){
+    const putt=club===10,tee=club===0
+    const {side,forward}=setup(p,club)
+    const ball=v(side,(contactRadius(putt)+(tee?teeHeight:0))/p.size,forward)
+    const at=(t,attention)=>swingPose(p,t,{club,putt,tee,ball,back:0,look:0,through:0,addressTime:t,attention})
+    const still=at(0,0)
+    let glance=0,waggle=0
+    for(let i=1;i<200;i++){
+      const t=i*.035,pose=at(t,1)
+      checkLimbs(p,pose)
+      glance=Math.max(glance,pose.f.glance)
+      waggle=Math.max(waggle,pose.f.waggle)
+      const {q,pivot,arms,sweet}=pose.club
+      for(const arm of arms)near(arm.wrist.distanceTo(wristOffset(arm.s).applyQuaternion(q).add(pivot)),0)
+      for(let j=0;j<2;j++)near(pose.legs[j].ankle.distanceTo(still.legs[j].ankle),0)
+      assert.ok(sweet.z<=still.club.sweet.z+1e-6&&sweet.y>=still.club.sweet.y-1e-6,p.name)
+      assert.deepEqual(routine(p,t,0,putt),{glance:0,waggle:0})
+    }
+    assert.ok(glance>.5&&waggle>.14)
+    assert.ok(!putt||waggle<=.161)
+  }
+})
+
+test('Preview labels follow the actual takeaway, transition and finish for every tempo',()=>{
+  for(const p of people)for(const club of [0,5,10]){
+    const swing=straight(club)
+    const {start,top,down,finish}=previewTimes(swing,p.tempo)
+    const back=t=>previewBack(swing,t,p.tempo)
+    const follow=t=>followThrough(swing,t,back(t),false,p.tempo).state.follow
+    near(back(start),0)
+    assert.ok(back(start+.05)>0)
+    near(back(top),1)
+    near(back(down),1)
+    assert.ok(back(down+.05)<1)
+    near(follow(finish),1)
+    assert.ok(follow(finish-.05)<1)
+  }
 })

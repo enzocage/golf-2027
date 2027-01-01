@@ -2,7 +2,8 @@ import type { WebGLRenderer } from 'three'
 import { Play, Pause, RotateCcw, Camera, X, SkipBack, Target, Repeat2, ChevronLeft, ChevronRight } from 'lucide'
 import { PUTTER } from '../engine'
 import { el, icon, fmt, distance, clock, read, save } from '../ui/elements'
-import { clamp, smooth } from '../world/geometry'
+import { clamp, lerp, smooth } from '../world/geometry'
+import { teeRelease } from '../world/golf/contact'
 import type { Island } from '../world/island'
 import { clubs, names } from './course'
 import { finishSwing } from './reaction'
@@ -226,12 +227,12 @@ export class Replay {
     this.current=k<1&&this.prior?blend(this.prior,selected,k):selected
     const {from,to,fov}=orbit(s.e,s.h,ball,this.current,this.camera.step(dt))
     s.view(from,to,fov)
-    s.golf.peg.visible=t<0&&s.golf.peg.visible
+    s.golf.peg.visible&&=t<teeRelease
     s.golf.core.visible=t<shot.time||!(shot.holed||shot.relief)
     s.shelter.copy(ball)
-    s.placeBall(ball,Math.max(0,t)*32,putt)
+    s.placeBall(ball,Math.max(0,t)*32,putt,t)
     const d=from.distanceTo(ball)
-    if(d>22)s.golf.core.scale.setScalar(Math.min(1.48,d*.0064))
+    if(d>22&&t>.025)s.golf.core.scale.setScalar(lerp(s.golf.core.scale.x,Math.min(1.48,d*.0064),smooth(t,.025,.31)))
     if(putt&&Math.hypot(ball.x,s.h.length-ball.z)<8.3)s.stick.root.visible=false
     s.sun.focus(ball.x,ball.y,ball.z,clamp(d*1.16,22,92))
     const hear=this.moving&&!this.seeked

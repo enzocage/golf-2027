@@ -1,8 +1,9 @@
 import * as T from 'three'
 import { clamp, lerp, smooth, v } from '../geometry.ts'
+import { contactRadius, teeHeight } from './contact.ts'
 import type { Motion } from '../player.ts'
 import { ankle, forearm, hinge, hipSpacing, kneeAt, ori, place, upperArm } from './anatomy.ts'
-import { greeting, posture } from './gestures.ts'
+import { greeting, posture, routine } from './gestures.ts'
 import type { Design } from './design.ts'
 import type { Vec } from './sculpt.ts'
 
@@ -58,6 +59,7 @@ function silhouette(p:Design,t:number,state:Motion,k:Stage){
   const {walk=0,lean=0,fall=0,sit=0,joy=0,miss=0,sad=0,curl=0,wave=0}=state
   const {finish,shift,waist,shoulders,tilt,roll,rest,loading,strike}=k
   const ready=1-rest
+  const {glance,waggle}=routine(p,state.addressTime??0,(state.attention??0)*(1-smooth(state.back,0,.26)),state.putt)
   const time=t*p.stride+p.i*.83
   const life=Math.sin(time*1.877)
   const stride=walk*(state.stride??Math.sin(time*9.5))
@@ -71,11 +73,11 @@ function silhouette(p:Design,t:number,state:Motion,k:Stage){
     shift*ready+sway)
   const nod=[-.069,-.138,.065,-.076,.012,-.098,-.191,-.052,.099,-.145][p.i]
   const pitch=ready*(-.071-.084*strike-(state.putt?0:.114*loading)-.122*finish+roll)+lean*.24+rest*(.023*life-.727*poise-.055*wave)
-  const bend=lerp(tilt,.05+.027*life-.264*nod*wave,rest)+.176*sad+.218*curl-1.42*fall+.051*miss
+  const bend=lerp(tilt,.05+.027*life-.264*nod*wave,rest)+.176*sad+.218*curl-1.42*fall+.051*miss-.04*glance
   const hips=ori(ready*(.036*loading-.071*finish)-.026*stride,
     -(waist*ready+rest*.079*Math.sin(time*.7)+stride*.154-casual*.39*style.turn),-.158*ready-.14*curl+.74*fall)
   const trunk=ori(pitch*.64,-ready*(waist*.39+shoulders*.61)-.08*rest-.51*casual*(style.turn-.147),-bend*.877)
-  const rib=ori(pitch,-shoulders*ready-rest*(.147+.069*life)-casual*(style.turn-.147)-.11*stride,-bend)
+  const rib=ori(pitch,-shoulders*ready-.061*glance-rest*(.147+.069*life)-casual*(style.turn-.147)-.11*stride,-bend)
   // The axis of the spine is independent of shoulder rotation. The lead
   // shoulder descends under the chin on the way back and rises through it.
   const spine=place(base,ori(pitch*.433,0,-bend),0,p.high-p.leg+.004*life,0)
@@ -83,13 +85,13 @@ function silhouette(p:Design,t:number,state:Motion,k:Stage){
   const neck=place(spine,ori(pitch*.5,0,-bend*.94),.026,p.neck-p.high,0)
   if(!state.putt)neck.z+=ready*(.046*loading-.031*strike)
   const follow=state.putt?.706*smooth(k.step,.19,.968):smooth(k.step,.039,.57)
-  const track=clamp(ready*follow+rest*(state.look||0),-.4,1.3)
+  const track=clamp(ready*(follow+glance)+rest*(state.look||0),-.4,1.3)
   const gaze=ori(rest*(.073*wave+.049*life+poise)+miss*.074-.12*lean,
     -ready*(.024+.09*loading)-1.392*track-rest*(.283+.092*life),
     lerp(state.putt?-.819+.624*track:-.69+.768*track,.027+.028*life+nod*wave,rest)+.12*joy-.27*sad-.24*curl+.91*fall,
     'YXZ')
   const shouldersAt=(s:number)=>place(spine,rib,.008,0,p.shoulder*s)
-  return {time,life,stride,casual,style,base,hips,trunk,rib,spine,middle,neck,gaze,shouldersAt}
+  return {time,life,stride,glance,waggle,casual,style,base,hips,trunk,rib,spine,middle,neck,gaze,shouldersAt}
 }
 type Frame=ReturnType<typeof silhouette>
 
@@ -124,8 +126,9 @@ function lowerBody(p:Design,s:number,state:Motion,k:Stage,f:Frame){
 export function address(p:Design,state:Motion){
   const {putt,club}=state
   const {toe}=setup(p,club)
-  const radius=(state.radius??(putt?.04:.059))/p.size
-  const target=state.ball?.clone()??v(1/p.size,radius+(state.tee?.059/p.size:0),0)
+  const radius=(state.radius??contactRadius(putt))/p.size
+  // Standalone poses without a lie retain the original one-metre mark.
+  const target=state.ball?.clone()??v(1/p.size,radius+(state.tee?teeHeight/p.size:0),0)
   const face=target.add(v(0,0,-radius))
   const tilt=putt?.631:club<2?.484:.529+.0097*(club-2)
   const high=p.leg-.048+(p.high-p.leg)*Math.cos(tilt)
@@ -184,6 +187,12 @@ function clubPose(p:Design,state:Motion,k:Stage,f:Frame){
     const wrap=smooth(step,.21,.92)*smooth(finish,.29,.813)
     q.premultiply(ori(-.647*wrap,.825*wrap,0,'YXZ'))
     q.multiply(ori(0,-1.03*smooth(u,0,.84)+1.28*smooth(finish,0,.87),0))
+  }
+  if(f.waggle>0){
+    // Lift just clear of the turf. Both hands follow the same grip.
+    q.premultiply(new T.Quaternion().setFromAxisAngle(x,.085*f.waggle))
+    pivot.y+=.018*f.waggle
+    pivot.z-=.023*f.waggle
   }
   const {style,casual}=f
   const forward=lerp(.346,style.tilt,casual)

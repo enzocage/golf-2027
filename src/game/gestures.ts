@@ -3,6 +3,7 @@ import type { Round } from './round'
 import { contactPoint, ManualCamera, pair, type Finger } from './touch'
 import { planToward } from './vista'
 import { trace } from './camera'
+import { strikeDelay } from './swing-time'
 import { preferences } from './options'
 import { sound } from './sound'
 import { clamp, lerp, v } from '../world/geometry'
@@ -248,7 +249,8 @@ export class Gestures {
     if(!this.camera.active||g.survey.progress>0)return
     const s=g.s,c=s.camera
     const flying=g.phase==='flight'&&g.shot
-    const ball=flying?trace(flying,Math.max(0,now-g.startTime-(Math.abs(g.swing.timing)<.03?.24:.19))):
+    const seconds=flying?now-g.startTime-strikeDelay(g.swing):-1
+    const ball=flying?trace(flying,Math.max(0,seconds)):
       v(g.point.x,g.e.land(g.h.n,g.point.x,g.point.z).y,g.point.z)
     const focus=ball.clone()
     focus.y+=flying?.14:g.putt?.44:1.04
@@ -268,6 +270,6 @@ export class Gestures {
       from.y=Math.max(from.y,ball.y+(Math.max(ground,0)-ball.y)/u+.48)
     }
     s.view(from,to,c.fov)
-    s.placeBall(ball,flying?(now-g.startTime)*32:0,g.putt)
+    s.placeBall(ball,Math.max(0,seconds)*32,g.putt,seconds)
   }
 }
