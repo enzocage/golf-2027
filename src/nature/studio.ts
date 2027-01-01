@@ -328,7 +328,7 @@ export class Studio {
       if(ev.key==='ArrowRight')this.next(1)
       if(ev.key==='ArrowLeft')this.next(-1)
       if(ev.key==='Escape'&&!isFull())el('leave').click()
-      if(ev.code==='KeyF')this.toggle(this.selected.id)
+      if(ev.code==='KeyF'&&!ev.shiftKey&&!ev.altKey&&!ev.repeat&&!ev.isComposing)this.toggle(this.selected.id)
       if(ev.key==='+')this.zoom(1.1)
       if(ev.key==='-')this.zoom(.91)
     },{signal})

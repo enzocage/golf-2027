@@ -1,4 +1,4 @@
-import { Bird, Check, ChevronDown, Flag, Gamepad2, MoveVertical, Music, Navigation2, Volume2, X } from 'lucide'
+import { Bird, Check, ChevronDown, Flag, Gamepad2, Maximize, MoveVertical, Music, Navigation2, Volume2, X } from 'lucide'
 import notices from '../../docs/HINWEISE.txt?raw'
 import { el, icon } from './elements'
 import { preferences, keep, type Options } from '../game/options'
@@ -55,7 +55,8 @@ export function instructions(){
   const item=(iconNode:typeof Flag,title:string,text:string)=>`<div class="explain"><div>${icon(iconNode,22)}</div><p><b>${title}</b><br/>${text}</p></div>`
   return item(MoveVertical,'Touch','Seitlich wischen zielt. Zum Schlagen ziehst du nach unten und durch den Startpunkt zurück. Zwei Finger drehen und zoomen die Kamera. Tippe auf den Schläger für die Auswahl. Doppeltippen öffnet den Möwenblick.')+
     item(Navigation2,'Zielen','A / D oder links und rechts. Wechsle den Schläger mit W / S oder dem Mausrad. R setzt die Empfehlung zurück.')+
-    item(Bird,'Möwenblick','Mit F wechselst du ins Vollbild und zurück. Mit V steigen und landen. Tippe von oben auf die Bahn für Ziel und Kraftvorschlag. Mit dem Mausrad zoomst du.')+
+    item(Maximize,'Vollbild','Mit F oder dem Vollbildsymbol wechselst du die Ansicht. Im Naturatelier drückst du Umschalt + F. Unter Einstellungen → Spiel kannst du den automatischen Start ausschalten.')+
+    item(Bird,'Möwenblick','Mit V steigen und landen. Tippe von oben auf die Bahn für Ziel und Kraftvorschlag. Mit dem Mausrad zoomst du.')+
     item(MoveVertical,'Eine Geste','Halte in der Bildmitte gedrückt, ziehe nach unten und schwinge in etwa einer Viertelsekunde gerade durch den Startpunkt zurück.')+
     item(Flag,'Oder drei Klicks','Drücke 3× Leertaste, A am Gamepad oder die gelbe Taste. Zuerst startest du, dann wählst du die Kraft. Triff beim dritten Klick die Mitte. Über 100 % halbiert sich das Zeitfenster.')+
     item(Gamepad2,'Gamepad','Links zielen, rechts schwingen. LB / RB wechseln den Schläger. Y öffnet den Möwenblick, B bricht ab, Start öffnet das Menü. Im Menü mit ↑ und ↓ wählen, mit ← und → ändern und mit A bestätigen.')+

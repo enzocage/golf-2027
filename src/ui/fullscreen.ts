@@ -21,7 +21,7 @@ function content(text:boolean){
 }
 export function fullButton(id='fullscreen',text=false){
   return '<button id="'+id+'" class="'+(text?'':'round')+'" data-fullscreen="'+(text?'text':'icon')+
-    '" aria-label="'+label()+'" title="'+label()+' ('+(id==='studio-screen'?'⇧ F':'F')+')" aria-pressed="'+isFull()+'">'+content(text)+'</button>'
+    '" aria-keyshortcuts="'+(id==='studio-screen'?'Shift+F':'F')+'" aria-label="'+label()+'" title="'+label()+' ('+(id==='studio-screen'?'⇧ F':'F')+')" aria-pressed="'+isFull()+'">'+content(text)+'</button>'
 }
 function refresh(){
   for(const button of page.querySelectorAll<HTMLButtonElement>('[data-fullscreen]')){
@@ -110,6 +110,14 @@ export function fullscreen(){
     if(ev.isTrusted&&ev.button===0&&ev.isPrimary&&ev.target===document.getElementById('island')&&document.querySelector('.hud'))begin()
   })
   window.addEventListener('keydown',ev=>{
+    // The native button turns Space or Enter into a click. Keep this key
+    // out of the round and replay handlers, including the first auto-entry.
+    if((ev.code==='Space'||ev.code==='Enter'||ev.code==='NumpadEnter')&&
+       ev.target instanceof Element&&ev.target.closest('[data-fullscreen]')){
+      ev.stopImmediatePropagation()
+      if(ev.repeat)ev.preventDefault()
+      return
+    }
     if(ev.metaKey||ev.altKey||ev.ctrlKey||ev.isComposing||ev.repeat)return
     if(ev.target instanceof Element&&ev.target.closest('input,textarea,select,[contenteditable=true]'))return
     if(ev.code==='KeyF'&&(!document.querySelector('.atelier')||ev.shiftKey)){
