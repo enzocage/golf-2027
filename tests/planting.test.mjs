@@ -2,16 +2,32 @@ import test from 'node:test'
 import { strict as assert } from 'node:assert'
 import { readFile } from 'node:fs/promises'
 import { Engine, Lie } from '../src/engine.ts'
+import { priorities, weighted } from '../src/nature/priorities.ts'
 import { planting } from '../src/world/planting.ts'
 
 const raw=await readFile(new URL('../public/marea.wasm',import.meta.url))
 const e=new Engine((await WebAssembly.instantiate(raw)).instance)
-const size=JSON.parse(await readFile(new URL('../public/nature/catalog.json',import.meta.url))).length
+const catalog=JSON.parse(await readFile(new URL('../public/nature/catalog.json',import.meta.url)))
+const size=catalog.length
+test('The 132 standard favourites match the uploaded catalog entries and weight the course palettes',async()=>{
+  const text=await readFile(new URL('../docs/naturauswahl.txt',import.meta.url),'utf8')
+  const rows=text.trim().split(/\r?\n/).slice(2)
+  assert.equal(new Set(priorities).size,132)
+  assert.deepEqual(rows.map(row=>Number(row.slice(0,3))),priorities)
+  for(const row of rows){
+    const record=catalog[Number(row.slice(0,3))-1]
+    assert.ok(row.includes(' · '+record.title+' · '))
+    assert.ok(row.endsWith(' ('+record.model+')'))
+  }
+  assert.deepEqual(weighted([19,20,104,108]),[19,20,20,20,20,104,108,108,108,108])
+})
 test('Every catalog entry grows somewhere on the island, away from the cups',()=>{
   const all=new Set()
   for(let n=1;n<=18;n++){
     const h=e.hole(n), garden=planting(e,h)
     assert.ok(new Set(garden.map(p=>p.id)).size>18)
+    const favourites=new Set(priorities)
+    assert.ok(garden.filter(p=>favourites.has(p.id)).length>garden.length*.75)
     for (const p of garden) {
       const g=e.land(n,p.x,p.z)
       assert.ok(p.id>=1 && p.id<=size && Number.isFinite(p.scale*p.x*p.y*p.z))

@@ -94,6 +94,8 @@ export class Studio {
   light=1
   paired?:Specimen
   collection=false
+  private pageIndex=0
+  private pageSize=36
   favoritesOnly=false
   timer=0
   initial:number
@@ -123,8 +125,12 @@ export class Studio {
   }
   get list(){return this.catalog.filter(s=>this.saved.has(s.id))}
   get available(){return this.shown.length?this.shown:this.catalog}
+  get pageCount(){return Math.max(1,Math.ceil(this.saved.size/this.pageSize))}
   get preview(){
-    if(this.collection)return this.list.slice(0,36)
+    if(this.collection){
+      const offset=this.pageIndex*this.pageSize
+      return this.list.slice(offset,offset+this.pageSize)
+    }
     if(this.paired)return [this.paired,this.selected]
     return [this.selected]
   }
@@ -144,14 +150,20 @@ export class Studio {
   update(){
     const s=this.selected,src=source(s)
     const group=this.collection,pair=!!this.paired
+    this.pageIndex=Math.min(this.pageIndex,this.pageCount-1)
     this.stage.show(this.preview,this.collection)
-    el('info').innerHTML=group?`<small>Deine Insel · ${this.saved.size} gemerkt</small><h2>Meine Auswahl</h2><span>${this.saved.size>36?'Die ersten 36 Modelle':'Gemeinsame Ansicht'}</span>`:
+    el('info').innerHTML=group?`<small>Deine Insel · ${this.saved.size} gemerkt</small><h2>Meine Auswahl</h2><span>${this.pageCount>1?'Seite '+(this.pageIndex+1)+' von '+this.pageCount:'Gemeinsame Ansicht'}</span>`:
       `<small>${s.id} · ${groups[s.group]}</small><h2>${s.title}</h2><div class="credit"><a href="${src.url}" target="_blank" rel="noopener noreferrer">${src.title}${s.source==='marea'?'':' · CC0'} ${icon(ExternalLink,12)}</a> · ${s.triangles.toLocaleString('de-DE')} Dreiecke</div>`
     el('captions').innerHTML=pair?this.preview.map(s=>`<button data-star="${s.id}" class="paper" aria-pressed="${this.saved.has(s.id)}">${icon(Heart,15)} ${s.id} · ${s.title}</button>`).join(''):''
     el('compare').innerHTML=icon(group||pair?X:Columns2,18)+(group?'Einzelansicht':pair?'Vergleich aus':'Vergleich')
     el('compare').setAttribute('aria-pressed',String(pair||group))
     el('like').hidden=el('model-download').hidden=group
-    el('prev').hidden=el('next').hidden=group
+    el('prev').hidden=el('next').hidden=group&&this.pageCount===1
+    for(const id of ['prev','next']){
+      const label=group?(id==='prev'?'Vorige Seite':'Nächste Seite'):(id==='prev'?'Vorheriges Modell':'Nächstes Modell')
+      el(id).setAttribute('aria-label',label)
+      el(id).title=label
+    }
     el('turn').setAttribute('aria-pressed',String(this.stage.turn))
     el('sunlight').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===this.light)))
     this.stars()
@@ -207,6 +219,11 @@ export class Studio {
     this.update()
   }
   next(by:number){
+    if(this.collection){
+      this.pageIndex=(this.pageIndex+by+this.pageCount)%this.pageCount
+      this.update()
+      return
+    }
     const list=this.available
     const position=list.indexOf(this.selected)
     const next=list[(position+by+list.length)%list.length]
@@ -273,6 +290,7 @@ export class Studio {
     listen('selection',()=>{
       if(!this.saved.size){this.toast('Tippe auf ein Herz, um deine Insel zu bepflanzen.');return}
       this.paired=undefined
+      this.pageIndex=0
       this.collection=true
       this.stage.fit()
       this.update()

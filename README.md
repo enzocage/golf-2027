@@ -198,7 +198,7 @@ Zwei Wolkenschichten ziehen über die Insel. Licht und Schatten wandern über di
 
 Im Menü **Naturatelier** öffnen oder lokal [direkt ins Atelier](http://localhost:5173/#natur) springen. Ziehen dreht, das Mausrad zoomt, die Symbole oben wechseln das Licht. Bei **Vergleich** bleibt das erste Modell links stehen. Rechts erscheint jedes neu gewählte Modell. Alle Modelle sind für den Größenvergleich auf die längste Achse normiert.
 
-Mit dem Herz oder F Favoriten merken. **Meine Auswahl** zeigt bis zu 36 davon gemeinsam. Die vollständige Liste lässt sich kopieren und als Text speichern. Das Dateisymbol neben **Merken** exportiert ein Modell als GLB mit Herkunftshinweis. Die [30 Standardfavoriten](src/nature/priorities.ts) haben in ihren Lebensräumen ein höheres Gewicht. Eigene Merkliste und Kursbepflanzung bleiben unabhängig.
+Mit dem Herz oder F Favoriten merken. **Meine Auswahl** zeigt bis zu 36 davon pro Seite. Mit den Pfeilen kannst du durch alle Seiten blättern. Die vollständige Liste lässt sich kopieren und als Text speichern. Das Dateisymbol neben **Merken** exportiert ein Modell als GLB mit Herkunftshinweis. Die [132 Standardfavoriten](docs/naturauswahl.txt) sind im Spiel auf allen 18 Bahnen hinterlegt. Bei der Auswahl innerhalb ihres Lebensraums bekommen sie das vierfache Gewicht. Alle 27 Tiermodelle sind dabei. Im Atelier startet eine neue Merkliste mit diesen 132 Modellen. Bereits gespeicherte persönliche Listen bleiben erhalten.
 
 ![Silberolive und Zitronenbaum im Vergleich bei Morgenlicht](docs/screenshots/naturatelier.png)
 

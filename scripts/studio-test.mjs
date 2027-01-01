@@ -24,7 +24,10 @@ try {
   const visible=(sel)=>page.waitForSelector(sel,{state:'attached',timeout:6000})
   const catalog=JSON.parse(readFileSync('public/nature/catalog.json','utf8'))
   assert.equal(await page.locator('[data-read]').count(),catalog.length)
-  assert.equal(await page.locator('#bookmarks').textContent(),'30')
+  const ids=readFileSync('docs/naturauswahl.txt','utf8').trim().split(/\r?\n/).slice(2).map(s=>s.slice(0,3))
+  assert.equal(ids.length,132)
+  assert.equal(await page.locator('#bookmarks').textContent(),String(ids.length))
+  assert.deepEqual(await page.locator('#items [data-star][aria-pressed=true]').evaluateAll(stars=>stars.map(b=>b.dataset.star)),ids)
   await click('#like')
   await click('#compare')
   await click('[data-read="003"]')
@@ -48,9 +51,13 @@ try {
   }
   await click('#compare')
   await click('#bookmarks')
-  assert.equal(await page.locator('[data-read]').count(),32)
+  assert.equal(await page.locator('[data-read]').count(),ids.length+2)
   await click('#selection')
   await page.evaluate(()=>window.step())
+  for(const [id,pageNo] of [['prev',4],['next',1],['next',2],['next',3]]){
+    await click('#'+id)
+    assert.ok((await page.locator('#info').textContent()).includes('Seite '+pageNo+' von 4'))
+  }
   await click('#compare')
   await click('#bookmarks')
   await page.locator('#search').evaluate(el=>{el.value='kaktus';el.dispatchEvent(new Event('input'))})

@@ -2,6 +2,7 @@ import type { Engine, Fixture, Hole } from '../engine.ts'
 import { Lie } from '../engine.ts'
 import { random, TAU, tint, v, Batch } from './geometry.ts'
 import { ashlar } from '../nature/hellas.ts'
+import { preferred } from '../nature/priorities.ts'
 import type { Plant } from './planting.ts'
 
 // Course-specific sets. The first entry is the main sight, the rest are
@@ -33,7 +34,16 @@ export function antiquities(e:Engine,h:Hole,fixtures:Fixture[],sea:number,garden
   const rng=random(h.n*207+377)
   const sites:Plant[]=[]
   const land=(x:number,z:number)=>e.land(h.n,x,z)
-  for(const [id,fraction,scale] of ruins[h.n-1]){
+  // Keep the first occurrence of every landmark. Where a repeated ruin
+  // has an equivalent footprint, favour a related form in the selection.
+  const repeats:Record<number,number>={194:188,196:199,197:189,198:201,200:202,204:201,205:203,207:206}
+  const earlier=ruins.slice(0,h.n-1).flat()
+  const plan=ruins[h.n-1]
+  for(const [original,fraction,scale] of plan){
+    const alt=repeats[original]
+    const change=!preferred(original)&&preferred(alt)&&earlier.some(([id])=>id===original)&&
+      !plan.some(([id])=>id===alt)&&!sites.some(s=>s.id===alt)
+    const id=change?alt:original
     let best:Plant|undefined, value=Infinity
     const radius=scale*.54+.85
     const target=fraction*h.length
