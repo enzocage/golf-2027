@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marea · Inselbuch</title>
+<style>
+@font-face{font-family:DM;src:url("{{DM}}");font-weight:100 1000}
+@font-face{font-family:Fraunces;src:url("{{DISPLAY}}");font-weight:100 900}
+@font-face{font-family:Fraunces;src:url("{{ITALIC}}");font-weight:100 900;font-style:italic}
+:root{--ink:#293859;--jade:#136960;--cream:#fff9eb;--gold:#ffce55;--line:#deded2}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0 auto;width:min(1310px,93%);background:var(--cream);font:500 16px/1.45 DM,sans-serif;color:var(--ink);padding-bottom:32px}
+a{color:inherit;text-decoration:none}
+button,input{color:inherit;font:inherit}
+button{cursor:pointer;border:none}
+:focus-visible{outline:3px solid #1669b5;outline-offset:3px}
+svg{display:inline-block;width:20px;height:20px;vertical-align:middle;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+header,nav,footer,.row,.brand,.play,nav a,.hero>a,.films a,.filters{display:flex;align-items:center}
+header,footer,.row{justify-content:space-between}
+header{height:83px}
+.brand{font:italic 645 37px/1 Fraunces,serif;letter-spacing:-.07em;gap:8px}
+.brand svg{height:auto;width:48px;color:#ce761f;stroke-width:3}
+nav{gap:26px;font-size:15px;font-weight:720}
+nav a,.play{gap:8px;min-height:44px}
+.play,.hero>a{padding:0 23px;border-radius:32px;font-weight:800;justify-content:center}
+.play{background:var(--gold)}
+.hero{border-radius:26px;background:#283957;position:relative;overflow:hidden;padding:0 4.4%;min-height:clamp(266px,25.9vw,373px);
+  display:flex;flex-direction:column;justify-content:center;align-items:start;isolation:isolate;color:var(--cream)}
+.hero img{position:absolute;object-fit:cover;object-position:50% 46%;width:66.5%;height:100%;right:0;top:0;z-index:-2}
+.hero:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#283957 33.6%,#283957de 35%,#28395700 47.5%)}
+h1,h2,p{margin:0}
+h1,h2{font-family:Fraunces,Georgia,serif;letter-spacing:-.045em;font-weight:600;line-height:1.06}
+h1{font-size:clamp(56px,6.1vw,89px);font-style:italic}
+.eyebrow{font-size:12px;font-weight:800;letter-spacing:.15em;text-transform:uppercase;color:#ffe396}
+.hero p{margin:9px 0 23px;max-width:38%;font-size:clamp(15px,1.22vw,18px)}
+.hero>a{background:var(--cream);color:var(--ink);gap:10px;min-height:45px;padding:0 18px;font-size:15px}
+.hero .eyebrow{margin-bottom:5px}
+.hero .caption{position:absolute;min-height:36px;right:20px;bottom:15px;display:flex;gap:6px;align-items:center;border-radius:20px;padding:7px 12px;font-size:13px;font-weight:700;color:white;background:#202e4bcf}
+.caption svg{width:16px;height:16px}
+.row{margin:32px 0 16px;flex-wrap:wrap;gap:12px}
+h2{font-size:clamp(30px,3vw,42px)}
+.row h2{display:flex;gap:13px;align-items:center}
+output{font:750 15px DM,sans-serif;letter-spacing:0;border-radius:20px;background:#dcece1;color:var(--jade);padding:4px 11px}
+.search{width:min(360px,100%);display:flex;gap:10px;align-items:center;border:1px solid #c6cbc4;background:#fffffa;padding:0 16px;border-radius:40px}
+.search svg{color:var(--jade);flex:none}
+.search:focus-within{box-shadow:0 0 0 2px var(--jade)}
+input{padding:0;outline:none!important;min-width:0;width:100%;border:0;background:transparent;min-height:45px}
+input::placeholder,.detail{color:#56657b}
+.filters{gap:7px;flex-wrap:wrap;margin-bottom:20px}
+.filters button,.reset{background:#f2ecdd;padding:0 17px;border-radius:32px;font-size:15px;min-height:40px;font-weight:700}
+.filters [aria-pressed=true],.reset{color:white;background:var(--jade)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));gap:12px}
+.model{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 4px 12px;border-radius:18px;border:1px solid var(--line);background:#fffefa;position:relative;min-width:0}
+.model i{display:block;width:94%;aspect-ratio:1;max-width:184px;background-image:url("{{ATLAS}}");background-size:{{SIZE}};background-repeat:no-repeat;filter:drop-shadow(0 3px 1.5px #213c361c)}
+.num{font-size:12px;font-weight:750;line-height:20px;color:var(--jade);font-variant-numeric:tabular-nums;letter-spacing:.04em;position:absolute;top:6px;left:8px;padding:1px 5px;background:#fffefadb;z-index:1;border-radius:6px}
+.model strong{font-size:15px;letter-spacing:-.022em;line-height:1.15;overflow-wrap:anywhere;hyphens:auto}
+.detail{display:block;font-size:12px;line-height:1.25;margin-top:5px}
+.empty{text-align:center;padding:40px 10px}
+.reset{margin:14px auto 0}
+.films{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.films a{flex-direction:column;align-items:stretch;gap:10px;font-weight:750}
+.films img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:20px;display:block}
+.films span{display:flex;align-items:center;gap:10px;font:580 clamp(22px,2.1vw,32px) Fraunces,serif;letter-spacing:-.03em}
+.films small{margin-left:auto;font:650 15px DM,sans-serif;letter-spacing:0}
+.films svg{box-sizing:content-box;background:var(--gold);border-radius:50%;padding:10px}
+footer{border-top:1px solid var(--line);margin-top:30px;padding:20px 0;gap:10px;flex-wrap:wrap;font-size:15px}
+footer a{text-decoration:underline;text-underline-offset:4px}
+@media (hover:hover){
+  .model:hover{border-color:var(--jade);box-shadow:0 4px 12px #194e4122}
+  .model:hover i{transform:translateY(-3px)}
+  .play:hover,.hero>a:hover{background:#ffe9a2}
+  nav a:not(.play):hover,.films a:hover,footer a:hover{color:var(--jade);text-decoration:underline;text-underline-offset:4px}
+  .filters button[aria-pressed=false]:hover{background:#deeade}
+}
+@media (prefers-reduced-motion:no-preference){.model i{transition:transform .18s ease-out}}
+@media(max-width:940px){
+  .hero{min-height:260px}
+  .hero p{max-width:39%}
+  .hero img{width:70%}
+  .hero:before{background:linear-gradient(90deg,#283957 30.1%,#28395700 52%)}
+  .filters button{font-size:14px;padding:0 13px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:10px}
+}
+@media(max-width:740px){
+  header{height:70px}
+  .brand{font-size:30px;gap:5px}
+  .brand svg{width:36px}
+  nav{gap:15px;font-size:14px}
+  .play{padding:0 15px}
+  .hero{border-radius:20px;min-height:245px}
+  .hero p{font-size:15px;margin-bottom:14px}
+  h1{font-size:50px}
+  .hero .caption{font-size:12px;bottom:10px;right:10px}
+  .row{margin-top:24px}
+  .search{width:100%}
+  .films{grid-template-columns:1fr}
+}
+@media(max-width:590px){
+  .brand svg,nav a:not(.play) svg{display:none}
+  .brand{font-size:28px}
+  nav{gap:12px;font-size:13px}
+  .play{padding:0 13px;min-height:40px}
+  .hero{padding:17px 18px 22px;justify-content:flex-end;min-height:clamp(348px,93vw,425px)}
+  .hero img{width:100%;height:59%;object-position:center 40%}
+  .hero:before{background:linear-gradient(0deg,#283957 41.3%,#28395700 59%)}
+  .hero .caption{top:10px;right:auto;left:10px;bottom:auto;min-height:33px}
+  .hero p{max-width:95%;line-height:1.32;margin:6px 0 15px}
+  .hero .eyebrow{display:none}
+  .hero>a{min-height:42px}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .filters{gap:6px;margin-bottom:14px}
+  .filters button{padding:0 12px;font-size:14px}
+  .model strong{font-size:14px}
+}
+@media(max-width:370px){
+  nav{gap:9px}
+  .play svg{display:none}
+  .play{padding:0 10px}
+  .brand{font-size:25px}
+  .hero p{font-size:14px}
+  .filters button{font-size:13px;padding:0 10px}
+  .model strong{font-size:13px}
+}
+</style>
+</head>
+<body>
+<header id="oben">
+  <span class="brand">
+    <svg viewBox="0 0 124 54" aria-hidden="true">
+      <path d="M42 37a20 20 0 0 1 40 0M62 7v7m-15-3 3 6m-15 5 6 3m-10 9 6 .5M77 11l-3 6m15 5-6 3m10 9-6 .5"/>
+      <path d="M9 39q6-5 12 0t12 0t12 0t12 0t12 0t12 0t12 0t12 0t12 0M33 48q6-5 12 0t12 0t12 0t12 0t12 0"/>
+    </svg>
+    Marea
+  </span>
+  <nav aria-label="Inselbuch">
+    <a href="#filme"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 9 5 3-5 3Z"/></svg>Filme</a>
+    <a href="Die%20Natur%20von%20Marea.pdf" aria-label="Bildführer als PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3q4-1 8 2 4-3 10-2v16q-5-1-10 2-4-3-10-2V3H4m8 2v16"/></svg>PDF</a>
+    <a class="play" href="Marea-Offline.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21V3l12 4-12 5M3 21h8"/></svg>Spielen</a>
+  </nav>
+</header>
+<main>
+  <section class="hero" aria-labelledby="book">
+    <img alt="Hirtenhund auf den Klippen vor dem Leuchtturm bei Sonnenuntergang" src="{{HERO}}">
+    <span class="eyebrow">Golf im Mittelmeerlicht</span>
+    <h1 id="book">Inselbuch</h1>
+    <p>Besuche die Tiere auf dem Platz und erkunde Pflanzen und Ruinen in 3D.</p>
+    <a href="Marea-Offline.html#natur-standard">Zum Naturatelier <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a>
+    <a class="caption" href="Marea-Offline.html#natur-215-ort" aria-label="Zum Hirtenhund am Leuchtturm">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10q0 4-8 12-8-8-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg>
+      Bahn 16 · Leuchtturm
+    </a>
+  </section>
+  <section aria-labelledby="title">
+    <div class="row">
+      <h2 id="title">Spielauswahl <output id="count" aria-label="Treffer">{{COUNT}}</output></h2>
+      <label class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+        <input id="query" type="search" aria-label="Name, Modellnummer oder Bahn" placeholder="Name, Nummer oder Bahn" autocomplete="off">
+      </label>
+    </div>
+    <div class="filters" role="group" aria-label="Kategorie">{{FILTER}}</div>
+    <div class="grid">{{CARDS}}</div>
+    <div class="empty" hidden>
+      <p>Kein Modell gefunden.</p><button class="reset">Alle Favoriten anzeigen</button>
+    </div>
+  </section>
+  <section aria-labelledby="filme">
+    <div class="row"><h2 id="filme">Inselfilme</h2></div>
+    <div class="films">
+      <a href="Inseltiere.mp4">
+        <img src="{{BIRDS}}" alt="Rosaflamingos im Abendlicht">
+        <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l14-8Z" fill="currentColor"/></svg>Inseltiere<small>0:40</small></span>
+      </a>
+      <a href="Inselpaare.mp4">
+        <img src="{{PLAYERS}}" alt="Die fünf Paare mit ihren Golfschlägern">
+        <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l14-8Z" fill="currentColor"/></svg>Inselpaare<small>0:30</small></span>
+      </a>
+    </div>
+  </section>
+</main>
+<footer>
+  <a href="LIESMICH.txt">Spielanleitung</a>
+  <a href="Naturauswahl.txt">Modellliste</a>
+  <a href="HINWEISE.txt">Quellen und Lizenzen</a>
+  <a href="#oben">Nach oben ↑</a>
+</footer>
+<script>
+  const query = document.querySelector('#query')
+  const count = document.querySelector('#count')
+  const empty = document.querySelector('.empty')
+  const filters = Array.from(document.querySelectorAll('.filters button'))
+  const normalize = value => value.toLowerCase().replaceAll('ß','ss')
+    .normalize('NFD').replace(/\p{M}/gu,'').replace(/\s+/g,' ').trim()
+  const models = Array.from(document.querySelectorAll('.model'), el=>{
+    const title = el.querySelector('strong').textContent
+    const location = el.querySelector('.detail').textContent
+    const text = title+' '+location+' '+el.dataset.group
+    const key = normalize(text)
+    const spelled = normalize(text.toLowerCase()
+      .replaceAll('ü','ue').replaceAll('ä','ae').replaceAll('ö','oe'))
+    return {el,key,spelled,number:Number(el.dataset.id)}
+  })
+  let category = filters[0]
+  function update(){
+    for(const button of filters) button.setAttribute('aria-pressed',String(category===button))
+    const term = normalize(query.value)
+    const byId = /^#?\d+$/.test(term)
+    const number = Number(term.replace('#',''))
+    const byHole = term.match(/^bahn\s*0*(\d+)$/)
+    let visible = 0
+    for(const {el,key,spelled,number:id} of models){
+      const inGroup = category===filters[0] || el.dataset.group===category.textContent
+      const matches = byId ? number===id : byHole ? key.includes('bahn '+byHole[1]+' ·') :
+        key.includes(term) || spelled.includes(term)
+      el.hidden = !inGroup || !matches
+      if(!el.hidden) visible++
+    }
+    empty.hidden = visible!==0
+    count.value = String(visible)
+  }
+  for(const button of filters) button.addEventListener('click',()=>{category=button;update()})
+  query.addEventListener('input',update)
+  function reset(){
+    query.value=''
+    category=filters[0]
+    update()
+    query.focus()
+  }
+  document.querySelector('.reset').addEventListener('click',reset)
+  query.addEventListener('keydown',event=>{
+    if(event.key==='Escape'){ event.preventDefault();reset() }
+    if(event.key==='Enter' && count.value==='1') document.querySelector('.model:not([hidden])').click()
+  })
+  window.addEventListener('pageshow', update)
+</script>
+</body>
+</html>

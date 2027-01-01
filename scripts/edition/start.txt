@@ -1,0 +1,59 @@
+Marea · Golf im Mittelmeerlicht
+
+Erste Runde
+
+1. Klicke in Windows mit der rechten Maustaste auf die ZIP-Datei und wähle
+   „Alle extrahieren“. Öffne den entpackten Ordner.
+2. Öffne „Marea-Offline.html“ per Doppelklick in einem aktuellen Browser mit
+   WebGL 2. Die einzelne Datei enthält das Spiel, alle Modelle und die Musik.
+3. Wähle „Abschlagen“. Die kurze Runde startet an der Kleinen Bucht.
+   Unter „Runde wählen“ kannst du auch alle 18 Bahnen spielen.
+
+Für den ersten Schlag reicht die Leertaste. Drücke sie einmal zum Starten,
+ein zweites Mal für die Kraft und ein drittes Mal für den Treffmoment.
+Versuche bei den letzten beiden Schritten die grüne Zone zu treffen.
+
+A und D        Zielen
+W und S        Schläger wechseln
+R              Empfohlene Linie
+V              Möwenblick
+P              Den letzten Schlag noch einmal ansehen
+1 bis 7        Kamerafahrt im Replay wählen
+K              Scorekarte
+F              Vollbild im Spiel, sofern der Browser es unterstützt
+G              Spielfigur wählen
+B              Auf der Startseite Brisa in der Bucht besuchen
+Esc            Zurück oder Pause
+
+Mit der Maus oder einem Finger ziehst du zum Ausholen nach unten. Schwinge
+durch den Ausgangspunkt zurück, um zu schlagen. Beim Replay kannst du die
+Kamera auch während der Fahrt durch Ziehen mit der Maus steuern.
+
+Auf dem Startbildschirm führt „Naturatelier“ zur Sammlung. Unter
+„Alle Kategorien“ findest du die Spielauswahl mit den 132 Favoriten.
+Wähle bei einem Tier „Auf dem Platz“, um es aus der Nähe zu beobachten.
+Die Musik startet beim ersten Spielstart mit „Mediterranean Solitude“.
+Über das Lautsprechersymbol kannst du die vier Tonspuren getrennt einstellen.
+
+Im selben Ordner
+
+„Inselbuch.html“ öffnet die 132 Favoriten und die beiden Filme ohne Netz.
+Die Modellbilder führen direkt in die lokale Spieldatei. Lass beide
+HTML-Dateien dafür im selben Ordner. Das Spiel funktioniert auch allein.
+Suche nach „Bahn 16“ und drücke die Eingabetaste für den Hirtenhund am
+Leuchtturm. Mit „011“ öffnest du den Wiesenbaum. Der Zurück-Pfeil im
+Browser bringt dich wieder ins Inselbuch.
+
+„Die Natur von Marea.pdf“ zeigt dieselben 132 Modelle zum Durchblättern
+und Ausdrucken. Die Links in diesem PDF öffnen die Onlineversion.
+„Naturauswahl.txt“ enthält die exakte Liste mit Nummern und Quellen.
+
+„Inseltiere.mp4“ führt an die Felsküste und zu den Tieren der Insel.
+„Inselpaare.mp4“ zeigt die zehn neuen Spielerinnen und Spieler beim Schwung.
+
+Wenn dein Browser lokale Seiten oder WebGL sperrt, kannst du die
+Onlineversion mit einem dafür freigeschalteten Konto öffnen.
+https://marea-golf-2027.enzo-cage.chatgpt.site/
+
+Quellcode und Bedienungsanleitung
+https://github.com/enzocage/marea-golf

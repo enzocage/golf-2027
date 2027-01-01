@@ -2,7 +2,7 @@
 
 Spiele 18 Löcher vom Morgenlicht am Meer bis zur Heimkehr in den Hafen. Schlage den Ball über die Kleine Bucht und durch die Bögen eines verfallenen Aquädukts. Brisa, die Ziege, trägt deine Schläger. [Blood](https://github.com/anomalyco/blood) berechnet die Schläge im Browser über WebAssembly.
 
-**[Offline-Version laden](https://github.com/enzocage/marea-golf/raw/refs/heads/main/index.html)** · [Steuerung](#spielen) · [Spielfiguren](#spielfiguren) · [Brisa](#brisa) · [Vollbild](#vollbild) · [Auf dem Handy](#auf-dem-handy) · [Naturatelier](#naturmodelle) · [Inseltiere](#tiere-der-insel) · [Entwicklung](#entwicklung)
+**[Offline-Version laden](https://github.com/enzocage/marea-golf/raw/refs/heads/main/index.html)** · [Steuerung](#spielen) · [Inselbuch](#inselbuch) · [Spielfiguren](#spielfiguren) · [Brisa](#brisa) · [Vollbild](#vollbild) · [Auf dem Handy](#auf-dem-handy) · [Naturatelier](#naturmodelle) · [Inseltiere](#tiere-der-insel) · [Entwicklung](#entwicklung)
 
 ![Startbildschirm mit Livia und Brisa über der Bucht](docs/screenshots/marea.png)
 
@@ -33,6 +33,14 @@ Nach jedem Schlag speichert Marea den Spielstand im aktuellen Browser. **Weiters
 | Scorekarte | K oder Bahnname oben links |
 | Schläge des Gegenübers | T oder das kleine Porträt im Duell |
 | Hilfe und Pause | Menü oder Esc |
+
+### Inselbuch
+
+Entpacke das Offline-Paket vollständig und öffne **Inselbuch.html** neben **Marea-Offline.html**. Die [132 Favoriten](docs/naturauswahl.txt) lassen sich nach Name, Nummer und Bahn durchsuchen. Gib etwa **Bahn 16** ein und drücke die Eingabetaste, um beim Hirtenhund am Leuchtturm zu landen. Mit **011** gelangst du zum Wiesenbaum im Naturatelier. Der Zurück-Pfeil des Browsers führt wieder zur Übersicht.
+
+![Inselbuch mit direktem Weg zum Hirtenhund am Leuchtturm, Suchfeld und Tierporträts](docs/screenshots/inselbuch.jpg)
+
+Die Filme, die Bilder und die verlinkten 3D-Ansichten im Inselbuch funktionieren ohne Netz. Nur die Links im druckbaren [Bildführer](docs/spielauswahl.pdf) führen zum Onlinespiel. Das [einzelne Spiel](https://github.com/enzocage/marea-golf/raw/refs/heads/main/index.html) läuft auch ohne Begleitmaterial. Das ganze Paket lässt sich [aus dem Repository erstellen](#entwicklung).
 
 ### Vollbild
 
@@ -293,6 +301,8 @@ npm run dev
 
 [Loch 3](http://localhost:5173/?loch=3) · [Loch 9](http://localhost:5173/?loch=9) · [Loch 18](http://localhost:5173/?loch=18)
 
+Mit `npm run edition` erstellst du aus der mitgelieferten `index.html` und dem Material in `docs/` das komplette Offline-Paket in `dist/Marea-Golf-Offline.zip`. Die entpackte Fassung liegt in `dist/edition/Marea/`. Nach Änderungen am Spiel zuerst `npm run build` ausführen. `npm run test:edition` prüft das Archiv, die Suche und den Einstieg aus dem Inselbuch in beide 3D-Ansichten.
+
 ### Technik
 
 Die [Hinweise zu Bibliotheken, Schriften, Symbolen und Naturmodellen](docs/HINWEISE.txt) findest du auch im Spiel unter **Steuerung → Quellen und Lizenzen**.
@@ -311,6 +321,8 @@ npm run engine
 npm test
 npm run build
 npm run test:file
+npm run edition
+npm run test:edition
 npm run test:hosted
 npm run test:play
 npm run test:reactions
