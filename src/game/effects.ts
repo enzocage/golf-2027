@@ -49,17 +49,18 @@ export class ShotArt {
   ring=new T.Mesh(new T.RingGeometry(.87,1,44),new T.MeshBasicMaterial({color:gold,side:T.DoubleSide,transparent:true,opacity:.91,depthWrite:false}))
   halo=new T.Mesh(new T.RingGeometry(.87,1,44),new T.MeshBasicMaterial({color:0xf7fffe,side:T.DoubleSide,transparent:true,opacity:.88,depthWrite:false}))
   lastRipple=-10
+  pebble=new T.Mesh(new T.IcosahedronGeometry(.049,0),new T.MeshLambertMaterial({color:0xb67763}))
   nextDew=0
   constructor(s:Island){
     this.s=s
-    s.world.add(this.grid,this.line,this.debris,this.path,this.ring,this.halo)
+    s.world.add(this.grid,this.line,this.debris,this.path,this.ring,this.halo,this.pebble)
     this.halo.rotation.x=-Math.PI*.5
     this.ring.rotation.x=-Math.PI*.5
     this.clear()
   }
   clear(){
     this.line.visible=this.grid.visible=this.debris.visible=this.path.visible=false
-    this.ring.visible=this.halo.visible=false
+    this.pebble.visible=this.ring.visible=this.halo.visible=false
     this.flow.length=this.motes.length=this.ix=0
     this.lastRipple=-10
   }

@@ -46,6 +46,10 @@ Probiere beim ersten Schlag die Drei-Klick-Steuerung aus. Die Zahl beim Schläge
 
 Nach dem Schlag bleibt die Kamera hinter dem Ball. Sie steigt langsam über die Bahn, hält die Fahne im Blick und folgt der Landung bis zum Ausrollen. Für weniger Bewegung gibt es im Menü unter **Einstellungen → Hilfen** die ruhige Kamera.
 
+![Mar jubelt an der Fahne der Kleinen Bucht](docs/screenshots/birdie.png)
+
+Bei einem Birdie läuft die Figur zur Fahne, bei einem Ass lässt sie sich ins Gras fallen. Nach drei misslungenen Schlägen stupst die Ziege sie an. Drücke die Leertaste oder tippe auf die Bahn oder die Ergebnismeldung, um die Szene zu überspringen. Unter **Einstellungen → Hilfen → Reaktionen nach dem Schlag** kannst du sie abschalten.
+
 ### Gegen Tomeu, Inés oder Alma
 
 ![Im Lochspiel zeigt die Rundenauswahl alle drei Schwierigkeitsstufen und die Vorgabe](docs/screenshots/duell.png)
@@ -100,7 +104,7 @@ Die [Musik der Runde](public/music) besteht aus zwei Versionen von **Sunny Green
 
 Der **Musikregler** startet bei 20 % und merkt sich Änderungen. Über das Ordnersymbol im Mixer wählst du eigene MP3s für die laufende Sitzung. Sie bleiben auf deinem Gerät. Beim Start einer Runde und nach Liedende spielt ein zufälliger Titel. Jedes Stück kommt einmal dran, bevor sich die Liste neu mischt. Beim Wechsel zur nächsten Bahn läuft das aktuelle Stück weiter. Der Pfeil springt zum nächsten Lied.
 
-Der Wind folgt der Bahn und der Blickrichtung, die Brandung der Entfernung zum Meer. Die Umgebung tritt vor dem Treffer zurück. Holz, Eisen, Wedges und Putter haben eigene Anschläge. Der Ball pfeift abhängig vom Tempo und trifft hörbar auf Sand, Fels, Baum, Gras oder Wasser. Die fünf Klangdateien für Effekte, Umgebung und die Ersatzmusik bei fehlender MP3-Wiedergabe sind mit Sound für Marea entstanden.
+Der Wind folgt der Bahn und der Blickrichtung, die Brandung der Entfernung zum Meer. Die Umgebung tritt vor dem Treffer zurück. Holz, Eisen, Wedges und Putter haben eigene Anschläge. Der Ball pfeift abhängig vom Tempo und trifft hörbar auf Sand, Fels, Baum, Gras oder Wasser. Schritte begleiten die Figur nach dem Schlag und beim Gang zum Loch. Die sechs Klangdateien für Effekte, Umgebung und die Ersatzmusik bei fehlender MP3-Wiedergabe sind mit Sound für Marea entstanden.
 
 ### Optionale Sprachproben
 
@@ -193,6 +197,7 @@ npm test
 npm run build
 npm run test:file
 npm run test:play
+npm run test:reactions
 npm run test:menu
 npm run test:duel
 npm run test:day

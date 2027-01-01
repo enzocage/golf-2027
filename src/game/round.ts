@@ -12,6 +12,8 @@ import { follow, approach } from './camera'
 import { ShotArt } from './effects'
 import { Gestures } from './gestures'
 import { arrive, postcard } from './homecoming'
+import { finishSwing, Reaction } from './reaction'
+import { outcome, verdict } from './moment'
 import { Flightmate } from './flightmate'
 import { duelResult,standing } from '../ui/duel'
 import { Replay } from './replay'
@@ -85,7 +87,7 @@ function hud() {
       <div><span id="label"></span><span id="value"></span></div>
       <div id="track"><i id="zone"></i><b id="mark"></b></div>
     </div>
-    <div id="notice" class="paper" role="status" hidden></div>
+    <button id="notice" class="paper" title="Weiter" aria-live="polite" hidden></button>
   </section>
   <dialog id="panel"></dialog>`
 }
@@ -106,6 +108,7 @@ export class Round {
   dressing?:Dressing
   lastShot?:ReplayData
   replay?:Replay
+  reaction?:Reaction
   shot?:Shot
   preview?:Shot
   survey=new Survey()
@@ -188,8 +191,10 @@ export class Round {
     el('replay').hidden=!this.lastShot
     this.drag=undefined
     this.shot=undefined
+    this.reaction=undefined
     this.s.golf.core.visible=true
     el('ui').removeAttribute('data-shot')
+    el('ui').removeAttribute('data-result')
     el('notice').hidden=el('meter').hidden=true
     this.swing=this.e.suggest(this.h.n,this.point)
     this.s.address(this.point,this.swing.aim,clock(),{...address,putt:this.putt,club:this.swing.club})
@@ -308,7 +313,7 @@ export class Round {
     if(!newGame||progress.scores.length||progress.hits)this.stored=commit(this.record)
   }
   retry(){
-    const clear={...this.record,point:{x:0,z:0},hits:0,last:undefined,done:false,pickedUp:false}
+    const clear={...this.record,roughRun:0,point:{x:0,z:0},hits:0,last:undefined,done:false,pickedUp:false}
     this.change(clear,true)
   }
   aim(by:number) {
@@ -331,6 +336,12 @@ export class Round {
     const options={signal:this.controller.signal}
     const canvas=this.renderer.domElement
     on('swing',()=>this.press())
+    on('notice',()=>this.skip())
+    canvas.addEventListener('pointerdown',ev=>{
+      if(this.panel.open||this.replay||this.phase!=='result'||ev.button!==0||!ev.isPrimary)return
+      ev.stopImmediatePropagation()
+      this.skip()
+    },{...options,capture:true})
     on('replay',()=>this.watch())
     on('wind',()=>this.conditions())
     bindAudio(this.controller.signal)
@@ -437,9 +448,13 @@ export class Round {
       else this.advance()
     })
   }
+  private skip(){
+    if(!this.panel.open&&!this.replay&&this.phase==='result')this.advance()
+  }
   press() {
+    if(this.phase==='result'){this.skip();return}
     this.gestures.resetView()
-    if(this.drag||this.panel.open||this.phase==='flight'||this.phase==='result')return
+    if(this.drag||this.panel.open||this.phase==='flight')return
     if(this.survey.wanted){this.scan();return}
     if(this.stickPower>=0)return
     if(preferences.turn==='drag'){this.help();return}
@@ -493,6 +508,9 @@ export class Round {
     el('ui').dataset.shot='true'
     el('meter').hidden=true
     this.record.hits=this.e.strokes(this.h.n,this.record.hits,r.water)
+    const result=outcome(this.h,r,swing,this.record.hits,this.record.roughRun??0)
+    this.record.roughRun=result.run
+    this.reaction=new Reaction(this.s,r,result.mood,this.record.hits)
     const p=r.relief?r.drop:r.end
     const {n,number,at,wind}=this.lastShot
     this.record.last={n,number,at,wind,player:this.player,point:{...this.point},swing:{...swing}}
@@ -505,17 +523,16 @@ export class Round {
     const h=this.h,s=this.swing
     const done=r.holed||this.record.hits>=h.par+6
     sound.landed(done)
-    const drift=Math.abs(r.lateral)
-    const miss=s.timing<0?'Zu früh':'Zu spät'
-    const quality=r.holed?(r.lip?'Vom Rand ins Loch':'Eingelocht'):r.lip?'Am Rand vorbei':r.relief&&!r.water?'Zurück auf den Rasen':r.contact===2?'Baum getroffen':r.contact===3?'Abpraller':Math.abs(s.timing)>(s.power>1?.03:.06)?miss:Math.abs(s.path)>1?'Schräger Schwung':'Sauber getroffen'
-    const dir=drift>.7?' · '+distance(drift)+(r.lateral<0?' links':' rechts'):''
     el('notice').hidden=false
-    el('notice').innerHTML='<strong>'+(done?(r.holed?total(this.record.hits,h.par):'Aufgenommen'):r.water?'Wasser · +1 Strafschlag':r.relief?'Hafen · Freier Drop':lies[r.lie]+' · '+distance(Math.hypot(r.end.x,r.end.z-h.length))+' zum Loch')+'</strong>'+quality+dir
+    el('pin').hidden=true
+    el('ui').dataset.result=this.reaction?.mood??'watch'
+    el('notice').innerHTML='<strong>'+(done?(r.holed?total(this.record.hits,h.par):'Aufgenommen'):r.water?'Wasser · +1 Strafschlag':r.relief?'Hafen · Freier Drop':lies[r.lie]+' · '+distance(Math.hypot(r.end.x,r.end.z-h.length))+' zum Loch')+'</strong>'+verdict(h,r,s)
     const p=r.relief?r.drop:r.end
     this.record.point={x:p.x,z:p.z}
     el('replay').hidden=false
     this.phase='result'
     this.startTime=clock()
+    this.reaction?.frame(this.s,this.art,r,this.swing,0,this.startTime)
   }
   advance(){
     const p=this.record
@@ -545,6 +562,7 @@ export class Round {
       this.panel.innerHTML=postcard(this.e,p,next)
       el('quay-next').onclick=()=>{this.portAt=undefined;proceed()}
       el('quay-next').focus({preventScroll:true})
+      sound.move('rig',.64,.85,-.37)
       arrive(this.s,0)
       this.s.draw(this.renderer,this.portAt)
     }
@@ -713,8 +731,7 @@ export class Round {
       const delay=this.swing.timing===0||Math.abs(this.swing.timing)<.03?.05:0
       const time=elapsed-.19-delay
       const back=this.swing.power*(1-smooth(elapsed,0,.19))
-      s.address(this.point,this.swing.aim,now,{club:this.swing.club,look:smooth(time,0,.48),
-        back,through:smooth(time,0,.55),putt:this.putt})
+      finishSwing(s,this.point,shot,this.swing,now,time,back)
       if(time>=0){
         if(!this.struck){
           this.struck=true
@@ -735,6 +752,7 @@ export class Round {
       if(elapsed>1.5)this.advance()
       else {
         this.art.update(this.shot!.time+.39+elapsed)
+        this.reaction?.frame(s,this.art,this.shot!,this.swing,elapsed,now)
         s.draw(this.renderer,now)
       }
       return

@@ -5,7 +5,7 @@ import { preferences, keep, type Options } from '../game/options'
 const assists=[
   ['guide','Ziellinie'],['grid','Gefällepunkte'],['pin','Fahnenmarker'],
   ['forecast','Landekreis & Ausrollen'],['recommendation','Kraftempfehlung'],
-  ['tutorials','Steuerungshinweise'],['captions','Klanghinweise'],['reducedMotion','Ruhige Kamera'],
+  ['tutorials','Steuerungshinweise'],['reactions','Reaktionen nach dem Schlag'],['captions','Klanghinweise'],['reducedMotion','Ruhige Kamera'],
 ] as const
 import { levels as sound } from './mixer'
 

@@ -2,7 +2,7 @@ import { read, save } from '../ui/elements.ts'
 
 export const defaults={
   guide:true, grid:true, pin:true, recommendation:true, captions:false, forecast:true,
-  tutorials:true, fullscreen:true, pace:1, quality:'auto', reducedMotion:false, turn:'both', touch:'auto',
+  tutorials:true, reactions:true, fullscreen:true, pace:1, quality:'auto', reducedMotion:false, turn:'both', touch:'auto',
   effects:.86, music:.2, wind:.7, ambient:.7, muted:false, stick:'right'
 }
 export type Options=typeof defaults

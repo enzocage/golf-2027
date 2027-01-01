@@ -110,7 +110,7 @@ export class Caddie {
     this.neck.rotation.z=-1.60*graze
     this.head.rotation.z=-.106+Math.cos(t*1.72)*.045+graze*.38+nudge*.46
     this.head.position.x=.14+.08*nudge
-    this.head.rotation.y=-.24+.26*Math.sin(t*.83)+smooth(Math.cos(t*.53),.5,1)*.93
+    this.head.rotation.y=(1-nudge)*(-.24+.26*Math.sin(t*.83)+smooth(Math.cos(t*.53),.5,1)*.93)
     this.tail.rotation.y=wave*.59
     this.bell.rotation.z=1.6*graze+Math.sin(t*4.2)*.08+Math.sin(pace)*walk*.49
     this.bag.rotation.z=Math.cos(t*2.7)*.012+walk*.04*Math.sin(pace)

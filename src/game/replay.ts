@@ -5,6 +5,7 @@ import { el, icon, fmt, distance, clock, read, save } from '../ui/elements'
 import { clamp, smooth } from '../world/geometry'
 import type { Island } from '../world/island'
 import { clubs, names } from './course'
+import { finishSwing } from './reaction'
 import { trace } from './camera'
 import { blend, lens, lenses, orbit, type ReplayData } from './director'
 import { contactPoint, ManualCamera, type Finger } from './touch'
@@ -198,7 +199,7 @@ export class Replay {
     const stamp=data.at+t
     const back=swing.power*smooth(t,-lead,-.23)*(1-smooth(t,-.23,0))
     s.weatherAt(clamp(t,0,shot.time))
-    s.address(start,swing.aim,stamp,{back,through:smooth(t,0,.55),club:swing.club,putt,look:smooth(t,0,.48)})
+    finishSwing(s,start,shot,swing,stamp,t,back)
     const selected=lens(s.e,s.h,data,t,s.camera.aspect,this.chosen,preferences.reducedMotion)
     const k=preferences.reducedMotion?1:smooth(now-this.changeAt,0,.86)
     this.current=k<1&&this.prior?blend(this.prior,selected,k):selected

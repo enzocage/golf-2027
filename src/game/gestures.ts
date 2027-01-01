@@ -192,7 +192,7 @@ export class Gestures {
     }
     this.prior={...point,at:t}
   }
-private release(){
+  private release(){
     const g=this.game
     if(g.drag&&g.drag.id===this.origin?.id&&g.phase==='power'){
       g.drag=undefined
@@ -276,8 +276,8 @@ private release(){
     const w=clamp(Math.abs(offsets.yaw)*1.6+Math.abs(offsets.tilt)*2+Math.abs(Math.log(offsets.zoom))*1.6,0,1)
     to.lerp(focus,w)
     for(let i=1;i<=7;i++){
-      const u=i/7,ground=g.e.land(g.h.n,lerp(ball.x,from.x,u),lerp(ball.z,from.z,u))
-      from.y=Math.max(from.y,ball.y+(Math.max(ground.y,0)-ball.y)/u+.48)
+      const u=i/7,ground=g.e.clearance(g.h.n,lerp(ball.x,from.x,u),lerp(ball.z,from.z,u))
+      from.y=Math.max(from.y,ball.y+(Math.max(ground,0)-ball.y)/u+.48)
     }
     s.view(from,to,c.fov)
     s.placeBall(ball,flying?(now-g.startTime)*32:0,g.putt)

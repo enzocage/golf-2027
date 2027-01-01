@@ -31,3 +31,17 @@ test('Grazing is periodic on turf, never on a putting green',()=>{
   assert.equal(idleGoat(green,7).graze,0)
   assert.deepEqual(idleGoat(rest,27),idleGoat(rest,1))
 })
+test('The caddie chooses the low side of the cup without stepping into the putting line',()=>{
+  for(let n=1;n<=18;n++){
+    const h=e.hole(n)
+    for(let i=0;i<32;i++){
+      const a=i*Math.PI/16,dx=Math.cos(a),dz=Math.sin(a)
+      const p={x:dx*6,z:h.length+dz*6}
+      const rest=findPasture(e,h,p)
+      const low=e.land(h.n,rest.x,rest.z).y
+      assert.ok(low<e.land(h.n,-rest.x,2*h.length-rest.z).y)
+      assert.ok(Math.abs((rest.z-h.length)*dx-rest.x*dz)>1.95)
+      assert.ok(idleGoat(rest,12).down>.8)
+    }
+  }
+})

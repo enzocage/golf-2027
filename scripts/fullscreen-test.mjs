@@ -25,6 +25,7 @@ try{
   })
   const ready=()=>page.waitForSelector('body[data-ready]',{state:'attached',timeout:30000})
   const press=async sel=>{
+    await page.locator(sel).evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
     const r=await page.locator(sel).boundingBox()
     assert.ok(r,sel)
     await page.mouse.click(r.x+r.width*.5,r.y+r.height*.5)
@@ -81,6 +82,55 @@ try{
   await screen(false)
   await page.keyboard.press('r')
   await screen(false)
+  // Starting from the route dialog, resuming after a reload and using the
+  // replay's own control all keep the same document root fullscreen.
+  await page.goto('http://localhost/')
+  await ready()
+  await press('#choose')
+  await screen(false)
+  await press('#begin')
+  await screen(true)
+  await page.waitForSelector('#swing',{state:'attached'})
+  await page.evaluate(()=>{
+    const hit=()=>document.querySelector('#swing').click()
+    hit();step(879/1.19);hit();step(390+320*.879);hit();step(12500);step(2000);step(88)
+  })
+  await press('#replay')
+  await press('#film-screen')
+  await screen(false)
+  await press('#film-screen')
+  await screen(true)
+  await page.keyboard.press('f')
+  await screen(false)
+  await press('#film-exit')
+  await page.reload()
+  await ready()
+  await screen(false)
+  await press('#continue')
+  await screen(true)
+  assert.match(await page.locator('#state').textContent(),/^2. Schlag/)
+  await press('#fullscreen')
+  await screen(false)
+  // A permitted API may still reject a request at runtime. One failed
+  // automatic entry must not make every interaction ask the browser again.
+  await page.goto('http://localhost/')
+  await ready()
+  await page.evaluate(()=>{
+    window.attempts=0
+    document.documentElement.requestFullscreen=()=>{
+      window.attempts++
+      return Promise.reject(new DOMException('Restricted by browser','NotAllowedError'))
+    }
+  })
+  await page.keyboard.press('Enter')
+  await page.waitForSelector('#swing',{state:'attached'})
+  await page.keyboard.press('a')
+  await screen(false)
+  assert.equal(await page.evaluate(()=>window.attempts),1)
+  await press('#fullscreen')
+  await screen(false)
+  assert.equal(await page.evaluate(()=>window.attempts),2)
+  assert.match(await page.locator('#screen-info').textContent(),/blockiert/)
   assert.deepEqual(errors,[])
-  console.log('Fullscreen • real browser entry, button, F, title screen, native exit, menu, opt-out and refusal verified')
+  console.log('Fullscreen • real browser entry, button, F, route dialog, resume, replay, title screen, native exit, menu, opt-out and refusal verified')
 }finally{await browser.close()}

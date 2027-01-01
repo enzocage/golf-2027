@@ -149,6 +149,19 @@ export class Island {
     this.stick.root.visible=away>8.3
   }
 
+  pose(p:Point,yaw:number,t:number,state:Motion) {
+    const {x,z}=p,{golfer,playerShade}=this
+    const grade=this.e.slope(this.h.n,x,z)
+    golfer.root.position.set(x,this.e.land(this.h.n,x,z).y,z)
+    golfer.root.quaternion.setFromUnitVectors(up,v(-grade.x,1,-grade.z).normalize())
+      .multiply(new T.Quaternion().setFromAxisAngle(up,yaw))
+    golfer.update(t,{...state,breeze:this.sun.wind.length()})
+    anchor(playerShade,this.e,this.h,x,z)
+    const down=state.fall??0
+    playerShade.scale.set(1+.74*down,1,.96-.11*down)
+    if(down)playerShade.rotation.y+=yaw*down
+  }
+
   address(point:Point,aim:number,t:number,state:Motion) {
     const {x,z}=point
     const h=this.h, a=aim*rad
@@ -157,10 +170,7 @@ export class Island {
     this.shelter.copy(ball)
     const side=v(Math.cos(a),0,-Math.sin(a)),forward=v(Math.sin(a),0,Math.cos(a))
     const foot=ball.clone().addScaledVector(side,-1)
-    this.golfer.root.position.copy(foot)
-    this.golfer.root.rotation.y=a
-    this.golfer.update(t,{...state,tee:ground.lie===Lie.tee&&x===0&&z===0,breeze:this.sun.wind.length()})
-    anchor(this.playerShade,this.e,h,foot.x,foot.z)
+    this.pose(foot,a,t,{...state,tee:ground.lie===Lie.tee&&x===0&&z===0})
     this.golf.peg.visible=ground.lie===Lie.tee && x===0 && z===0
     if(!this.pasture||this.lie.x!==x||this.lie.z!==z){
       this.pasture=findPasture(this.e,h,point)
@@ -168,10 +178,6 @@ export class Island {
     }
     const goat=idleGoat(this.pasture,t)
     this.placeGoat(goat,goat.yaw,t,goat.walk,goat.down,goat.graze)
-    const gradient=this.e.slope(h.n,x,z)
-    this.golfer.root.quaternion.setFromUnitVectors(up,v(-gradient.x,1,-gradient.z).normalize())
-      .multiply(new T.Quaternion().setFromAxisAngle(up,a))
-    this.golfer.root.position.y=this.e.land(h.n,foot.x,foot.z).y
     this.view(ball.clone().addScaledVector(forward,-5.65).addScaledVector(up,2.12),
       ball.clone().addScaledVector(up,1.48),44)
     this.placeBall(ball,0,state.putt)

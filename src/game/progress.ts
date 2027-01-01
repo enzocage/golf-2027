@@ -23,7 +23,7 @@ export function itinerary(route:Route,first=1){
 export type Stroke={n:number,point:Point,player:number,swing:Swing,number:number,wind:Wind,at:number}
 export type Progress={
   v:1,route:Route,first:number,n:number,point:Point,hits:number,scores:number[],
-  weather:Weather,last?:Stroke,done:boolean,pickedUp:boolean,duel?:Duel
+  weather:Weather,last?:Stroke,roughRun?:number,done:boolean,pickedUp:boolean,duel?:Duel
 }
 
 export function start(route:Route='short',first=1,weather=localWeather(),rules?:Rules):Progress{
@@ -90,6 +90,7 @@ export function validate(e:Engine,value:unknown):Progress|undefined{
     if(!checked)return
     current.duel=checked
   }
+  if(p.roughRun!==undefined&&Number.isInteger(p.roughRun)&&p.roughRun>=0&&p.roughRun<3)current.roughRun=p.roughRun
   const last=validLast(p.last)
   if(last&&last.n!==n&&last.n!==list[scores.length-1])return
   return {...current,n,point:{x:lie.x,z:lie.z},scores:[...scores],hits,last,done,pickedUp:done&&!!p.pickedUp}

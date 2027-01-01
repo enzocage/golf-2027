@@ -4,11 +4,15 @@ import { clamp, random } from '../world/geometry'
 import { preferences } from './options'
 import { CourseMusic } from './playlist'
 
-type Reel='foley'|'cala'|'score'|'wind'|'clubs'
+type Reel='motions'|'foley'|'cala'|'score'|'wind'|'clubs'
 type Channel='ambient'|'wind'|'effects'|'music'
 type Sample={reel:Reel,at:number,length:number,level:number}
 const slice=(reel:Reel,at:number,length:number,level=1):Sample=>({reel,at,length,level})
 const clips={
+  step:slice('motions',.82,.31,4.2), foot:slice('motions',2.03,.39,6.1),
+  sprint:slice('motions',4.13,1.44,4.3), plop:slice('motions',10.08,.32,1.38),
+  sigh:slice('motions',14.025,.58,11.9), breath:slice('motions',16.68,.56,7.37),
+  rig:slice('motions',22.26,5.04,3.8),
   driver:slice('clubs',.096,.93,1.08), wood:slice('clubs',2.4,.91,1.08),
   iron:slice('clubs',5.09,.43,1.35), wedge:slice('clubs',10.096,.52,1.21),
   turf:slice('clubs',15.148,.35), grass:slice('clubs',16.34,.42),
@@ -76,7 +80,7 @@ export class Soundscape {
   private captionTimer=0
   private mutedByView=false
   get active(){return this.ctx?.state==='running'&&!preferences.muted}
-  get ready(){return this.samples.size===5}
+  get ready(){return this.samples.size===6}
   install(){
     this.playlist.load()
     window.addEventListener('marea-music',()=>{
@@ -161,7 +165,7 @@ export class Soundscape {
     this.gustFilter=rustle.tone
     this.wakeAt=ctx.currentTime+3.46
     this.volume()
-    const files:Reel[]=['clubs','foley','wind','cala','score']
+    const files:Reel[]=['clubs','foley','wind','cala','score','motions']
     for(const file of files)void this.load(ctx,file).catch(()=>console.warn('Klang fehlt',file))
   }
   private async load(ctx:AudioContext,file:Reel){
@@ -351,6 +355,9 @@ export class Soundscape {
   goat(bleat=false){
     this.play(bleat?'bleat':'bell','ambient',.81,bleat?.92:1,.45)
     if(bleat)this.caption('Die Ziege meckert')
+  }
+  move(kind:'step'|'foot'|'sprint'|'plop'|'sigh'|'breath'|'rig',level:number,pitch=1,pan=0){
+    this.play(kind,kind==='rig'?'ambient':'effects',level,pitch,pan)
   }
   landed(done:boolean){
     this.silenceFlight()

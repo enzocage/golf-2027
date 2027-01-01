@@ -73,7 +73,7 @@ export class Home{
     const tag=saved?'Loch '+pad(saved.n)+' · '+(saved.duel?'gegen '+rival(saved.duel).name:names[saved.n-1]):
       label(this.route)+' · '+(this.route==='practice'?names[this.first-1]:routes[this.route])
     const ui=el('ui')
-    for(const attr of ['data-shot','data-bird','data-touch','data-tap'])ui.removeAttribute(attr)
+    for(const attr of ['data-shot','data-result','data-bird','data-touch','data-tap'])ui.removeAttribute(attr)
     ui.innerHTML=`
       <section id="home-screen">
         <header class="flex">

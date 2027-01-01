@@ -67,9 +67,9 @@ try{
   const step=dt=>page.evaluate(d=>window.step(d),dt)
   if(await page.locator('#play').count())await page.locator('#play').click({timeout:10000})
   await page.keyboard.press('r')
-  await page.waitForFunction(()=>window.decoded.length===5&&window.ctx.state==='running',null,{polling:100,timeout:14000})
+  await page.waitForFunction(()=>window.decoded.length===6&&window.ctx.state==='running',null,{polling:100,timeout:14000})
   const files=await page.evaluate(()=>window.decoded.sort((a,b)=>a-b))
-  assert.deepEqual(files,[32,32,32,54,112])
+  assert.deepEqual(files,[29,32,32,32,54,112])
   const update=async dt=>{await page.waitForTimeout(dt);await step(dt)}
   await update(1450)
   const before=await page.evaluate(()=>window.level())
@@ -103,6 +103,7 @@ try{
   assert.ok(heard(54,22),'distant gull')
   assert.ok(heard(32,5.09),'iron attack')
   assert.ok(heard(32,27.15),'ball in cup')
+  assert.ok(heard(29,2.03),'landing after jumping for joy')
   assert.ok(!played.some(([d])=>d===112),'no background cue over the MP3 playlist')
   await page.waitForFunction(()=>window.tracks.some(a=>a.currentTime>.2),null,{polling:100,timeout:10000})
   const songCount=await page.evaluate(()=>window.mareaMusic.length)
@@ -124,5 +125,5 @@ try{
   const clip=await page.evaluate(()=>window.finish())
   if(record)writeFileSync(record,Buffer.from(clip.split(',')[1],'base64'))
   assert.deepEqual(errors,[])
-  console.log('Offline audio • five reels decoded, wind peak',before.toFixed(3),'• gull, swing, iron, cup, '+songCount+' different tracks verified')
+  console.log('Offline audio • six reels decoded, wind peak',before.toFixed(3),'• gull, swing, iron, cup, '+songCount+' different tracks verified')
 }finally{await browser.close()}
