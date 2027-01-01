@@ -51,13 +51,16 @@ export function findPasture(e:Engine,h:Hole,p:Point):Spot{
   return spot
 }
 
-export function idleGoat(spot:Spot,t:number){
+export function idleGoat(spot:Spot,t:number,calm=false){
   const u=(t+spot.offset)%26
   const pulse=(a:number,b:number,edge:number)=>smooth(u,a,a+edge)*(1-smooth(u,b-edge,b))
-  const graze=spot.canGraze?pulse(5.5,11.8,1.14)*(.944+.056*Math.cos(t*7.7)):0
-  const down=spot.tuck?.86+.14*pulse(4.7,22.3,1.57):0
-  const walk=spot.canGraze?pulse(3.3,4.77,.44)+pulse(15.1,16.7,.45):0
-  const step=spot.canGraze?.235*(smooth(u,3.54,4.54)-smooth(u,15.37,16.44)):0
-  return {x:spot.x+Math.cos(spot.yaw)*step,z:spot.z-Math.sin(spot.yaw)*step,
-    yaw:spot.yaw,walk,down,graze}
+  const browse=spot.canGraze&&!calm
+  const graze=browse?pulse(5.5,11.8,1.14)*(1-.111*pulse(7.46,8.9,.61)):0
+  const down=spot.tuck?1:0
+  const walk=browse?pulse(3.3,4.85,.45)+pulse(15.1,16.85,.49):0
+  const snack=browse?pulse(10.39,14.61,.32)*(1-.78*smooth(u,11.8,14.43)):0
+  const step=browse?smooth(u,3.3,4.85)-smooth(u,15.1,16.85):0
+  const stride=.235
+  return {x:spot.x+Math.cos(spot.yaw)*step*stride,z:spot.z-Math.sin(spot.yaw)*step*stride,
+    yaw:spot.yaw,walk,down,graze,step,stride,snack,plant:browse?(1-step)*stride:undefined}
 }

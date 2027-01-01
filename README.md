@@ -1,10 +1,10 @@
 # Marea · Golf im Mittelmeerlicht
 
-Spiele 18 Löcher vom Morgenlicht am Meer bis zur Heimkehr in den Hafen. Schlage den Ball über die Kleine Bucht und durch die Bögen eines verfallenen Aquädukts. Eine Ziege trägt deine Schläger. [Blood](https://github.com/anomalyco/blood) berechnet die Schläge im Browser über WebAssembly.
+Spiele 18 Löcher vom Morgenlicht am Meer bis zur Heimkehr in den Hafen. Schlage den Ball über die Kleine Bucht und durch die Bögen eines verfallenen Aquädukts. Brisa, die Ziege, trägt deine Schläger. [Blood](https://github.com/anomalyco/blood) berechnet die Schläge im Browser über WebAssembly.
 
-**[Offline-Version laden](https://github.com/enzocage/marea-golf/raw/refs/heads/main/index.html)** · [Steuerung](#spielen) · [Spielfiguren](#spielfiguren) · [Vollbild](#vollbild) · [Auf dem Handy](#auf-dem-handy) · [Naturatelier](#naturmodelle) · [Entwicklung](#entwicklung)
+**[Offline-Version laden](https://github.com/enzocage/marea-golf/raw/refs/heads/main/index.html)** · [Steuerung](#spielen) · [Spielfiguren](#spielfiguren) · [Brisa](#brisa) · [Vollbild](#vollbild) · [Auf dem Handy](#auf-dem-handy) · [Naturatelier](#naturmodelle) · [Entwicklung](#entwicklung)
 
-![Startbildschirm mit Livia und ihrer Ziege über der Bucht](docs/screenshots/marea.png)
+![Startbildschirm mit Livia und Brisa über der Bucht](docs/screenshots/marea.png)
 
 ## Spielen
 
@@ -102,6 +102,12 @@ Klicke beim Start auf das Porträt oder drücke im Spiel **G**. Ziehen dreht die
 Wähle **Probeschwung** und vergleiche Driver, Eisen 7 und Putter aus sieben Perspektiven. Mit **Zeitlupe** läuft der Schwung bei 30 % Tempo. Ziehe am Zeitregler oder halte mit dem Fadenkreuz direkt am Ballkontakt an. Wenn du jetzt die Figur wechselst, bleiben Zeitpunkt, Kamera und Schläger erhalten.
 
 Beim Drive verlagert sich das Gewicht auf den vorderen Fuß. Die Hüfte führt die Drehung an, dann folgen Brustkorb, Arme und Schläger. Beim Putt bewegen sich vor allem die Schultern. Naïma holt rasch aus, Ada nimmt sich mehr Zeit. Kraft und Ballflug sind für alle gleich. Ein Wechsel während der Runde lässt den Ball liegen. Das Replay zeigt weiterhin die Person, die den Schlag gespielt hat.
+
+## Brisa
+
+Brisa bleibt an ihrem Platz, wenn du zielst. Achte auf ihre Ohren, wenn Wind aufkommt. Lässt du dir am Abschlag Zeit, geht sie ein paar Schritte, schnuppert am Lavendel und knabbert eine Blüte ab. Ihre Glocke und die Schläger in den Satteltaschen schwingen dabei nach.
+
+Beim Abschlag verfolgt sie den Ball mit dem Kopf. Auf dem Grün legt sie sich auf die tiefere Seite des Lochs. Das hilft beim Lesen des Gefälles. Nach drei misslungenen Schlägen kommt sie zu dir und stupst dich an.
 
 ## Gegen Tomeu, Inés oder Alma
 

@@ -85,6 +85,7 @@ export class Soundscape {
   private nextWind=0
   private wakeAt=0
   private lastCry=0
+  private lastBell=-30
   private lastMusic=-50
   private music?:AudioBufferSourceNode
   private call=0
@@ -501,6 +502,16 @@ export class Soundscape {
     ease(this.gustFilter.frequency,490+strength*1200,t,.23)
     ease(this.breeze.gain,(2.43*Math.sqrt(strength)+strength*.39)*gust,t,.22)
     ease(this.tide.gain,clamp(1.86-sea*.029,.4,1.67)*(.87+strength*.56),t,.87)
+    if(scene.goat.ringing&&scene.goat.root.visible&&this.mode==='aim'&&t-this.lastBell>12){
+      const p=scene.goat.root.position,eye=scene.camera.position
+      const x=p.x-eye.x,z=-p.z-eye.z
+      const distance=Math.hypot(x,p.y-eye.y,z)
+      if(distance<12){
+        this.lastBell=t
+        this.play('bell','ambient',.53*clamp(1.56-.104*distance,.12,1),
+          1.016+.039*Math.sin(t),clamp((x*m[0]+z*m[2])*.222,-.73,.73))
+      }
+    }
     if(t<this.wakeAt||this.mode==='swing'||!this.samples.has('wind'))return
     const i=this.call++%7
     const inland=sea>28
@@ -512,7 +523,6 @@ export class Soundscape {
     this.play(cue,'ambient',this.pattern(.66,1.12)*(inland&&gull?.73:1),
       this.pattern(.86,1.065),this.pattern(-.78,.78))
     if(gull&&this.mode!=='air')this.caption('Möwen in der Ferne',1.52,0)
-    if(i===2&&this.mode==='aim')this.goat()
     this.wakeAt=t+this.pattern(7.46,14.72)
   }
 }

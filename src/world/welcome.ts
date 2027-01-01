@@ -25,7 +25,8 @@ export function welcome(s:Island,t:number){
   s.golfer.head.rotation.y+=(.098+.116*Math.sin(t*.81))*(1-wave)
   anchor(s.playerShade,s.e,s.h,x,z)
   const graze=smooth(phase,6.2,7.36)*(1-smooth(phase,9,10))
-  s.placeGoat({x:x+1.29,z:z-.46},2.89+Math.sin(t*.72)*.083,t,0,0,graze)
+  const snack=smooth(phase,8.7,9)*(1-smooth(phase,10.05,12.33))
+  s.placeGoat({x:x+1.29,z:z-.46},2.89,t,{event:'welcome',graze,plant:0,snack})
   s.golf.core.visible=s.ballShade.visible=s.golf.peg.visible=false
   // Keep the title subjects clear of wandering animals, just like a live lie.
   s.golf.core.position.copy(s.goat.root.position)

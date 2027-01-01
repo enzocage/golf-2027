@@ -5,6 +5,7 @@ import { clamp, lerp, rad, smooth, v } from '../world/geometry'
 import type { ShotArt } from './effects'
 import { followThrough, movement, overlook, type Mood } from './moment'
 import { preferences } from './options'
+import { trace } from './camera'
 import { sound } from './sound'
 
 const yaw=(dx:number,dz:number)=>Math.atan2(-dz,dx)
@@ -16,7 +17,7 @@ export function finishSwing(s:Island,point:Point,shot:Shot,swing:Swing,t:number,
   const {state,turn,distance}=followThrough(swing,time,back,go,s.tempo)
   // Keep the length fitted to the original lie and tee height while
   // turning to walk. Recomputing it on flat ground jolts the wrists.
-  const addressed=s.address(point,swing.aim,t,state)
+  const addressed=s.address(point,swing.aim,t,state,{elapsed:time,duration:shot.time,ball:trace(shot,time-.074)})
   if(turn<=0)return
   const angle=swing.aim*rad
   const at=s.golfer.root.position.clone()
@@ -130,7 +131,8 @@ export class Reaction {
     const down=ace?smooth(baseTime,.775,1.39):0
     const nuzzle=nudge?smooth(baseTime,.46,.91)*(1-smooth(baseTime,1.2,1.44)):0
     if(viable(near)){
-      s.placeGoat(near,head,now,nudge?1-smooth(baseTime,.496,.884):0,down,0,nuzzle)
+      s.placeGoat(near,head,now,{event:mood,time:baseTime,walk:nudge?smooth(baseTime,0,.2)*(1-smooth(baseTime,.648,.884)):0,
+        down,nuzzle,step:meet*3,stride:Math.hypot(1.64-x-1.066,.108+Math.cos(k)*.25)/3,seed:h.n*2.731})
     }else s.goat.root.visible=s.goatShade.visible=false
     const focus=point(isWater?-.145:-.066,0,1.01+.08*low+.12*narrow-(state.fall??0)*.322)
     const from=point((isWater?-2.07:.84)+.21*Math.sin(t*.98+k),-(4.72+.33*low)*portrait**.72,

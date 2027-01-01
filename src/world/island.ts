@@ -18,6 +18,7 @@ import { ball, flagstick, cup, teeMarkers } from './equipment'
 import { contactRadius, teeHeight, visibleBall } from './golf/contact'
 import { Golfer, type Motion } from './player'
 import { Caddie } from './goat'
+import { goatScale, type Action, type Flight } from './caddie/behaviour'
 import { findPasture, idleGoat, type Spot } from './pasture'
 import { clamp, destroy, rad, v, up } from './geometry'
 
@@ -184,7 +185,7 @@ export class Island {
     return state
   }
 
-  address(point:Point,aim:number,t:number,state:Motion) {
+  address(point:Point,aim:number,t:number,state:Motion,flight?:Flight) {
     const {x,z}=point
     const h=this.h, a=aim*rad
     const ground=this.e.land(h.n,x,z)
@@ -201,8 +202,8 @@ export class Island {
       this.pasture=findPasture(this.e,h,point)
       this.lie={x,z}
     }
-    const goat=idleGoat(this.pasture,t)
-    this.placeGoat(goat,goat.yaw,t,goat.walk,goat.down,goat.graze)
+    const goat=idleGoat(this.pasture,t,this.calm)
+    this.placeGoat(goat,goat.yaw,t,{...goat,seed:h.n*2.731+this.pasture.offset,flight,putting:state.putt})
     this.view(ball.clone().addScaledVector(forward,-5.65).addScaledVector(up,2.12),
       ball.clone().addScaledVector(up,1.48),44)
     this.placeBall(ball,0,state.putt)
@@ -210,11 +211,17 @@ export class Island {
     return addressed
   }
 
-  placeGoat(p:Point,a:number,t:number,walk:number,down:number,graze=0,nudge=0) {
+  placeGoat(p:Point,a:number,t:number,action:Action) {
     const ground=this.e.land(this.h.n,p.x,p.z)
     this.goat.root.position.set(p.x,ground.y,p.z)
     this.goat.root.rotation.y=a
-    this.goat.update(t,this.sun.wind,walk,down,graze,nudge)
+    const xAxis=Math.cos(a),zAxis=Math.sin(a)
+    const groundAt=(x:number,z:number)=>{
+      const fx=p.x+(x*xAxis+z*zAxis)*goatScale
+      const fz=p.z+(z*xAxis-x*zAxis)*goatScale
+      return (this.e.land(this.h.n,fx,fz).y-ground.y)/goatScale
+    }
+    this.goat.update(t,this.sun.wind,{...action,calm:this.calm},groundAt)
     anchor(this.goatShade,this.e,this.h,p.x,p.z)
     this.goat.root.visible=this.goatShade.visible=ground.inland>2.7
   }
