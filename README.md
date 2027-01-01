@@ -244,6 +244,10 @@ Die großen Stufen am Grün von Bahn 10 folgen der in Blood berechneten Platzfor
 
 ### Tiere der Insel
 
+**[Inseltiere im Film · 40 Sekunden, MP4](https://github.com/enzocage/marea-golf/raw/refs/heads/main/docs/inseltiere.mp4)**
+
+Folge den Kaninchen an der Kleinen Bucht, sieh dem Pfau beim Öffnen seines Rads zu und besuche Brisa am Meer. Alle Szenen stammen aus dem Spiel. Zur Musik von **Mediterranean Solitude** hörst du die Brandung, die Vögel und Brisas Glocke.
+
 Besuche den [Hirtenhund am Leuchtturm](https://marea-golf-2027.enzo-cage.chatgpt.site/#natur-215-ort), das [Eichhörnchen im Pinienwald](https://marea-golf-2027.enzo-cage.chatgpt.site/#natur-219-ort) oder den [Pfau am Amphitheater](https://marea-golf-2027.enzo-cage.chatgpt.site/#natur-234-ort). Im **Naturatelier** unter **Tiere** öffnet **Auf dem Platz** den Standort des jeweiligen Tiers auf seiner Bahn. Deine Runde wartet dort, wo du sie unterbrochen hast.
 
 ![Nahansicht des Hirtenhunds mit Blick über die Bucht und zum Leuchtturm](docs/screenshots/inseltiere.png)
