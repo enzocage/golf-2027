@@ -1,20 +1,16 @@
 # Marea · Golf im Mittelmeerlicht
 
-Ein Golftag auf einer Mittelmeerinsel. Das Projekt entsteht mit [Blood](https://github.com/anomalyco/blood) und einem WebAssembly-Build für den Browser.
+Spiele 18 Löcher vom Morgenlicht am Meer bis zur Heimkehr in den Hafen. Schlage den Ball über die Kleine Bucht und durch die Bögen eines verfallenen Aquädukts. Eine Ziege trägt deine Schläger. [Blood](https://github.com/anomalyco/blood) berechnet die Schläge im Browser über WebAssembly.
+
+**[Offline-Version laden](https://github.com/enzocage/marea-golf/raw/refs/heads/main/index.html)** · [Steuerung](#spielen) · [Vollbild](#vollbild) · [Auf dem Handy](#auf-dem-handy) · [Naturatelier](#naturmodelle) · [Entwicklung](#entwicklung)
 
 ![Startbildschirm mit Mar und ihrer Ziege über der Bucht](docs/screenshots/marea.png)
-
-## Neun Spielfiguren
-
-![Mar, Nura, Inés, Alma, Yuna, Tomeu, Nico, Sami und Elio in der Spielerauswahl](docs/screenshots/spieler.png)
-
-Wähle die [Spielfigur](src/game/players.ts) über das Menü oder mit **G**. Ziehen dreht sie auf der Insel. Die Tasten **1 bis 9** wechseln die Person. **Probeschwung** zeigt die Bewegung. Mar, Nura, Inés, Alma und Yuna sowie Tomeu, Nico, Sami und Elio spielen mit identischen Schlagwerten. Ein Wechsel lässt die Position des Balls unverändert. Im Replay ist die Figur des aufgezeichneten Schlags zu sehen.
 
 ## Spielen
 
 **[index.html herunterladen](https://github.com/enzocage/marea-golf/raw/refs/heads/main/index.html)** und die gespeicherte Datei in einem aktuellen Browser mit WebGL 2 öffnen. Alle 18 Bahnen, die Naturmodelle, sechs Musikstücke und der Blood-Kern sind enthalten. Das Spiel benötigt nach dem Download keine Verbindung. **Abschlagen** startet die erste Runde an der Kleinen Bucht. Unter **Runde wählen** findest du die drei Inselperlen (3, 8 und 16), die ersten oder letzten neun Bahnen, den ganzen Inseltag über 18 Loch und das Training auf einer einzelnen Bahn.
 
-![Kleine Bucht am Morgen, mit Golferin und Caddie-Ziege am Abschlag](docs/screenshots/bucht.png)
+![Das Vollbildsymbol liegt am Abschlag direkt links neben dem Menü](docs/screenshots/abschlag.png)
 
 Ein Klick auf den Lochnamen oder **K** öffnet die Scorekarte. Unter **Menü → Bahn wählen** beginnt eine freie Runde an einer beliebigen Bahn. **Menü → Startseite** bringt dich zur Auswahl zurück.
 
@@ -38,7 +34,11 @@ Nach jedem Schlag speichert Marea den Spielstand im aktuellen Browser. **Weiters
 | Schläge des Gegenübers | T oder das kleine Porträt im Duell |
 | Hilfe und Pause | Menü oder Esc |
 
-Erlaubt der Browser automatisches Vollbild bereits beim Laden, öffnet Marea sofort bildschirmfüllend. Sonst beginnt das Vollbild bei **Abschlagen**, **Weiterspielen** oder dem ersten Spielzug im Direkteinstieg, sobald der Browser es zulässt. Mit **F**, dem Vollbildsymbol oder im Pausenmenü wechselst du jederzeit zurück. Nach dem Verlassen bleibt die Fensteransicht bis zum nächsten Laden erhalten. Unter **Einstellungen → Spiel → Vollbild beim Start** schaltest du die Automatik aus. Auf manchen Handys und in eingebetteten Ansichten gibt der Browser nur das aktuelle Fenster frei. Die Bedienelemente lassen im Hoch- und Querformat Platz für Displayaussparungen und die Gestenleiste.
+### Vollbild
+
+Erlaubt der Browser automatisches Vollbild bereits beim Laden, öffnet Marea sofort bildschirmfüllend. Sonst beginnt das Vollbild bei **Abschlagen**, **Weiterspielen** oder dem ersten Spielzug im Direkteinstieg, sobald der Browser es zulässt. Mit **F**, dem Vollbildsymbol oder im Pausenmenü wechselst du jederzeit zurück. Nach dem Verlassen startet die Automatik erst wieder beim nächsten Laden. Unter **Einstellungen → Spiel → Vollbild beim Start** schaltest du die Automatik aus. Auf manchen Handys und in eingebetteten Ansichten gibt der Browser nur das aktuelle Fenster frei. Die Bedienelemente lassen im Hoch- und Querformat Platz für Displayaussparungen und die Gestenleiste.
+
+### Der erste Schlag
 
 Probiere beim ersten Schlag die Drei-Klick-Steuerung aus. Die Zahl beim Schläger zeigt die vorgeschlagene Kraft an. Triff im zweiten und dritten Schritt jeweils die grüne Zone. Wasser kostet einen Strafschlag. Bei sechs Schlägen über Par endet das Loch automatisch.
 
@@ -59,7 +59,29 @@ Am Standard-Gamepad zielst du mit dem linken Stick und schwingst mit dem rechten
 
 Beim Wechsel in einen anderen Tab pausiert ein laufender Ballflug. Ein begonnener Schwung wird bei Fokusverlust abgebrochen, damit kein versehentlicher Schlag zählt.
 
-### Gegen Tomeu, Inés oder Alma
+## Auf dem Handy
+
+<p align="center">
+  <img src="docs/screenshots/mobil-schwung.png" width="31%" alt="Die Geste zum Ausholen bei 51 Prozent Kraft">
+  <img src="docs/screenshots/mobil-flug.png" width="31%" alt="Die Flugkamera folgt dem Ball über die Steilküste">
+  <img src="docs/screenshots/mobil-replay.png" width="31%" alt="Die Wiederholung mit Kamerawahl, Zeitleiste und Vollbildsymbol">
+</p>
+
+Du kannst die Webversion in Safari über **Teilen → Zum Home-Bildschirm** oder in Chrome über **App installieren** hinzufügen, falls der Browser die Option anbietet. Das Sonnensymbol startet das Spiel in einem eigenen Fenster. Für den Start der Webversion wird eine Verbindung benötigt. Zum Spielen ohne Netz enthält die einzelne Datei `index.html` auch die komplette Musik.
+
+- Wische seitlich über die Bahn, um zu zielen. Kleine Bewegungen ändern die Richtung besonders fein.
+- Ziehe einen Finger nach unten und schwinge durch den Ausgangspunkt zurück. Lass vor dem Treffpunkt los, um den Schwung abzubrechen.
+- Drehe die Kamera mit zwei Fingern und ziehe sie zum Zoomen auseinander. Setzt du beim Ausholen den zweiten Finger auf, bricht der Schlag ab. Im Flug und im Replay genügt ein Finger zum Drehen.
+- Doppeltippen öffnet den Möwenblick. Tippe auf die Bahn für einen Vorschlag und mit dem Vogelsymbol zurück zum Ball.
+- Tippe unten auf den Schläger für Schlägerwahl, Flugkurven und die Empfehlung. Unter **Einstellungen → Spiel → Touch-Ansicht** kannst du dauerhaft Tasten einblenden.
+
+## Neun Spielfiguren
+
+![Mar, Nura, Inés, Alma, Yuna, Tomeu, Nico, Sami und Elio in der Spielerauswahl](docs/screenshots/spieler.png)
+
+Wähle die [Spielfigur](src/game/players.ts) über das Menü oder mit **G**. Ziehen dreht sie auf der Insel. Die Tasten **1 bis 9** wechseln die Person. **Probeschwung** zeigt die Bewegung. Mar, Nura, Inés, Alma und Yuna sowie Tomeu, Nico, Sami und Elio spielen mit identischen Schlagwerten. Ein Wechsel lässt die Position des Balls unverändert. Im Replay ist die Figur des aufgezeichneten Schlags zu sehen.
+
+## Gegen Tomeu, Inés oder Alma
 
 ![Im Lochspiel zeigt die Rundenauswahl alle drei Schwierigkeitsstufen und die Vorgabe](docs/screenshots/duell.png)
 
@@ -71,7 +93,7 @@ Wähle unter **Runde wählen** eine Strecke und ein Gegenüber. Tomeu riskiert l
 
 Die Spielzüge entstehen im Hintergrund. Tippe auf das Porträt oder drücke **T**, um jeden Schlag dieser Bahn mit allen sieben Replay-Kameras anzusehen. Die Offline-Datei enthält den Planer und braucht keinen Server.
 
-### Heimkehr
+## Heimkehr
 
 ![Die Uferpromenade von Bahn 18, dahinter die Terrassen und das Meer](docs/screenshots/hafen.png)
 
@@ -81,19 +103,9 @@ Auf Bahn 1 liegt der Hafen im Morgenlicht. Auf Bahn 18 leuchten an der Promenade
 
 Die Hafenhäuser, der Kai und vier Stege liegen außerhalb des bespielbaren Rasens. Triffst du eines dieser Hindernisse, legt Marea den Ball kostenlos auf den letzten freien Rasen zurück. Für Wasser gilt weiterhin ein Strafschlag.
 
-### Auf dem Handy
-
-Du kannst die Webversion in Safari über **Teilen → Zum Home-Bildschirm** oder in Chrome über **App installieren** hinzufügen, falls der Browser die Option anbietet. Das Sonnensymbol startet das Spiel in einem eigenen Fenster. Für den Start der Webversion wird eine Verbindung benötigt. Zum Spielen ohne Netz enthält die einzelne Datei `index.html` auch die komplette Musik.
-
-- Wische seitlich über die Bahn, um zu zielen. Kleine Bewegungen ändern die Richtung besonders fein.
-- Ziehe einen Finger nach unten und schwinge durch den Ausgangspunkt zurück. Lass vor dem Treffpunkt los, um den Schwung abzubrechen.
-- Drehe die Kamera mit zwei Fingern und ziehe sie zum Zoomen auseinander. Setzt du beim Ausholen den zweiten Finger auf, bricht der Schlag ab. Im Flug und im Replay genügt ein Finger zum Drehen.
-- Doppeltippen öffnet den Möwenblick. Tippe auf die Bahn für einen Vorschlag und mit dem Vogelsymbol zurück zum Ball.
-- Tippe unten auf den Schläger für Schlägerwahl, Flugkurven und die Empfehlung. Unter **Einstellungen → Spiel → Touch-Ansicht** kannst du dauerhaft Tasten einblenden.
-
 ## Wiederholung
 
-![Mit der Parallelfahrt neben dem Ball über der Kleinen Bucht](docs/screenshots/replay.png)
+![Vollbild und Replay-Steuerung beim Rundflug über der Kleinen Bucht](docs/screenshots/replay.png)
 
 Nach der Landung öffnet **Replay** den letzten Schlag. Die gespeicherte Spur bleibt bis zum nächsten Schlag erhalten, auch beim Wechsel der Bahn. Wähle eine von sieben Kamerafahrten per Liste oder mit den Tasten 1 bis 7. **C** schaltet weiter. Du kannst jederzeit mit der Maus ziehen, am Rad zoomen und mit **R** die Kamera zurücksetzen.
 
@@ -108,6 +120,8 @@ Das Licht bleibt sonnig. Beim **Inseltag** sind die ersten fünf Bahnen windstil
 Wähle die Stärke der Böen von 0 bis 45 %. Der Wert beim Zielen ist der Grundwind. Nach dem Abschlag zeigt der Pfeil die aktuelle Strömung. Die [Wetterberechnung in Blood](engine/weather.blood) liefert für Vorschau, Schlag und Gegner dasselbe zeitliche Windprofil. Putts bleiben windunabhängig.
 
 ## Klang
+
+![Vier getrennte Regler und die laufende Musik am Abschlag](docs/screenshots/klang.png)
 
 Ein Klick oder Tastendruck aktiviert die Tonwiedergabe im Browser. Das Lautsprechersymbol öffnet vier getrennte Regler für Wind, Hintergrund (Meer, Möwen und Tiere), Musik und Spielgeräusche (Schläger, Ball und Treffer). **Stumm** schaltet alles zusammen aus und erhält die eingestellten Pegel. Die gleichen Regler findest du unter **Einstellungen → Klang**. Unter **Hilfen** lassen sich kurze Klanghinweise einblenden.
 
@@ -130,26 +144,19 @@ In der Mittagssonne hörst du Zikaden, auf den letzten drei Bahnen Grillen. Aus 
 
 Lokal kann `node --env-file=.env.local scripts/voice.mjs check` eine git-ignorierte `.env.local` mit der Variablen `GEMINI_API_KEY` prüfen. Für eine lokale Aufnahme ersetzt du `check` durch etwa `wind Aoede`. Die Ausgabe liegt in `voice-takes/`. Keine Geheimnisse mit dem Präfix `VITE_` anlegen.
 
-## Entwicklung
-
-Node ab 22.12 genügt. Die Quelldatei `app.html` verwendet Vite. Der portable Einstieg `index.html` wird von `npm run build` erzeugt und kann mit `npm run test:file` in Chromium geprüft werden. Der Ordner `dist/online/` enthält die schlankere Webversion mit separat ladbaren Titeln.
-
-```sh
-npm ci
-npm run dev
-```
-
-[Loch 3](http://localhost:5173/?loch=3) · [Loch 9](http://localhost:5173/?loch=9) · [Loch 18](http://localhost:5173/?loch=18)
+## Der Aquädukt
 
 ![Der Aquädukt zur Mittagszeit auf Loch 9](docs/screenshots/aquaedukt.png)
 
-Die Bilder stammen aus dem WebGL-Renderer des Spiels. Auf Bahn 9 teilen sich Ball und Renderer das Bruchprofil eines zweistöckigen Aquädukts. Flach durch den Bogen oder über die eingestürzten Mauerreste spielen ist beides möglich.
+Auf Bahn 9 kannst du flach durch einen Bogen spielen oder den Ball hoch über die eingestürzten Mauerreste schlagen. Für Flugbahn und Grafik verwendet Marea dasselbe Bruchprofil des zweistöckigen Aquädukts.
 
 ## San Teo
 
-![Alte Kapelle, eingestürzte Laubengänge und der Steg von San Teo](docs/screenshots/san-teo.png)
+![Die Nachbarinsel rechts hinter der Kleinen Bucht im Morgenlicht](docs/screenshots/bucht.png)
 
-Auf der kleinen Nachbarinsel führt eine in den Kalkstein geschlagene Treppe am verfallenen Kreuzgang vorbei zu den Gehöften und zur Kapelle. Schau auf Bahn 3 vom Grün aus nach rechts. Die Brandung läuft um die Felssporne bis zum Holzsteg.
+Schau auf Bahn 3 vom Grün aus nach rechts. Auf der kleinen Nachbarinsel führt eine in den Kalkstein geschlagene Treppe am verfallenen Kreuzgang vorbei zu den Gehöften und zur Kapelle. Die Brandung läuft um die Felssporne bis zum Holzsteg.
+
+![Alte Kapelle, eingestürzte Laubengänge und der Steg von San Teo](docs/screenshots/san-teo.png)
 
 ## Naturmodelle
 
@@ -197,7 +204,18 @@ Im Naturatelier die Kategorie **Tiere** wählen. Einzelansicht und Vergleich zei
 
 ![Alle Tiermodelle im Atelier](docs/screenshots/tiere.png)
 
-## Technik
+## Entwicklung
+
+Mit Node ab 22.12 kannst du das Spiel mit dem mitgelieferten WebAssembly-Modul starten. Die Quelldatei `app.html` verwendet Vite. Der portable Einstieg `index.html` wird von `npm run build` erzeugt und kann mit `npm run test:file` in Chromium geprüft werden. Der Ordner `dist/online/` enthält die schlankere Webversion mit separat ladbaren Titeln.
+
+```sh
+npm ci
+npm run dev
+```
+
+[Loch 3](http://localhost:5173/?loch=3) · [Loch 9](http://localhost:5173/?loch=9) · [Loch 18](http://localhost:5173/?loch=18)
+
+### Technik
 
 Die [Hinweise zu Bibliotheken, Schriften, Symbolen und Naturmodellen](docs/HINWEISE.txt) findest du auch im Spiel unter **Steuerung → Quellen und Lizenzen**.
 
@@ -205,7 +223,7 @@ Die [Hinweise zu Bibliotheken, Schriften, Symbolen und Naturmodellen](docs/HINWE
 
 Der Kern in [engine/flight.blood](engine/flight.blood) integriert Luftwiderstand, Magnus-Auftrieb, Seitendrall und Wind mit 60 festen Zeitschritten pro Sekunde. Alle 18 Bahnen liegen in [engine/course.blood](engine/course.blood). Zweimal Par 36, zusammen 6.100 Meter. [engine/play.blood](engine/play.blood) berechnet die komplette Spur eines Schlags einschließlich Wind, Boden, Hindernissen, Ausrollen, Wasserkontakt und Lochrand. Der typisierte [Browser-Adapter](src/engine.ts) liest diese Daten aus dem WebAssembly-Modul. Three.js zeichnet die Insel mit prozeduralen Modellen, animiertem Wasser und Schatten.
 
-Für den Quellbau des Kerns werden Blood 0.0.28, Clang und wasm-ld benötigt.
+Für den Quellbau des Kerns werden Blood 0.0.28, Clang und wasm-ld benötigt. Die Browser-Tests verwenden Chromium. Installiere es bei Bedarf mit `npx playwright install chromium` oder gib mit der Umgebungsvariablen `CHROMIUM` den Pfad zur ausführbaren Datei an. Die Screenshots in dieser README stammen aus dem WebGL-Renderer von Marea.
 
 ```sh
 npm run check:engine
