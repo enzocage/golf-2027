@@ -70,7 +70,7 @@ export class Controller {
     }
     if(!this.motion)return
     const sample=this.motion.sample(x,y,now)
-    round.stickPower=this.motion.power*1.08
+    round.stickPower=Math.min(1,this.motion.peak)*1.08
     if(sample){
       const hit=round.e.input(sample.length*1.08,sample.side*.68,sample.seconds,round.putt)
       this.reset()

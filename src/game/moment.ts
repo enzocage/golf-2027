@@ -2,6 +2,7 @@ import type { Engine, Hole, Shot, Swing, Point } from '../engine.ts'
 import { Hit, Lie, PUTTER } from '../engine.ts'
 import { rad, clamp, smooth, v } from '../world/geometry.ts'
 import { distance } from '../ui/elements.ts'
+import { releaseAt } from './swing-time.ts'
 import type { Motion } from '../world/player.ts'
 
 export type Mood='ace'|'birdie'|'cup'|'close'|'water'|'nudge'|'walk'|'watch'
@@ -116,12 +117,14 @@ export function overlook(e:Engine,h:Hole,drop:Point,splash:Point){
   }
 }
 
-export function followThrough(swing:Swing,time:number,back:number,moving:boolean){
+export function followThrough(swing:Swing,time:number,back:number,moving:boolean,tempo=1){
   const putt=swing.club===PUTTER
   const steps=moving&&!putt?smooth(time,.71,1.41):0
   const walk=steps*(1-smooth(time,2.38,2.975))
   const relax=smooth(time,putt?.66:.815,putt?1.27:1.55)
-  const state:Motion={club:swing.club,putt,back,through:smooth(time,0,.55)*(1-relax),
+  const follow=clamp(time/((putt?.36:.565)*tempo),0,1)
+  const through=putt?Math.sin(follow*Math.PI/2):1-(1-follow)**2
+  const state:Motion={club:swing.club,putt,...releaseAt(swing,time),back,through:through*(1-relax),follow,
     rest:relax,look:smooth(time,0,.48)*(1-relax*.824),walk,stride:Math.sin(time*9.79)}
   return {state,turn:steps*1.35,distance:steps*smooth(time,.74,2.93)*1.98}
 }

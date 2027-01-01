@@ -13,7 +13,7 @@ const yaw=(dx:number,dz:number)=>Math.atan2(-dz,dx)
  * player takes a couple of steps. A bad lie can never lead over a cliff. */
 export function finishSwing(s:Island,point:Point,shot:Shot,swing:Swing,t:number,time:number,back:number){
   const go=preferences.reactions&&!shot.relief&&!shot.contact&&shot.lie!==Lie.sand
-  const {state,turn,distance}=followThrough(swing,time,back,go)
+  const {state,turn,distance}=followThrough(swing,time,back,go,s.tempo)
   s.address(point,swing.aim,t,state)
   if(turn<=0)return
   const angle=swing.aim*rad

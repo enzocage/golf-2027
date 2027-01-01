@@ -48,7 +48,7 @@ export function visage(sun:Sun,p:Design){
     const drag=Math.sin(t*5.57+p.i)*air
     const bend=(p.i===2?.33:1)
     braid.rotation.x=bend*(.08*Math.sin(phase*2)+.18*air+.082*drag+.34*motion)
-    braid.rotation.z=bend*(-.074+.08*Math.sin(phase*1.87)-.15*air-.34*Math.abs(motion)-.45*smooth(focus,0,1))
+    braid.rotation.z=bend*(-.074+.06*Math.sin(phase*1.87)-.14*air-.068*Math.abs(motion)+.584*smooth(focus,0,1))
     hat.rotation.z=-.014+.008*Math.sin(phase*1.71)+.012*drag+.023*wave
   }
   return {head,hat,gaze,braid,expression}

@@ -5,7 +5,7 @@ import { House, NotebookText, UserRound, Repeat2, Hand, Focus, Bird, ChevronLeft
 import { type Engine, type Swing, type Shot, PUTTER } from '../engine'
 import type { Specimen } from '../nature/models'
 import { Island, address } from '../world/island'
-import { clamp, rad, smooth } from '../world/geometry'
+import { clamp, rad } from '../world/geometry'
 import { clock, el, icon, fmt, distance, pad, save, score } from '../ui/elements'
 import { clubs, lies, names, holes, total } from './course'
 import { follow, approach } from './camera'
@@ -14,6 +14,7 @@ import { Stroke } from './stroke'
 import { Gestures } from './gestures'
 import { arrive, postcard } from './homecoming'
 import { finishSwing, Reaction } from './reaction'
+import { releaseAt, strikeDelay } from './swing-time'
 import { outcome, verdict } from './moment'
 import { Flightmate } from './flightmate'
 import { duelResult,standing } from '../ui/duel'
@@ -449,7 +450,7 @@ export class Round {
       }else if(d.active){
         if(this.phase==='ready')sound.swing()
         this.phase='power'
-        this.power=d.power
+        this.power=Math.min(1.08,d.peak)
         const meter=el('lift')
         meter.hidden=false
         const scale=Math.min(d.len*1.08,innerHeight-d.y-6)
@@ -565,12 +566,12 @@ export class Round {
     this.gestures.resetView(true)
     this.struck=false
     el('replay').hidden=true
-    sound.downswing(swing,Math.abs(swing.timing)<.03?.24:.19)
+    sound.downswing(swing,strikeDelay(swing))
     this.swing=swing
     this.startTime=clock()
     const r=this.shot=this.e.shoot(this.h.n,this.point,swing)
     this.lastShot={player:this.player,shot:r,swing:{...swing},n:this.h.n,number:this.record.hits+1,
-      wind:{...this.h},at:this.startTime+(Math.abs(swing.timing)<.03?.24:.19)}
+      wind:{...this.h},at:this.startTime+strikeDelay(swing)}
     this.stickPower=-1
     this.survey.reset()
     this.s.seaBird.visible=false
@@ -788,7 +789,7 @@ export class Round {
       return
     }
     if(!this.panel.open && this.phase==='flight'){
-      this.s.weatherAt(clamp(now-this.startTime-(Math.abs(this.swing.timing)<.03?.24:.19),0,this.shot!.time))
+      this.s.weatherAt(clamp(now-this.startTime-strikeDelay(this.swing),0,this.shot!.time))
       if(this.h.gust)this.windBadge()
     }
     sound.update(this.s)
@@ -801,9 +802,8 @@ export class Round {
     const s=this.s
     if(this.phase==='flight'){
       const shot=this.shot!
-      const delay=this.swing.timing===0||Math.abs(this.swing.timing)<.03?.05:0
-      const time=elapsed-.19-delay
-      const back=this.swing.power*(1-smooth(elapsed,0,.19))
+      const time=elapsed-strikeDelay(this.swing)
+      const {back}=releaseAt(this.swing,time)
       finishSwing(s,this.point,shot,this.swing,now,time,back)
       if(time>=0){
         if(!this.struck){
@@ -818,7 +818,7 @@ export class Round {
         el('state').textContent=distance(Math.hypot(ball.x-this.point.x,ball.z-this.point.z))+'   ·   '+fmt(this.swing.power*100)+' %'
       }else{
         approach(s,this.point,this.swing.aim,this.putt,back)
-        s.golf.core.scale.y*=elapsed<.19?1:.73
+        s.golf.core.scale.y*=time<-.009?1:.94
       }
       if(time>=shot.time+.39)this.result()
     }else if(this.phase==='result'){
@@ -836,7 +836,6 @@ export class Round {
         this.meter(this.power,elapsed*preferences.pace)
         back=this.power
         if(this.phase==='tempo') {
-          back*=1-.69*smooth(elapsed*preferences.pace,.07,this.e.contact(this.power))
           if(elapsed*preferences.pace>this.e.contact(this.power)*2+.14){this.cancelSwing();back=0}
         }
       }

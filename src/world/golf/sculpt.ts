@@ -6,7 +6,7 @@ export type Point=[number,number,number]
 type Dye=Paint|((u:number,t:number,p:Vec)=>Paint)
 type Grid=(u:number,t:number)=>Vec
 type Profile=[y:number,depth:number,width:number,x?:number,z?:number]
-export type Weight=[number,number?,number?]
+export type Weight=[number,number?,number?,number?,number?,number?,number?]
 type Skin=(p:Vec,u:number,t:number)=>Weight
 export const mix=(c:Paint,d:Paint,k:number)=>new T.Color(c).lerp(new T.Color(d),clamp(k,0,1))
 export const shade=(c:Paint,k:number)=>new T.Color(c).multiplyScalar(k)
@@ -63,9 +63,9 @@ export class Sculpt {
         this.pos.push(p.x,p.y,p.z)
         this.col.push(pigment.r,pigment.g,pigment.b)
         if(this.bind){
-          const [a,b=a,f=0]=this.bind(p,u,t)
-          this.bones.push(a,b,0,0)
-          this.weights.push(1-f,f,0,0)
+          const [a,b=a,f=0,c=a,g=0,d=a,h=0]=this.bind(p,u,t)
+          this.bones.push(a,b,c,d)
+          this.weights.push(Math.max(0,1-f-g-h),f,g,h)
         }
         if(i===m||j===n)continue
         const a=base+i*stride+j,b=base+i*stride+(j+1)%stride

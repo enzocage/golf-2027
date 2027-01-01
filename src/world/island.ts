@@ -146,6 +146,8 @@ export class Island {
     this.sun.wind.set(w.x,w.z)
   }
 
+  get tempo(){return this.golfer.tempo}
+
   resize(w:number,h:number) {
     this.camera.aspect=w/h
     this.camera.updateProjectionMatrix()
@@ -162,12 +164,17 @@ export class Island {
     this.stick.root.visible=away>8.3
   }
 
-  pose(p:Point,yaw:number,t:number,state:Motion) {
+  pose(p:Point,yaw:number,t:number,state:Motion,ball?:T.Vector3) {
     const {x,z}=p,{golfer,playerShade}=this
     const grade=this.e.slope(this.h.n,x,z)
     golfer.root.position.set(x,this.e.land(this.h.n,x,z).y,z)
     golfer.root.quaternion.setFromUnitVectors(up,v(-grade.x,1,-grade.z).normalize())
       .multiply(new T.Quaternion().setFromAxisAngle(up,yaw))
+    if(ball){
+      const offset=ball.clone().sub(golfer.root.position)
+        .applyQuaternion(golfer.root.quaternion.clone().invert()).divideScalar(golfer.persona.size)
+      state={...state,ball:offset}
+    }
     golfer.update(t,{...state,breeze:this.sun.wind.length()})
     anchor(playerShade,this.e,this.h,x,z)
     const down=state.fall??0
@@ -182,9 +189,12 @@ export class Island {
     const ball=v(x,ground.y,z)
     this.shelter.copy(ball)
     const side=v(Math.cos(a),0,-Math.sin(a)),forward=v(Math.sin(a),0,Math.cos(a))
-    const foot=ball.clone().addScaledVector(side,-1)
-    this.pose(foot,a,t,{...state,tee:ground.lie===Lie.tee&&x===0&&z===0})
-    this.golf.peg.visible=ground.lie===Lie.tee && x===0 && z===0
+    const stance=this.golfer.stance(state.club)
+    const foot=ball.clone().addScaledVector(side,-stance.side).addScaledVector(forward,-stance.forward)
+    const tee=this.golf.peg.visible=ground.lie===Lie.tee&&x===0&&z===0
+    const radius=state.putt?.04:.059
+    const center=ball.clone().addScaledVector(up,radius+(tee?.059:0))
+    this.pose(foot,a,t,{...state,tee,radius},center)
     if(!this.pasture||this.lie.x!==x||this.lie.z!==z){
       this.pasture=findPasture(this.e,h,point)
       this.lie={x,z}

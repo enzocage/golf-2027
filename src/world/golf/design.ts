@@ -41,6 +41,6 @@ export function design(id:number){
   const style=styles[i]
   return {...p,...style,i,female:p.gender==='w',mature:i===4||i===5,
     shoulder:style.chest+.007,high:1.43+(style.leg-.912)*.42,
-    neck:1.601+(style.leg-.912)*.49}
+    neck:1.657+(style.leg-.912)*.49+(p.gender==='w'?.007:0)}
 }
 export type Design=ReturnType<typeof design>

@@ -140,6 +140,7 @@ export function destroy(group: T.Object3D) {
       if (Array.isArray(o.material)) o.material.forEach(m => materials.add(m))
       else materials.add(o.material)
       if (o instanceof T.InstancedMesh) o.dispose()
+      if (o instanceof T.SkinnedMesh) o.skeleton.dispose()
     }
     if (o instanceof T.DirectionalLight) o.shadow.dispose()
     if (o instanceof T.Sprite) materials.add(o.material)

@@ -3,6 +3,9 @@ import { Batch, clamp, smooth, up, v } from './geometry.ts'
 import { gold, ink, type Sun } from './sun.ts'
 import { arm, leg, link, shirt } from './outfit.ts'
 import { portrait } from './portraits.ts'
+import { firstGuest } from '../game/collections.ts'
+import { IslandGolfer } from './golf/rig.ts'
+import { setup } from './golf/swing.ts'
 import { playerId, players, type Person } from '../game/players.ts'
 
 const deep=0x244962,pivotHeight=.87
@@ -27,6 +30,8 @@ function club(sun:Sun) {
 
 export type Motion = {
   back:number; through:number; look:number; putt:boolean; club:number
+  /** A descending club has a different path from one being lifted. */
+  release?:number; effort?:number; follow?:number; ball?:T.Vector3; radius?:number
   walk?:number; joy?:number; miss?:number; sad?:number; rest?:number
   wave?:number; breeze?:number; sit?:number; perch?:boolean; tee?:boolean
   lean?:number; leap?:number; curl?:number; fall?:number; toss?:number; stride?:number
@@ -34,7 +39,7 @@ export type Motion = {
 
 /** Two linked swing arcs, including wrist cock and release. Torso yaw
  * carries the shoulder pivots. Elbows solve to one shared grip each frame. */
-export class Golfer {
+class Classic {
   root=new T.Group()
   body=new T.Group()
   torso:T.Mesh
@@ -186,4 +191,33 @@ export class Golfer {
     shaft.visible=sit===0&&fall<.18
     heads.forEach((head,i)=>{head.visible=i===(putt?2:club<2?0:1)})
   }
+}
+/** A common stage for the original island cast and the new skinned rigs.
+ * Player ids are stable in the wardrobe, saved rounds, duels and replays. */
+export class Golfer {
+  private rig
+  root
+  head
+  gaze
+  stick
+  id
+  persona
+  constructor(sun:Sun,id=0){
+    this.id=playerId(id)
+    const rig=this.rig=this.id>=firstGuest?new IslandGolfer(sun,this.id):new Classic(sun,this.id)
+    this.root=rig.root
+    this.head=rig.head
+    this.gaze=rig.gaze
+    this.stick=rig.stick
+    this.persona=rig.persona
+  }
+  get tempo(){return this.rig instanceof IslandGolfer?this.rig.persona.tempo:1}
+  stance(club:number){
+    if(!(this.rig instanceof IslandGolfer))return {side:1,forward:0}
+    const p=this.rig.persona
+    const {side,forward}=setup(p,club)
+    return {side:p.size*side,forward:p.size*forward}
+  }
+  update(t:number,state:Motion){this.rig.update(t,state)}
+  dispose(){this.rig.dispose()}
 }

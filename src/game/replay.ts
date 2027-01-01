@@ -17,7 +17,7 @@ import { players, playerId } from './players'
 import { preferences } from './options'
 import '../ui/replay.css'
 
-const lead=1.34
+import { lead, previewBack, strikeDelay } from './swing-time'
 const rateList=[.25,.5,1,1.5,2]
 const button=(id:string,label:string,shape:typeof Play)=>`<button id="film-${id}" title="${label}" aria-label="${label}">${icon(shape,19)}</button>`
 
@@ -218,7 +218,7 @@ export class Replay {
     const ball=trace(shot,t)
     const start=trace(shot,0)
     const stamp=data.at+t
-    const back=swing.power*smooth(t,-lead,-.23)*(1-smooth(t,-.23,0))
+    const back=previewBack(swing,t,s.tempo)
     s.weatherAt(clamp(t,0,shot.time))
     finishSwing(s,start,shot,swing,stamp,t,back)
     const selected=lens(s.e,s.h,data,t,s.camera.aspect,this.chosen,preferences.reducedMotion)
@@ -236,7 +236,7 @@ export class Replay {
     s.sun.focus(ball.x,ball.y,ball.z,clamp(d*1.16,22,92))
     const hear=this.moving&&!this.seeked
     if(this.seeked||t<0)art.clear()
-    if(hear&&this.prev<-.19&&t>=-.19&&t<0)sound.downswing(swing,-t/this.speed)
+    if(hear&&this.prev < -strikeDelay(swing)&&t>=-strikeDelay(swing)&&t<0)sound.downswing(swing,-t/this.speed)
     if(t>=0){
       if(this.seeked||this.prev<0){
         art.tee(shot,putt)

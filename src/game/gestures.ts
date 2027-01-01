@@ -164,7 +164,7 @@ export class Gestures {
       this.feedback(clubs[target]+'   ·   '+(g.putt?g.swing.range:g.e.carries[target])+' m')
     }else if(this.intent==='pull'&&g.drag){
       const sample=g.drag.sample(point.x,point.y,t)
-      g.power=g.drag.power
+      g.power=Math.min(1.08,g.drag.peak)
       const meter=el('lift')
       meter.hidden=false
       const x=clamp(o.x+(o.x<innerWidth*.5?35:-35),23,innerWidth-23)
