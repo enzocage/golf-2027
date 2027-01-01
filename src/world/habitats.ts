@@ -137,6 +137,7 @@ export function wander(p:Plant,t:number){
   const distance=rest?0:p.id===221?.175:hop?.707:p.id===222?.454:Math.min(.635,p.scale*.454)
   const along=distance*((back?1-steps:steps)-.5)
   const turn=rest||crab?0:smooth(loop,11.44,14.31)-smooth(loop,23.141,26.35)
+  const turning=rest||crab?0:Math.sin(Math.PI*turn)
   const yaw=p.yaw+Math.PI*turn+.047*Math.sin(u*.39)
   const heading=p.yaw+(crab?Math.PI*.5:0)
   const dx=flutter?.43*Math.cos(u*1.117):Math.cos(heading)*along
@@ -144,5 +145,5 @@ export function wander(p:Plant,t:number){
   const height=flutter?.223*Math.cos(u*2.49)+.084*Math.sin(u*3.48):jump*p.scale*.243
   const y=p.y+height+p.slope!.x*dx+p.slope!.z*dz
   const walk=rest?0:Math.sin(progress*Math.PI)
-  return {x:p.x+dx,y,z:p.z+dz,yaw:flutter?yaw+.86*Math.sin(u*1.56):yaw,walk,jump,phase:stride*TAU,time:u}
+  return {x:p.x+dx,y,z:p.z+dz,yaw:flutter?yaw+.86*Math.sin(u*1.56):yaw,walk,jump,turning,phase:stride*TAU,time:u}
 }

@@ -2,7 +2,7 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { Batch, v } from '../world/geometry.ts'
 import { weathered } from './weathering.ts'
-import { fauna } from './fauna.ts'
+import { specimen } from './fauna.ts'
 import { hellas } from './hellas.ts'
 import { ancient } from './ancients.ts'
 import { grove } from './grove.ts'
@@ -31,9 +31,10 @@ export type Specimen = Entry & {
   id:string, index:number, mesh:T.BufferGeometry, size:T.Vector3, triangles:number
 }
 export function generate({group,model}:Entry) {
+  if(group==='tier')return onPlinth(specimen(model))
   const b=new Batch()
   const draw={baum:grove,nadel:grove,palme:south,busch:scrub,blume:flowers,gras:field,fels:rocks,ufer:shore,
-    wiese:meadow,halme:grassesInWind,urbaum:ancient,ruine:hellas,tier:fauna}
+    wiese:meadow,halme:grassesInWind,urbaum:ancient,ruine:hellas}
   draw[group](model,b)
   return onPlinth(b.geometry())
 }
@@ -67,6 +68,15 @@ async function load():Promise<Specimen[]> {
   }))
   return data.map((record,index)=>{
     const {source,model}=record
+    const metadata={...record,id:String(index+1).padStart(3,'0'),index}
+    if(record.group==='tier'){
+      let cached:T.BufferGeometry|undefined
+      return {...metadata,
+        get mesh(){return cached??=generate(record)},
+        get size(){return this.mesh.boundingBox!.getSize(v())},
+        get triangles(){return this.mesh.getAttribute('position').count/3}
+      }
+    }
     let mesh:T.BufferGeometry
     if(source==='marea') mesh=generate(record)
     else {
@@ -80,6 +90,6 @@ async function load():Promise<Specimen[]> {
     mesh.computeBoundingSphere()
     const size=mesh.boundingBox!.getSize(v())
     const triangles=mesh.getAttribute('position').count/3
-    return {...record,id:String(index+1).padStart(3,'0'),index,mesh,size,triangles}
+    return {...metadata,mesh,size,triangles}
   })
 }

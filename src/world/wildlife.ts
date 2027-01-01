@@ -45,7 +45,7 @@ export class Wildlife {
         continue
       }
       if(!den.actor){
-        const actor=den.actor=new Animal(den.model,this.sun.actor)
+        const actor=den.actor=new Animal(den.model,p.id<=220?this.sun.fur:this.sun.actor,pixel>.18?2:pixel>.067?1:0)
         actor.root.name='Tier '+p.id+' · '+den.model
         actor.root.scale.setScalar(p.scale/actor.span)
         this.root.add(actor.root)
@@ -56,12 +56,14 @@ export class Wildlife {
         }
       }
       const {actor,shade}=den
-      const {x,y,z,walk,time,yaw,jump,phase}=wander(p,t)
+      const {x,y,z,walk,time,yaw,jump,phase,turning}=wander(p,t)
       actor.root.visible=true
       actor.root.position.set(x,y,z)
       actor.root.quaternion.copy(den.normal).multiply(rotation.setFromAxisAngle(up,yaw))
       actor.mesh.castShadow=pixel>.022
-      actor.animate(time,walk,phase,jump)
+      const view=pixel*(.72+.28*quality)
+      actor.detail(view>(actor.tier===2?.158:.206)?2:view>(actor.tier>=1?.047:.065)?1:0)
+      actor.animate(time,walk,phase,jump,Math.min(1,this.sun.wind.length()/17),turning)
       if(shade){
         shade.visible=pixel>.023
         if(shade.visible){

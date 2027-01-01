@@ -240,7 +240,9 @@ Die großen Stufen am Grün von Bahn 10 folgen der in Blood berechneten Platzfor
 
 [27 Tiermodelle](src/nature/fauna.ts) von 208 bis 234. An der Kleinen Bucht hoppeln Kaninchen zwischen den Blumen. An der Zisterne watscheln Entenküken über die Wiese. Am Waldrand grast Damwild, an der Lagune halten Flamingos das Gleichgewicht. Die [Tiergruppen](src/world/habitats.ts) bewegen sich auf kleinen Flächen am Rand. Die Flugbahn des Balls bleibt frei von Tierkollisionen.
 
-Im Naturatelier die Kategorie **Tiere** wählen. Einzelansicht und Vergleich zeigen die Tiere animiert. Die GLB-Datei enthält die statische Form in Ruheposition.
+[Wollschaf, Lamm, Esel, Kuh und Damwild](https://marea-golf-2027.enzo-cage.chatgpt.site/#natur-208) haben einzeln bewegliche Ohren, Lider, Kiefer und Gelenke. Beim Grasen treibt die Höhe der Schnauze die Halsbewegung. Die Hufe behalten unabhängig davon Bodenkontakt.
+
+Im Naturatelier die Kategorie **Tiere** wählen. Die Tiere bewegen sich in der Einzelansicht, im Vergleich und in der Favoritenübersicht. Die GLB-Datei enthält die statische Form in Ruheposition.
 
 ![Alle Tiermodelle im Atelier](docs/screenshots/tiere.png)
 

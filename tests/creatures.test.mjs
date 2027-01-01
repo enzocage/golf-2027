@@ -1,0 +1,68 @@
+import test from 'node:test'
+import { strict as assert } from 'node:assert'
+import { MeshLambertMaterial,Vector3 } from 'three'
+import { Animal } from '../src/nature/fauna.ts'
+import { grazing } from '../src/nature/creatures/pasture.ts'
+
+const fur=new MeshLambertMaterial()
+const characters=[...grazing]
+test('Each creature keeps the same joints, normalised bone influences and finite geometry at all three distances',()=>{
+  for(const name of characters){
+    const a=new Animal(name,fur)
+    const skeleton=a.mesh.skeleton
+    let count=Infinity
+    for(const tier of [2,1,0]){
+      a.detail(tier)
+      const g=a.mesh.geometry
+      const {skinIndex:ids,skinWeight:weights,position}=g.attributes
+      assert.equal(a.mesh.skeleton,skeleton)
+      assert.ok(g.index.count<count,name+' '+tier)
+      count=g.index.count
+      assert.equal(ids.count,position.count)
+      assert.equal(weights.count,position.count)
+      for(const field of Object.values(g.attributes))assert.ok(field.array.every(Number.isFinite),name)
+      assert.ok(ids.array.every(id=>id<skeleton.bones.length),name)
+      for(let i=0;i<weights.count;i++){
+        const w=i*4,t=weights.array
+        assert.ok(Math.abs(t[w]+t[w+1]+t[w+2]+t[w+3]-1)<.00001,name)
+      }
+      a.animate(1.7,.74,2.1,.54,.8)
+      a.root.updateMatrixWorld(true)
+      assert.ok(skeleton.bones.every(b=>b.matrixWorld.elements.every(Number.isFinite)),name)
+    }
+    a.dispose()
+  }
+})
+test('Stepping and ear flicks rewind without a jump when the replay revisits an animal',()=>{
+  for(const name of characters){
+    const a=new Animal(name,fur,1)
+    const sample=t=>{
+      a.animate(t,.83,t*5.42,.37,.45,.32)
+      a.root.updateMatrixWorld(true)
+      return a.mesh.skeleton.bones.flatMap(j=>j.matrixWorld.toArray())
+    }
+    const first=sample(4.14)
+    assert.notDeepEqual(first,sample(18.86))
+    assert.deepEqual(first,sample(4.14))
+    a.dispose()
+  }
+})
+test('Planted hooves remain on the turf throughout a grazing cycle',()=>{
+  for(const name of grazing){
+    const a=new Animal(name,fur,1)
+    const toes=[...a.joints].filter(([key])=>/^(front|rear)-?13$/.test(key))
+    assert.equal(toes.length,4)
+    const g=a.mesh.geometry,ids=g.attributes.skinIndex,p=g.attributes.position
+    const feet=new Set(toes.map(([,j])=>a.mesh.skeleton.bones.indexOf(j)))
+    const ground=[]
+    for(let i=0;i<p.count;i++)if(feet.has(ids.getX(i))&&p.getY(i)<.00001)ground.push(i)
+    assert.ok(ground.length>=20)
+    const q=new Vector3()
+    for(let t=0;t<6;t+=.19){
+      a.animate(t)
+      a.root.updateMatrixWorld(true)
+      for(const i of ground)assert.ok(Math.abs(a.mesh.getVertexPosition(i,q).y)<.0001,name)
+    }
+    a.dispose()
+  }
+})

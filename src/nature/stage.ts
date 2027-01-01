@@ -161,7 +161,7 @@ export class Stage {
     destroy(this.land)
     this.scene.add(this.land)
     const pair=!many&&selection.length===2
-    const h=Math.max(...selection.map(s=>s.size.y))
+    const h=many?1:Math.max(...selection.map(s=>s.size.y))
     const short=h<.54
     this.tilt=many?.385:short?.39:.237
     this.target=many?.65:clamp(h*1.68-.28,.25,1.67)
@@ -174,7 +174,7 @@ export class Stage {
       const x=pair?(i===0?-2.02:2.02):many?Math.cos(i*2.4)*Math.sqrt(i/selection.length)*3.49:0
       const z=many?Math.sin(i*2.4)*Math.sqrt(i/selection.length)*2.68:0
       const scale=many?(tree?3.46:s.group==='fels'||s.group==='ruine'?1.93:1.04)*(1-i/selection.length*.23)*Math.min(1,Math.sqrt(20/selection.length)):size
-      const animal=s.group==='tier'&&!many?new Animal(s.model,this.sun.actor):undefined
+      const animal=s.group==='tier'?new Animal(s.model,s.index<=219?this.sun.fur:this.sun.actor,many?0:2):undefined
       const mesh=animal?.root??new T.Mesh(s.mesh,this.sun.actor)
       if(animal){
         animal.onPlinth(scale)

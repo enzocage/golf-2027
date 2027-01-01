@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { coat } from './caddie/coat.ts'
 import { lerp, v } from './geometry.ts'
 import type { Hole } from '../engine'
 
@@ -29,6 +30,7 @@ export class Sun {
   key: T.DirectionalLight
   solid: T.MeshLambertMaterial
   actor: T.MeshLambertMaterial
+  fur=coat()
   canopy: T.MeshLambertMaterial
   field: T.MeshLambertMaterial
   grass: T.MeshLambertMaterial
