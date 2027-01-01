@@ -1,12 +1,12 @@
 import type { WebGLRenderer } from 'three'
 import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Rotate3D, Sun, Play,
-  Pause, RotateCcw, ZoomIn, ZoomOut, X, Crosshair } from 'lucide'
+  Pause, RotateCcw, ZoomIn, ZoomOut, X, Crosshair, Camera } from 'lucide'
 import type { Engine } from '../engine'
 import { assetURL } from '../assets'
 import { players, playerId } from '../game/players'
 import { collections, collectionOf, firstGuest } from '../game/collections'
 import { lead } from '../game/swing-time'
-import { Fitting } from '../world/fitting'
+import { Fitting, swingAngles } from '../world/fitting'
 import { clock, el, icon, pad } from './elements'
 import { readPad } from './gamepad'
 import { fullButton, isFull } from './fullscreen'
@@ -43,6 +43,7 @@ export class Dressing {
   private controller=new AbortController()
   private seek:HTMLInputElement
   private transport:HTMLButtonElement
+  private angle:HTMLSelectElement
 
   constructor(renderer:WebGLRenderer,e:Engine,selected:number,exit:(id?:number)=>void){
     this.chosen=selected
@@ -55,9 +56,15 @@ export class Dressing {
       <div class="wardrobe">
         <header><button class="pill" id="ward-back">${icon(ArrowLeft,18)} Zurück</button>${fullButton('ward-screen')}
           <button class="round" id="ward-zoom" aria-label="Nahansicht" aria-pressed="false" title="Nahansicht">${icon(ZoomIn)}</button>
+          <label id="angle-picker" class="pill" hidden>${icon(Camera,17)}
+            <select id="demo-angle" aria-label="Kamerablick" title="Perspektive wechseln · Ziehen dreht die Figur">
+              <option value="-1" disabled>Frei</option>
+              ${swingAngles.map(({name},i)=>'<option value="'+i+'">'+name+'</option>').join('')}
+            </select>
+          </label>
         </header>
         <section class="model-box" aria-label="3D-Ansicht">
-          <div class="player-turn" aria-hidden="true"></div>
+          <div class="player-turn" aria-hidden="true" title="Ziehen zum Drehen · Doppelklick für Nahansicht"></div>
           <div id="turn-buttons">
             <button class="round" id="ward-prev" aria-label="Vorige Figur">${icon(ChevronLeft)}</button>
             <button id="practice" class="pill">${icon(Rotate3D)} Probeschwung</button>
@@ -100,6 +107,8 @@ export class Dressing {
     document.body.append(this.panel)
     this.seek=el('demo-seek')
     this.transport=el('demo-play')
+    this.angle=el('demo-angle')
+    this.angle.onchange=()=>{this.stage.viewpoint(+this.angle.value);this.sync()}
     this.panel.tabIndex=-1
     this.panel.showModal()
     this.panel.focus()
@@ -113,7 +122,7 @@ export class Dressing {
       interactive.setPointerCapture(ev.pointerId)
     }
     interactive.onpointermove=ev=>{
-      if(this.drag?.id===ev.pointerId)this.stage.yaw=this.drag.angle+(ev.clientX-this.drag.x)*.014
+      if(this.drag?.id===ev.pointerId)this.stage.turn(this.drag.angle+(ev.clientX-this.drag.x)*.014)
     }
     interactive.onlostpointercapture=()=>{this.drag=undefined}
     interactive.ondblclick=()=>this.zoom()
@@ -170,6 +179,12 @@ export class Dressing {
     this.show(order[(order.indexOf(this.chosen)+offset+order.length)%order.length])
   }
   private zoom(){
+    if(this.stage.training){
+      const next=this.stage.angle===4?0:4
+      this.stage.viewpoint(next)
+      this.sync()
+      return
+    }
     this.stage.closeUp=!this.stage.closeUp
     this.syncZoom()
   }
@@ -185,6 +200,8 @@ export class Dressing {
     if(this.stage.training)this.stage.stop()
     else this.stage.practice(clock())
     const on=this.stage.training
+    el('angle-picker').hidden=!on
+    el('ward-zoom').hidden=on
     el('turn-buttons').hidden=on
     el('swing-inspector').hidden=!on
     this.syncZoom()
@@ -196,6 +213,7 @@ export class Dressing {
   private sync(){
     const s=this.stage
     if(!s.training)return
+    if(+this.angle.value!==s.angle)this.angle.value=String(s.angle)
     const end=s.frame>=s.duration
     const label=s.playing?'Pause':end?'Wiederholen':'Abspielen'
     if(this.transport.title!==label){
@@ -248,7 +266,7 @@ export class Dressing {
       if(edge(3))this.zoom()
       if(edge(1))return this.close()
       if(edge(0))return this.close(this.chosen)
-      if(Math.abs(pad.axes[0])>.17)this.stage.yaw+=pad.axes[0]*.05
+      if(Math.abs(pad.axes[0])>.17)this.stage.turn(this.stage.yaw+pad.axes[0]*.05)
       this.pad=values
       this.blockPad=false
     }

@@ -41,7 +41,7 @@ function vault(batch:Batch,o:Fixture,sun:Sun) {
     batch.blob(x+i*rx*.29,y+height-1.1,z,rx*.26,3.2-.17*i,rz*1.32,tint(color,1+i*.047),1,.09)
 }
 
-function sailboat(hull:number, stripe:number) {
+export function sailboat(hull:number, stripe:number) {
   const boat=new Batch()
   const outline=[[-2.9,-.85],[-2.9,.85],[.82,1.04],[3.6,0],[.82,-1.04]]
   const deck=v(0,1.08,0)

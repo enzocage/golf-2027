@@ -7,6 +7,8 @@
 .wardrobe header{position:absolute;left:max(var(--edge),env(safe-area-inset-left));top:max(var(--edge),env(safe-area-inset-top));z-index:3;gap:9px;justify-content:flex-start;margin:0}
 #dressing header .round,#turn-buttons .round{background:var(--paper);box-shadow:var(--shadow)}
 #dressing #ward-zoom[aria-pressed=true]{background:var(--gold)}
+#angle-picker{display:inline-flex;align-items:center;gap:6px;padding:0 12px}
+#angle-picker select{font-weight:750;border:none;background:none;min-height:40px;font-size:.94rem}
 .model-box{min-width:0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;padding-top:clamp(42px,5.88vh,75px)}
 .player-turn{min-height:0;touch-action:none;cursor:grab}
 .player-turn:active{cursor:grabbing}
@@ -78,6 +80,8 @@
   .squad small{font-size:.61rem}
 }
 @media(max-height:485px),(max-width:720px){
+  #angle-picker{padding:0 8px;min-height:37px;gap:4px}
+  #angle-picker select{font-size:.82rem;min-height:35px}
   .wardrobe{grid-template-columns:minmax(0,1fr) clamp(260px,43vw,352px);gap:6px}
   .squad .portrait{--side:min(8.7vw,15vh)}
   .squad.classics .portrait{--side:14vh}
@@ -132,6 +136,9 @@
   #pick-player{padding:0 10px;font-size:.81rem}
 }
 @media(max-width:570px) and (orientation:landscape){
+  #angle-picker svg{display:none}
+  #ward-back{padding:0 8px;gap:4px}
+  .wardrobe header{gap:4px}
   .wardrobe{padding-inline:7px;grid-template-columns:minmax(0,1fr) 239px}
   .squad small,.ward-copy .micro{display:none}
   .squad .portrait{--side:40px}
