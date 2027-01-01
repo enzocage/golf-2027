@@ -26,14 +26,23 @@ function motion(state:Motion,p:Design){
   const wind=amplitude(clamp(back,0,1.08))
   const turn=smooth(release,0,1)*(1-step)
   const full=amplitude(power)
-  const after=(.27+.73*full)*p.finish
+  // Match the angular speed on the last centimetres of the downswing
+  // to the start of the follow-through. A tap has no minimum flourish.
+  const after=full*(1+.209*(1-full))*p.finish
+  const entry=power*maxArc*1.089*2*(state.timeRatio??(.565*p.tempo/.24))/Math.max(.0001,after)
+  const progress=(rate:number)=>step+(entry*rate-1)*step*(1-step)**6
+  const handStep=progress(1.485/(2.51*3.65))
+  // A full swing holds the wrist angle through the transition so the
+  // head reaches its highest speed at the ball. A small chip is quiet.
+  const unhinge=.985*smooth(full,.128,.86)
+  const clubStep=progress((2.955+unhinge)/(3.51*4.44))
   const strike=putt?0:full*turn*(1-step)
   // Lower body changes direction first, chest follows, hands store lag
   // until the last third of the downswing. Angles meet at impact.
-  const loading=wind*(1-smooth(release,0,.92))
+  const loading=putt?0:wind*(1-smooth(release,0,.92))
   const torso=wind*(1-.45*smooth(release,0,1))
-  const hands=wind
-  const lag=full*Math.sin(release*Math.PI)**2*(.2+.63*release)
+  const hands=putt?0:wind
+  const lag=putt?0:full*Math.sin(release*Math.PI)**2*(.2+.63*release)
   const fast=1-(1-step)**2.32
   const roll=putt?.242*(back-through)+.056:0
   const finish=putt?0:fast*after
@@ -41,7 +50,7 @@ function motion(state:Motion,p:Design){
   const shoulders=putt?0:-1.55*torso+.173*strike+1.842*finish
   const shift=putt?0:p.sway*(-.064*loading+.06*strike+.133*finish)
   const tilt=(putt?.631:club<2?.484:.529+.0097*(club-2))*(1-smooth(finish,.033,.96)*.917)
-  return {hands,lag,finish,fast,after,waist,shoulders,shift,tilt,roll,strike,rest,step,power,loading}
+  return {hands,lag,finish,after,handStep,clubStep,unhinge,waist,shoulders,shift,tilt,roll,strike,rest,step,power,loading}
 }
 type Stage=ReturnType<typeof motion>
 
@@ -152,17 +161,18 @@ function clubPose(p:Design,state:Motion,k:Stage,f:Frame){
     // top it points across the back shoulder. Hands lead through impact.
     const u=hands
     const a=1.485*u+.794*smooth(u,.345,1)
-    const b=(1-(1-step)**3.65)*2.51*after
+    const b=(1-(1-k.handStep)**3.65)*2.51*after
     const theta=a-b
     const load=Math.sin(u*Math.PI)
     const radius=.544
-    pivot.x+=.03*load-.442*smooth(u,.47,.964)-.61*smooth(finish,.195,.98)
+    pivot.x+=.03*load*load-.442*smooth(u,.47,.964)-.61*smooth(finish,.195,.98)
     pivot.y+=radius*(1-Math.cos(theta))+.038*finish+.11*smooth(u,.62,.97)
     pivot.z-=radius*Math.sin(theta)+.107*smooth(u,.31,1)-.041*smooth(finish,.43,1)
     pivot.x-=.056*lag
     pivot.y-=.036*lag
-    const cock=2.955*u+1.44*smooth(u,.24,1)+.297*lag
-    const flight=after*(3.51*(1-(1-step)**4.44)+1.088*smooth(step,.187,.762))
+    const uncock=k.unhinge*u*(1-smooth(u,0,.626))*smooth(state.release??0,.45,.72)
+    const cock=2.955*u+1.44*smooth(u,.24,1)+.297*lag+uncock
+    const flight=after*(3.51*(1-(1-k.clubStep)**4.44)+1.088*smooth(step,.187,.762))
     const flatten=.149*smooth(u,.31,1)+.187*smooth(finish,.26,.88)
     const axis=x.clone().applyQuaternion(ori(0,0,-flatten))
     const arc=new T.Quaternion().setFromAxisAngle(axis,cock-flight)

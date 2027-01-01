@@ -31,7 +31,7 @@ function club(sun:Sun) {
 export type Motion = {
   back:number; through:number; look:number; putt:boolean; club:number
   /** A descending club has a different path from one being lifted. */
-  release?:number; effort?:number; follow?:number; ball?:T.Vector3; radius?:number
+  release?:number; effort?:number; follow?:number; timeRatio?:number; ball?:T.Vector3; radius?:number
   walk?:number; joy?:number; miss?:number; sad?:number; rest?:number
   wave?:number; breeze?:number; sit?:number; perch?:boolean; tee?:boolean
   lean?:number; leap?:number; curl?:number; fall?:number; toss?:number; stride?:number

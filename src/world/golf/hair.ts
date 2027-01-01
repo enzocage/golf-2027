@@ -21,7 +21,7 @@ export function hairstyle(p:Design){
   const rng=random(i*431+81),dark=shade(hair,.66),high=glow(hair)
   const curl=i===2||i===7||i===1||i===9
   const long=i===0||i===2||i===6||i===8
-  const thick=i===6?.026:i===7?.031:i===1?.018:.013
+  const thick=i===6?.026:i===7?.016:i===1?.018:.013
   // Hairline follows the forehead and falls behind the ears.
   b.grid(42,14,(u,t)=>{
     const a=TAU*u
@@ -32,12 +32,14 @@ export function hairstyle(p:Design){
     return polar(a,.019+(.161+thick)*Math.sin(k),(.132+thick)*r,(.122*w+thick)*r,-.017)
   },(u,t)=>mix(dark,hair,.3+.44*t+.19*Math.sin(u*TAU*14+t*2)),true)
   if(i===2||i===7||i===9){
-    for(let j=0;j<(i===7?83:i===2?40:32);j++){
-      const a=j*2.4,h=j/(i===7?83:i===2?40:32)
+    const count=i===7?132:i===2?40:32
+    for(let j=0;j<count;j++){
+      const a=j*2.4,h=j/count
       const elev=-.03+.525*Math.cos(a)+h*(1.55-.53*Math.cos(a))
       const q=polar(a,.033+.147*Math.sin(elev),Math.cos(elev)*.121,Math.cos(elev)*.118,-.012)
-      const r=rng(.022,.038)*(i===9?.75:1)
-      b.oval(q.x,q.y,q.z,r,r*1.1,r,mix(dark,shade(hair,1.42),rng(.1,1)),10,7,a)
+      const r=rng(.022,.038)*(i===9?.75:i===7?1.194:1)
+      if(i===7){q.x*=1.067;q.y+=.016*h+.013*q.z;q.z*=1.052}
+      b.oval(q.x,q.y,q.z,r,r*1.1,r,mix(dark,shade(hair,i===7?1.991:1.42),rng(.1,1)),10,7,a)
     }
   }
   for(const s of [-1,1]){
@@ -82,6 +84,16 @@ export function hairstyle(p:Design){
     if(i===6)for(let j=0;j<5;j++){
       const z=-.083+j*.035
       lock(b,[[.094,.14,z*.41],[.122,.094,z*.85],[.122-.029*Math.abs(z)/.083,.054+.004*(j%3),z-.003]],.021,hair,1.06,9,false)
+    }
+  }
+  if(i===3){
+    // Wind-swept wisps escape from under Ivo’s cap at the nape.
+    for(const s of [-1,1])for(let j=0;j<6;j++){
+      const a=1.69+j*.244
+      const end=polar(s*a,-.079+.047*Math.sin(a)+.008*Math.cos(j*4),.154,.147,-.026)
+      const path:Point[]=[[-.067,.084,s*.053],polar(s*a,.027,.154,.14,-.024).toArray(),
+        polar(s*a,-.017,.143,.126,-.021).toArray(),end.toArray()]
+      lock(b,path,.027,mix(hair,high,.5+.36*Math.sin(7*j)),.96,12)
     }
   }
   if(i===4||i===8){
@@ -178,6 +190,13 @@ export function facialHair(b:Sculpt,p:Design,front:(z:number,y:number)=>number,s
       lock(b,[[.024,.018,.116*s],[.004,-.047,.114*s],[.014,-.084,.089*s],[.024,-.112,.041*s]],.016,hair,1.15)
     }
     b.oval(.033,-.105,0,.057,.032+len*.85,.059,mix(hair,pale,.48),17,10,-.46)
+    if(i===5)for(let k=-7;k<=7;k++){
+      const z=k/7,x=Math.cos(1.47*z)
+      const path:Point[]=[[.097*x,-.094+.04*z*z,.107*z],
+        [.112*x,-.117+.043*z*z,.105*z],[.095*x,-.144+.036*z*z,.079*z],
+        [.064*x,-.166+.036*z*z,.048*z]]
+      lock(b,path,.0148,mix(hair,pale,.62+.259*Math.cos(k*11)),.86,12,false)
+    }
   }
   for(const s of [-1,1]){
     const len=i===5?.064:i===9?.061:i===1?.069:.049
@@ -187,7 +206,11 @@ export function facialHair(b:Sculpt,p:Design,front:(z:number,y:number)=>number,s
     lock(b,path,i===5?.014:i===1?.008:.009,mix(hair,pale,.25),.94,15,false)
   }
   if(i===1)lock(b,[[.111,-.093,-.012],[.107,-.1,0],[.111,-.093,.012]],.006,hair,.89,9,false)
-  if(i===9)b.oval(.101,-.107,0,.009,.014,.026,hair,12,8)
+  if(i===9)for(const s of [-1,1]){
+    b.oval(.104,-.112,0,.009,.017,.021,hair,18,12,-.22)
+    const path:Point[]=[[.104,-.097,.013*s],[.111,-.11,.009*s],[.104,-.12,.007*s],[.09,-.131,0]]
+    lock(b,path,.009,hair,.78,11,false)
+  }
 }
 
 export function headwear(p:Design){
@@ -264,6 +287,16 @@ export function headwear(p:Design){
     band(.064,.046,.168,.157,floppy?shirt:blue?accent:trim)
     band(.073,.004,.169,.158,floppy?accent:shirt)
     b.oval(.106,.092,-.114,.012,.013,.009,brass)
+    if(blue){
+      b.tube([[.107,.087,-.121],[.085,.129,-.14],[.036,.18,-.16],[-.045,.21,-.162]],t=>.022*Math.sin(t*Math.PI)**.62+.0009,trim,10,14,.264,v(0,0,1))
+      b.tube([[.106,.084,-.127],[.086,.132,-.148],[.044,.177,-.168],[-.033,.209,-.168]],.0018,accent,5,12)
+    }else if(floppy){
+      for(let j=0;j<6;j++){
+        const a=TAU*j/6
+        b.oval(.109+.017*Math.cos(a),.096+.021*Math.sin(a),-.121+.016*Math.cos(a),.013,.018,.012,ivory,11,7,a)
+      }
+      b.oval(.122,.096,-.13,.013,.013,.014,brass)
+    }
   }
   return b
 }

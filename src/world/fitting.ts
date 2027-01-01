@@ -192,7 +192,7 @@ export class Fitting {
       // Stay in the finish so different players can be compared at
       // exactly the same instant, including when paused or scrubbed.
       state.rest=0
-      state.through=putt?Math.sin(state.follow!*Math.PI/2):1-(1-state.follow!)**2
+      if(state.follow===1)state.through=swing.power
       actor.update(now,{...state,ball:point.clone().divideScalar(actor.persona.size),tee,radius:r})
     }else{
       actor.update(t,{club:0,back:0,through:0,putt:false,rest:1,look:0,wave,tee:true})

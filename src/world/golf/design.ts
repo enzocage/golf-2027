@@ -35,11 +35,27 @@ const styles:Style[]=[
     chest:.198,waist:.142,hip:.164,leg:.953,arm:.706,head:.96,coil:.961,sway:.915,tempo:1.114,finish:.954},
 ]
 
+// Eyelid rise, outer corner, brow arch, chin projection and nose tip
+// width are independent. Shared expressions retain each person's shape.
+const features=[
+  [.0142,.0038,.012, .001,.016],
+  [.0123,-.0006,.009, .007,.019],
+  [.0148,.0048,.014,-.002,.021],
+  [.0147,.0011,.005, .006,.016],
+  [.0138,-.0017,.013,-.002,.019],
+  [.0126,-.0008,.009, .01,.023],
+  [.0119,.0049,.009,-.006,.017],
+  [.0144,.0002,.015, .001,.022],
+  [.0133,.005,.012,-.003,.016],
+  [.0126,.0027,.007, .007,.021],
+]
+
 export function design(id:number){
   const i=id-firstGuest
   const p=guests[i]
+  const [lid,rise,arch,chin,tip]=features[i]
   const style=styles[i]
-  return {...p,...style,i,female:p.gender==='w',mature:i===4||i===5,
+  return {...p,...style,i,lid,rise,arch,chin,tip,female:p.gender==='w',mature:i===4||i===5,
     shoulder:style.chest+.007,high:1.43+(style.leg-.912)*.42,
     neck:1.657+(style.leg-.912)*.49+(p.gender==='w'?.007:0)}
 }
